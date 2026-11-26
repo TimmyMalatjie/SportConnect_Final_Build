@@ -51,6 +51,7 @@ class SearchForm(forms.Form):
     CATEGORY_CHOICES = [
         ("", "All"),
         ("users", "People"),
+        ("posts", "Posts"),
         ("communities", "Communities"),
         ("events", "Events"),
         ("hashtags", "Hashtags & Topics"),

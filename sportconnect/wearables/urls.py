@@ -15,6 +15,7 @@ urlpatterns = [
     path("connections/<int:pk>/sync/", views.wearable_sync, name="wearable_sync"),
     path("connections/<int:pk>/auto-post/", views.wearableconnection_auto_post, name="wearableconnection_auto_post"),
     path("connections/sync-all/", views.wearable_sync_all, name="wearable_sync_all"),
+    path("activities/<int:pk>/", views.ImportedActivityDetailView.as_view(), name="importedactivity_detail"),
     path("activities/<int:pk>/share/", views.importedactivity_share, name="importedactivity_share"),
     path("sync-runs/", views.wearablesyncrun_list, name="wearablesyncrun_list"),
     # Manual entries

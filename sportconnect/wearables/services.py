@@ -4,7 +4,15 @@ from datetime import datetime, timezone as dt_timezone
 
 from django.utils import timezone
 
-from .models import ImportedActivity, WearableConnection, WearableSyncRun, WearableWebhookEvent
+from .models import (
+    DailyActivitySummary,
+    ImportedActivity,
+    RecoveryMetric,
+    SleepRecord,
+    WearableConnection,
+    WearableSyncRun,
+    WearableWebhookEvent,
+)
 from .providers import get_wearable_client
 from .providers.garmin import GarminClient, GarminError, map_garmin_activity
 from .providers.strava import StravaClient, StravaError, map_strava_activity
@@ -147,8 +155,196 @@ def _import_provider_activities(connection, client, run):
         )
         imported += int(created)
         if created:
+            _attach_activity_streams(connection, client, obj)
+            _record_activity_metrics(connection.user, obj)
             created_activities.append(obj)
     return imported, created_activities
+
+
+def _attach_activity_streams(connection, client, activity):
+    """Fetch GPS/HR streams for a newly imported Strava activity.
+
+    Failures are swallowed — streams are best-effort enrichment and must
+    never fail a sync run.
+    """
+    if connection.provider != WearableConnection.Provider.STRAVA:
+        return
+    if _is_stub_connection(connection):
+        return
+    try:
+        from .providers.strava import simplify_activity_streams
+
+        streams = client.fetch_streams(activity.external_id)
+        simplified = simplify_activity_streams(streams)
+        if simplified:
+            activity.gps_route = simplified
+            activity.save(update_fields=["gps_route", "updated_at"])
+    except Exception:
+        logger.exception(
+            "stream fetch failed for activity %s", activity.external_id
+        )
+
+
+def _record_activity_metrics(user, activity):
+    """Write pace/distance metrics into the athlete's PerformanceMetric log."""
+    try:
+        from athletes.models import PerformanceMetric, PerformanceMetricType
+
+        profile = getattr(user, "profile", None)
+        if profile is None or not activity.distance_m or not activity.duration_seconds:
+            return
+        km = float(activity.distance_m) / 1000
+        if km <= 0:
+            return
+        pace_seconds = activity.duration_seconds / km
+        metric_date = activity.started_at.date()
+        for name, unit, value in (
+            ("avg_pace", "s/km", round(pace_seconds, 1)),
+            ("distance", "km", round(km, 3)),
+            ("duration", "seconds", activity.duration_seconds),
+        ):
+            metric_type, _ = PerformanceMetricType.objects.get_or_create(
+                name=name,
+                defaults={"unit": unit, "category": "endurance"},
+            )
+            PerformanceMetric.objects.update_or_create(
+                profile=profile,
+                metric_type=metric_type,
+                recorded_on=metric_date,
+                defaults={"value": value, "unit": unit, "source": "strava"},
+            )
+    except Exception:
+        logger.exception("activity metric recording failed for %s", activity.pk)
+
+
+def _as_list(payload):
+    """Normalize provider payloads that may be a list or {key: [records]}."""
+    if isinstance(payload, list):
+        return payload
+    if isinstance(payload, dict):
+        for value in payload.values():
+            if isinstance(value, list):
+                return value
+    return []
+
+
+def _first_key(record, *keys):
+    for key in keys:
+        value = record.get(key)
+        if value is not None:
+            return value
+    return None
+
+
+def _record_date(record, *keys):
+    raw = _first_key(record, *keys)
+    if raw is None:
+        return None
+    if isinstance(raw, str):
+        try:
+            return datetime.fromisoformat(raw.replace("Z", "+00:00")).date()
+        except ValueError:
+            try:
+                return datetime.strptime(raw[:10], "%Y-%m-%d").date()
+            except ValueError:
+                return None
+    if hasattr(raw, "date"):
+        return raw.date() if hasattr(raw, "year") else raw
+    return None
+
+
+def _import_provider_wellness(connection, client):
+    """Import sleep, recovery (HRV) and daily summaries when the provider
+    exposes them. Payload shapes vary by partner API; mapping is defensive
+    and skips records it cannot parse."""
+    user = connection.user
+    since = connection.last_synced_at
+
+    for record in _as_list(client.fetch_daily_summaries(since=since)):
+        if not isinstance(record, dict):
+            continue
+        day = _record_date(record, "calendarDate", "date", "summaryDate")
+        if day is None:
+            continue
+        active_seconds = _first_key(record, "activeTimeInSeconds")
+        active_minutes = (
+            int(active_seconds / 60)
+            if active_seconds
+            else int(_first_key(record, "moderateIntensityMinutes") or 0)
+        )
+        DailyActivitySummary.objects.update_or_create(
+            user=user,
+            date=day,
+            defaults={
+                "steps": _first_key(record, "steps", "totalSteps") or 0,
+                "distance_m": _first_key(
+                    record, "distanceInMeters", "distance", "totalDistance"
+                )
+                or 0,
+                "calories": _first_key(
+                    record, "totalKilocalories", "calories", "activeKilocalories"
+                )
+                or 0,
+                "active_minutes": active_minutes,
+            },
+        )
+
+    for record in _as_list(client.fetch_sleep_records(since=since)):
+        if not isinstance(record, dict):
+            continue
+        day = _record_date(
+            record, "sleepCalendarDate", "calendarDate", "date"
+        )
+        if day is None:
+            continue
+        duration = _first_key(
+            record, "totalSleepTimeInSeconds", "durationInSeconds",
+            "sleepTimeSeconds", "duration_seconds",
+        )
+        SleepRecord.objects.update_or_create(
+            user=user,
+            recorded_on=day,
+            defaults={
+                "duration_minutes": int(duration / 60) if duration else None,
+                "quality": _first_key(
+                    record, "sleepScore", "sleep_score", "quality"
+                ),
+            },
+        )
+
+    for record in _as_list(client.fetch_recovery_metrics(since=since)):
+        if not isinstance(record, dict):
+            continue
+        day = _record_date(record, "calendarDate", "date", "summaryDate")
+        if day is None:
+            continue
+        hrv = _first_key(
+            record,
+            "lastNightAvg",
+            "hrvValue",
+            "averageHrv",
+            "avgHrvMs",
+            "hrv",
+            "value",
+        )
+        if hrv is None:
+            continue
+        RecoveryMetric.objects.update_or_create(
+            user=user,
+            metric="hrv",
+            recorded_on=day,
+            defaults={"value": hrv, "unit": "ms"},
+        )
+        resting = _first_key(
+            record, "restingHeartRate", "resting_hr", "rhr"
+        )
+        if resting is not None:
+            RecoveryMetric.objects.update_or_create(
+                user=user,
+                metric="resting_hr",
+                recorded_on=day,
+                defaults={"value": resting, "unit": "bpm"},
+            )
 
 
 def share_imported_activity(user, activity):
@@ -299,6 +495,12 @@ def run_sync_for_connection(connection):
             imported, created_activities = _import_provider_activities(
                 connection, client, run
             )
+            try:
+                _import_provider_wellness(connection, client)
+            except Exception:
+                logger.exception(
+                    "wellness import failed for connection %s", connection.pk
+                )
         run.succeed(activities_imported=imported)
         connection.mark_synced()
     except Exception as exc:

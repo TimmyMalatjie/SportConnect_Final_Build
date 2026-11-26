@@ -311,6 +311,11 @@ def complete_onboarding(user, data):
     user.onboarding_completed_at = timezone.now()
     user.save(update_fields=user_fields + ["onboarding_completed_at"])
 
+    # Seed feed preferences so the algorithmic feed has a baseline.
+    from discovery.services import get_or_create_feed_preference
+
+    get_or_create_feed_preference(user)
+
 
 # ── Roles (Django Groups; signup_role stays the primary role) ────────────────
 

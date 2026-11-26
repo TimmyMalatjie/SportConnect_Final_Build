@@ -13,6 +13,33 @@ from .selectors import feed_for_user, list_suggested_profiles_for_user
 from .services import generate_recommendations_for_user, get_or_create_feed_preference
 
 
+def _ranked(queryset, vector_fields, q):
+    """Order a text-filtered queryset by relevance.
+
+    Uses Postgres full-text ranking (ts_rank) when available; other
+    backends fall back to most-recent-first. Filtering is unchanged —
+    this only reorders, so no icontains match is ever dropped.
+    """
+    if not q:
+        return queryset
+    from django.db import connection
+
+    if connection.vendor == "postgresql":
+        from django.contrib.postgres.search import (
+            SearchQuery,
+            SearchRank,
+            SearchVector,
+        )
+
+        return queryset.annotate(
+            _rank=SearchRank(
+                SearchVector(*vector_fields),
+                SearchQuery(q, search_type="websearch"),
+            )
+        ).order_by("-_rank", "-created_at")
+    return queryset.order_by("-created_at")
+
+
 def _run_search(cleaned, user):
     """
     Multi-dimensional search. Returns a dict keyed by result category.
@@ -99,7 +126,22 @@ def _run_search(cleaned, user):
             qs = qs.filter(user__user_interests__interest=interest)
         if location:
             qs = qs.filter(location__icontains=location)
-        results["users"] = qs[:20]
+        results["users"] = _ranked(
+            qs, ["bio", "location"], q
+        )[:20]
+
+    # ── Posts ─────────────────────────────────────────────────────────────
+    if not category or category == "posts":
+        from posts.models import Post
+
+        posts = Post.objects.published().filter(body__icontains=q)
+        if user.is_authenticated:
+            posts = posts.visible_to(user)
+        else:
+            posts = posts.filter(visibility=Post.Visibility.PUBLIC)
+        results["posts"] = _ranked(posts, ["body"], q).select_related(
+            "author"
+        )[:20]
 
     # ── Hashtags & Topics ─────────────────────────────────────────────────────
     if not category or category == "hashtags":
@@ -118,7 +160,9 @@ def _run_search(cleaned, user):
             qs = qs.filter(sport__name__icontains=sport)
         if interest:
             qs = qs.filter(interests=interest)
-        results["communities"] = qs[:20]
+        results["communities"] = _ranked(
+            qs, ["name", "description"], q
+        )[:20]
 
     # ── Events ────────────────────────────────────────────────────────────────
     if not category or category == "events":
@@ -139,7 +183,11 @@ def _run_search(cleaned, user):
                 Q(venue__city__name__icontains=location)
                 | Q(venue__suburb__name__icontains=location)
             )
-        results["events"] = qs.order_by("starts_at")[:20]
+        ranked = _ranked(qs, ["title", "description", "summary"], q)
+        if q:
+            results["events"] = ranked[:20]
+        else:
+            results["events"] = qs.order_by("starts_at")[:20]
 
     # ── Performance metrics ───────────────────────────────────────────────────
     if not category or category == "performance":

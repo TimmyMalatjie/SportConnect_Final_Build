@@ -124,6 +124,26 @@
     </div>
     {% endif %}
 
+    {# ── Posts ── #}
+    {% if results.posts %}
+    <div class="sc-card sc-mb-2" >
+      <div class="sc-card__header">
+        <span class="sc-text--bold">📝 Posts</span>
+        <span class="sc-badge sc-badge--primary sc-text-xs">{{ results.posts|length }}</span>
+      </div>
+      <ul class="sc-list--plain">
+        {% for post in results.posts %}
+        <li class="sc-item-row">
+          <div class="sc-flex-1">
+            <a class="sc-link-strong" href="{{ post.get_absolute_url }}">{{ post.body|truncatewords:20 }}</a>
+            <span class="sc-text--muted sc-text--sm"> · {{ post.author|display_name }}</span>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
     {# ── Communities ── #}
     {% if results.communities %}
     <div class="sc-card sc-mb-2" >

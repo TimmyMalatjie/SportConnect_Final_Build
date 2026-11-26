@@ -1,0 +1,47 @@
+{% extends "layouts/dashboard.html" %}
+{% load core_tags %}
+{% block title %}{{ activity.name|default:activity.activity_type }} – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'wearables:dashboard' as wh_url %}
+{% include "includes/_page_header.html" with back_url=wh_url back_label="Wearables" title=activity.name|default:activity.activity_type %}
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <dl>
+      <dt>Provider</dt><dd>{{ activity.connection.get_provider_display }}</dd>
+      <dt>Started</dt><dd>{{ activity.started_at|sc_datetime }}</dd>
+      <dt>Type</dt><dd>{{ activity.activity_type }}</dd>
+      {% if activity.duration_seconds %}<dt>Duration</dt><dd>{{ activity.duration_seconds }}s</dd>{% endif %}
+      {% if activity.distance_m %}<dt>Distance</dt><dd>{{ activity.distance_m }} m</dd>{% endif %}
+      {% if activity.calories %}<dt>Calories</dt><dd>{{ activity.calories }} kcal</dd>{% endif %}
+      {% if activity.average_heart_rate %}<dt>Avg HR</dt><dd>{{ activity.average_heart_rate }} bpm</dd>{% endif %}
+      {% if activity.max_heart_rate %}<dt>Max HR</dt><dd>{{ activity.max_heart_rate }} bpm</dd>{% endif %}
+    </dl>
+
+    {% if route_points %}
+    <h3>Route</h3>
+    <svg viewBox="0 0 640 360" class="sc-route-map" role="img" aria-label="Activity route">
+      <polyline points="{{ route_points }}" fill="none" stroke="var(--sc-primary, #2563eb)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+    </svg>
+    <p class="sc-text--sm sc-text--muted">{{ sample_count }} GPS samples</p>
+    {% endif %}
+
+    {% if hr_points %}
+    <h3>Heart rate</h3>
+    <svg viewBox="0 0 640 120" class="sc-hr-chart" role="img" aria-label="Heart rate over time">
+      <polyline points="{{ hr_points }}" fill="none" stroke="var(--sc-danger, #dc2626)" stroke-width="2" />
+    </svg>
+    {% endif %}
+
+    {% if not route_points and not hr_points %}
+    <p class="sc-text--sm sc-text--muted">No GPS or heart-rate stream data for this activity.</p>
+    {% endif %}
+  </div>
+  <div class="sc-card__footer">
+    <form method="post" action="{% url 'wearables:importedactivity_share' activity.pk %}">{% csrf_token %}
+      <button type="submit" class="sc-btn sc-btn--primary">Share to feed</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

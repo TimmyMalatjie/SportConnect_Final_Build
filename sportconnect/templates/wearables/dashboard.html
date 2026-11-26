@@ -27,7 +27,7 @@
   {% for activity in activities %}
   <div class="sc-card">
     <div class="sc-card__body">
-      <h3 class="sc-card__title">{{ activity.name|default:activity.activity_type }}</h3>
+      <h3 class="sc-card__title"><a href="{% url 'wearables:importedactivity_detail' activity.pk %}">{{ activity.name|default:activity.activity_type }}</a></h3>
       <p class="sc-card__meta">{{ activity.connection.get_provider_display }} · {{ activity.started_at|sc_datetime }}</p>
       <p>
         {% if activity.duration_seconds %}{{ activity.duration_seconds|divisibleby:60|yesno:"" }} {{ activity.duration_seconds|floatformat:0 }} seconds{% endif %}

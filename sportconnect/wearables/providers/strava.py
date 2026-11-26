@@ -151,6 +151,15 @@ class StravaClient(BaseWearableClient):
     def fetch_activity(self, activity_id):
         return self._request("GET", f"/activities/{activity_id}")
 
+    def fetch_streams(self, activity_id,
+                      keys=("time", "latlng", "altitude", "heartrate")):
+        """Fetch time-series streams for an activity (route, HR, altitude)."""
+        return self._request(
+            "GET",
+            f"/activities/{activity_id}/streams",
+            params={"keys": ",".join(keys), "key_by_type": "true"},
+        )
+
     # Strava does not expose sleep/recovery/daily-summary endpoints.
     def fetch_daily_summaries(self, since=None):
         return []
@@ -190,4 +199,50 @@ def map_strava_activity(activity):
         "calories": calories,
         "average_heart_rate": activity.get("average_heartrate"),
         "max_heart_rate": activity.get("max_heartrate"),
+    }
+
+
+def simplify_activity_streams(streams, max_points=600):
+    """Reduce a Strava streams payload to a compact route + HR series.
+
+    Returns ``{"route": [[lat, lng], ...], "heartrate": [...],
+    "altitude": [...], "time": [...], "sample_count": n}`` or ``{}`` when
+    the payload has no usable latlng stream.
+    """
+    if not isinstance(streams, dict):
+        return {}
+    latlng = next(
+        (s.get("data") for s in streams.values()
+         if isinstance(s, dict) and s.get("type") == "latlng"),
+        None,
+    )
+    if not latlng:
+        return {}
+
+    def _series(stype):
+        stream = next(
+            (s for s in streams.values()
+             if isinstance(s, dict) and s.get("type") == stype),
+            None,
+        )
+        return stream.get("data") if stream else None
+
+    def _downsample(values):
+        if not values:
+            return []
+        if len(values) <= max_points:
+            return list(values)
+        stride = len(values) / max_points
+        return [values[int(i * stride)] for i in range(max_points)]
+
+    route = _downsample(latlng)
+    heartrate = _downsample(_series("heartrate") or [])
+    altitude = _downsample(_series("altitude") or [])
+    times = _downsample(_series("time") or [])
+    return {
+        "route": [[p[0], p[1]] for p in route if len(p) >= 2],
+        "heartrate": heartrate,
+        "altitude": altitude,
+        "time": times,
+        "sample_count": len(latlng),
     }

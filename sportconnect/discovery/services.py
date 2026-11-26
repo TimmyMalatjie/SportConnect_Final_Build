@@ -758,37 +758,97 @@ def generate_recommendations_for_user(user, limit=20):
     return created[:limit]
 
 
-def run_saved_search_alerts():
+def _saved_search_new_matches(saved, since):
+    """Items matching the saved query created after ``since``."""
+    from django.db.models import Q
+
+    q = (saved.query or "").strip()
+    matches = {"posts": 0, "events": 0, "jobs": 0}
+    samples = []
+    try:
+        from posts.models import Post
+
+        posts = Post.objects.filter(body__icontains=q, created_at__gte=since)[
+            :5
+        ]
+        matches["posts"] = Post.objects.filter(
+            body__icontains=q, created_at__gte=since
+        ).count()
+        samples.extend(posts)
+    except Exception:
+        pass
+    try:
+        from events.models import Event
+
+        events = Event.objects.filter(
+            Q(title__icontains=q) | Q(description__icontains=q),
+            created_at__gte=since,
+        )[:5]
+        matches["events"] = Event.objects.filter(
+            Q(title__icontains=q) | Q(description__icontains=q),
+            created_at__gte=since,
+        ).count()
+        samples.extend(events)
+    except Exception:
+        pass
+    try:
+        from jobs.models import JobListing
+
+        jobs = JobListing.objects.filter(
+            Q(title__icontains=q) | Q(description__icontains=q),
+            created_at__gte=since,
+        )[:5]
+        matches["jobs"] = JobListing.objects.filter(
+            Q(title__icontains=q) | Q(description__icontains=q),
+            created_at__gte=since,
+        ).count()
+        samples.extend(jobs)
+    except Exception:
+        pass
+    return matches, samples
+
+
+def run_saved_search_alerts(now=None):
+    """Notify users about NEW items matching their saved searches.
+
+    ``filters["last_alerted_at"]`` stores the high-water mark so each run
+    only reports items created since the previous alert. The first run
+    baselines at the search's creation time to avoid alerting on history.
+    """
     from notifications.services import send_notification
 
+    now = now or timezone.now()
     sent = 0
     for saved in SavedSearch.objects.filter(alert_enabled=True).select_related("user"):
         q = (saved.query or "").strip()
         if not q:
             continue
-        count = 0
-        try:
-            from posts.models import Post
-            count += Post.objects.filter(body__icontains=q).count()
-        except Exception:
-            pass
-        try:
-            from events.models import Event
-            count += Event.objects.filter(Q(title__icontains=q) | Q(description__icontains=q)).count()
-        except Exception:
-            pass
-        try:
-            from jobs.models import JobListing
-            count += JobListing.objects.filter(Q(title__icontains=q) | Q(description__icontains=q)).count()
-        except Exception:
-            pass
-        if count:
+        filters = dict(saved.filters or {})
+        last = filters.get("last_alerted_at")
+        if last:
+            try:
+                since = timezone.datetime.fromisoformat(last)
+                if timezone.is_naive(since):
+                    since = timezone.make_aware(since)
+            except ValueError:
+                since = saved.created_at
+        else:
+            since = saved.created_at
+        matches, samples = _saved_search_new_matches(saved, since)
+        total = sum(matches.values())
+        if total:
+            parts = [f"{n} {kind}" for kind, n in matches.items() if n]
+            sample = samples[0] if samples else None
             send_notification(
                 saved.user,
                 "system",
-                f"Saved search '{saved.name}' has {count} matching items",
+                f"Saved search '{saved.name}': {', '.join(parts)} new",
+                body="New items match your saved search.",
                 url="/discovery/search/?q=" + q,
-                content_object=saved,
+                content_object=sample or saved,
             )
             sent += 1
+        filters["last_alerted_at"] = now.isoformat()
+        saved.filters = filters
+        saved.save(update_fields=["filters", "updated_at"])
     return sent

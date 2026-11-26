@@ -265,6 +265,68 @@ def wearable_sync_all(request):
 
 
 
+class ImportedActivityDetailView(LoginRequiredMixin, DetailView):
+    model = ImportedActivity
+    template_name = "wearables/importedactivity_detail.html"
+    context_object_name = "activity"
+
+    def get_queryset(self):
+        return ImportedActivity.objects.filter(
+            connection__user=self.request.user
+        ).select_related("connection")
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        streams = self.object.gps_route or {}
+        route = streams.get("route") or []
+        heartrate = streams.get("heartrate") or []
+        context["route_points"] = _route_polyline(route)
+        context["hr_points"] = _series_polyline(heartrate)
+        context["sample_count"] = streams.get("sample_count", 0)
+        return context
+
+
+def _route_polyline(route, width=640, height=360, pad=12):
+    """Project [[lat,lng],...] onto an SVG viewBox; returns points string."""
+    if len(route) < 2:
+        return ""
+    lats = [p[0] for p in route]
+    lngs = [p[1] for p in route]
+    min_lat, max_lat = min(lats), max(lats)
+    min_lng, max_lng = min(lngs), max(lngs)
+    lat_span = max_lat - min_lat or 1e-9
+    lng_span = max_lng - min_lng or 1e-9
+    # Preserve aspect ratio: fit inside width/height.
+    scale = min(
+        (width - 2 * pad) / lng_span,
+        (height - 2 * pad) / lat_span,
+    )
+    off_x = (width - lng_span * scale) / 2
+    off_y = (height - lat_span * scale) / 2
+    points = []
+    for lat, lng in route:
+        x = off_x + (lng - min_lng) * scale
+        y = height - off_y - (lat - min_lat) * scale
+        points.append(f"{x:.1f},{y:.1f}")
+    return " ".join(points)
+
+
+def _series_polyline(values, width=640, height=120, pad=8):
+    """Sparkline points for a 1-D series (e.g. heart rate)."""
+    values = [v for v in values if v is not None]
+    if len(values) < 2:
+        return ""
+    lo, hi = min(values), max(values)
+    span = hi - lo or 1
+    step = (width - 2 * pad) / (len(values) - 1)
+    points = []
+    for i, v in enumerate(values):
+        x = pad + i * step
+        y = height - pad - ((v - lo) / span) * (height - 2 * pad)
+        points.append(f"{x:.1f},{y:.1f}")
+    return " ".join(points)
+
+
 class WearableConnectionDetailView(LoginRequiredMixin, OwnerScopedQuerysetMixin, DetailView):
     model = WearableConnection
     owner_field = "user"

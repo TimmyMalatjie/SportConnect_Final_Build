@@ -3,15 +3,27 @@
 from .base import BaseWearableClient
 from .garmin import GarminClient
 from .strava import StravaClient
+from .stub import StubWearableClient
 
-_CLIENTS = {
+# Providers with a real API client.
+_LIVE_CLIENTS = {
     "strava": StravaClient,
     "garmin": GarminClient,
 }
 
-# Providers with a live API client. All other WearableConnection.Provider
-# choices are accepted only as offline/demo (stub) connections.
-SUPPORTED_PROVIDERS = frozenset(_CLIENTS)
+# Providers registered as stubs: connections work, but no data is fetched
+# until OAuth/program access is implemented.
+_STUB_PROVIDERS = {
+    "fitbit": StubWearableClient,
+    "whoop": StubWearableClient,
+    "apple_health": StubWearableClient,
+}
+
+_CLIENTS = {**_LIVE_CLIENTS, **_STUB_PROVIDERS}
+
+# Providers with a live API client. Stub providers are accepted for
+# offline/demo connections but return no data.
+SUPPORTED_PROVIDERS = frozenset(_LIVE_CLIENTS)
 
 
 def get_wearable_client(provider, connection=None):
