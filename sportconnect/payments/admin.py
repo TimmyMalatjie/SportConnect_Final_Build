@@ -5,8 +5,10 @@ from .models import (
     Invoice,
     InvoiceLine,
     Payment,
+    PaymentMethod,
     PaymentWebhookEvent,
     Payout,
+    PayoutDetail,
     Refund,
     Subscription,
     SubscriptionPlan,
@@ -69,3 +71,16 @@ class PayoutAdmin(admin.ModelAdmin):
 class CommissionAdmin(admin.ModelAdmin):
     list_display = ["payment", "payee", "amount", "rate_percent", "status"]
     list_filter = ["status"]
+
+
+@admin.register(PaymentMethod)
+class PaymentMethodAdmin(admin.ModelAdmin):
+    list_display = ["owner", "provider", "card_brand", "card_last4", "is_default", "is_active"]
+    list_filter = ["provider", "is_active", "is_default"]
+    search_fields = ["owner__username", "card_last4"]
+
+
+@admin.register(PayoutDetail)
+class PayoutDetailAdmin(admin.ModelAdmin):
+    list_display = ["user", "bank_name", "account_holder", "branch_code", "account_type"]
+    search_fields = ["user__username", "bank_name", "account_holder"]

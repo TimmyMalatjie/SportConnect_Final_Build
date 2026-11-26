@@ -25,6 +25,8 @@ env = environ.Env(
     SPORTCONNECT_OZOW_SITE_CODE=(str, ""),
     SPORTCONNECT_OZOW_SANDBOX=(bool, True),
     SPORTCONNECT_BOOKING_PAYMENT_MODE=(str, "pay_later"),
+    SPORTCONNECT_SUBSCRIPTION_AUTO_RENEW=(bool, False),
+    SPORTCONNECT_SA_VAT_RATE_PERCENT=(float, 15.0),
     SPORTCONNECT_PLATFORM_COMMISSION_RATE_PERCENT=(float, 0.0),
     SPORTCONNECT_STRAVA_WEBHOOK_VERIFY_TOKEN=(str, ""),
     SPORTCONNECT_WEATHER_PROVIDER=(str, "open_meteo"),
@@ -299,6 +301,8 @@ PAYFAST_VALIDATE_ITN = env("SPORTCONNECT_PAYFAST_VALIDATE_ITN")
 OZOW_SITE_CODE = env("SPORTCONNECT_OZOW_SITE_CODE", default="")
 OZOW_SANDBOX = env("SPORTCONNECT_OZOW_SANDBOX")
 BOOKING_PAYMENT_MODE = env("SPORTCONNECT_BOOKING_PAYMENT_MODE")
+SUBSCRIPTION_AUTO_RENEW = env("SPORTCONNECT_SUBSCRIPTION_AUTO_RENEW")
+SA_VAT_RATE_PERCENT = env("SPORTCONNECT_SA_VAT_RATE_PERCENT")
 PLATFORM_COMMISSION_RATE_PERCENT = env(
     "SPORTCONNECT_PLATFORM_COMMISSION_RATE_PERCENT"
 )
@@ -351,6 +355,10 @@ CELERY_BEAT_SCHEDULE = {
     "payments-expire-subscriptions": {
         "task": "payments.tasks.expire_subscriptions_task",
         "schedule": crontab(minute=5),
+    },
+    "payments-charge-due-subscriptions": {
+        "task": "payments.tasks.charge_due_subscriptions_task",
+        "schedule": 3600.0,
     },
     "payments-generate-payouts": {
         "task": "payments.tasks.generate_payouts_task",

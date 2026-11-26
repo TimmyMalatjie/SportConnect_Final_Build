@@ -2,6 +2,7 @@ from django.conf import settings
 from django.db import models
 from core.models import TimeStampedModel
 from .payment import Payment
+from .paymentmethod import PaymentMethod
 from .subscriptionplan import SubscriptionPlan
 
 
@@ -22,6 +23,13 @@ class Subscription(TimeStampedModel):
     current_period_start = models.DateTimeField(null=True, blank=True)
     current_period_end = models.DateTimeField(null=True, blank=True)
     cancelled_at = models.DateTimeField(null=True, blank=True)
+    auto_renew = models.BooleanField(default=False)
+    next_charge_at = models.DateTimeField(null=True, blank=True)
+    payment_method = models.ForeignKey(
+        PaymentMethod, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="subscriptions",
+    )
+    dunning_attempts = models.PositiveSmallIntegerField(default=0)
     payment = models.ForeignKey(
         Payment, on_delete=models.SET_NULL, null=True, blank=True,
         related_name="subscriptions",

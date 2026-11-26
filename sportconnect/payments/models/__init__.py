@@ -7,3 +7,5 @@ from .subscription import Subscription
 from .paymentwebhookevent import PaymentWebhookEvent
 from .payout import Payout
 from .commission import Commission
+from .paymentmethod import PaymentMethod
+from .payoutdetail import PayoutDetail

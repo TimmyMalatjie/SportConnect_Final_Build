@@ -3,7 +3,8 @@ import logging
 from celery import shared_task
 
 from .services import (
-    expire_subscriptions, generate_weekly_payouts, process_webhook_event,
+    charge_due_subscriptions, expire_subscriptions, generate_weekly_payouts,
+    process_webhook_event,
 )
 
 logger = logging.getLogger("sportconnect.payments")
@@ -21,6 +22,13 @@ def expire_subscriptions_task():
     count = expire_subscriptions()
     logger.info("expired %s subscriptions", count)
     return count
+
+
+@shared_task
+def charge_due_subscriptions_task():
+    charged = charge_due_subscriptions()
+    logger.info("charged %s subscription renewals", len(charged))
+    return len(charged)
 
 
 @shared_task

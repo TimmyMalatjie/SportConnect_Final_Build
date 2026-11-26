@@ -15,15 +15,20 @@ from django.views.generic import DetailView, ListView
 from core.permissions import has_capability
 from core.view_mixins import apply_search, status_tab_context
 from .exceptions import PaymentStateError
-from .forms import RefundRequestForm
+from .forms import (
+    PaymentMethodForm, PayoutDetailForm, RefundRequestForm,
+)
 from .models import (
-    Invoice, Payment, PaymentWebhookEvent, Payout, Refund, Subscription,
-    SubscriptionPlan,
+    Invoice, Payment, PaymentMethod, PaymentWebhookEvent, Payout,
+    Refund, Subscription, SubscriptionPlan,
 )
 from .providers.payfast import PayFastProvider
 from .services import (
-    create_booking_payment, create_invoice_payment, get_payment_provider,
-    process_refund, record_webhook_event, request_refund, subscribe_user,
+    create_booking_payment, create_invoice_payment, enable_auto_renew,
+    get_payment_provider, get_or_create_payout_detail, mark_payout_paid,
+    process_refund, record_webhook_event, remove_payment_method,
+    request_refund, save_payment_method, save_payout_detail, set_default_payment_method,
+    subscribe_user,
 )
 
 
@@ -306,6 +311,7 @@ class SubscriptionListView(LoginRequiredMixin, ListView):
                 Subscription.Status.choices,
             )
         )
+        context["auto_renew_enabled"] = getattr(settings, "SUBSCRIPTION_AUTO_RENEW", False)
         return context
 
 
@@ -356,6 +362,157 @@ def payment_checkout(request, public_id):
         request, "payments/payment_checkout.html",
         {"payment": payment, "checkout": checkout},
     )
+
+
+class PaymentMethodListView(LoginRequiredMixin, ListView):
+    model = PaymentMethod
+    paginate_by = 20
+    context_object_name = "paymentmethod_list"
+    template_name = "payments/paymentmethod_list.html"
+
+    def get_queryset(self):
+        return PaymentMethod.objects.filter(
+            owner=self.request.user, is_active=True
+        )
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["method_form"] = PaymentMethodForm()
+        context["auto_renew_enabled"] = getattr(settings, "SUBSCRIPTION_AUTO_RENEW", False)
+        return context
+
+
+@login_required
+@require_POST
+def payment_method_add(request):
+    form = PaymentMethodForm(request.POST)
+    if form.is_valid():
+        data = form.cleaned_data
+        save_payment_method(
+            owner=request.user,
+            provider=data["provider"],
+            provider_token=data["provider_token"],
+            card_brand=data.get("card_brand", ""),
+            card_last4=data.get("card_last4", ""),
+            expiry_month=data.get("expiry_month"),
+            expiry_year=data.get("expiry_year"),
+            make_default=not PaymentMethod.objects.filter(
+                owner=request.user, is_active=True
+            ).exists(),
+        )
+        messages.success(request, "Payment method saved.")
+    else:
+        for error in form.errors.values():
+            for e in error:
+                messages.error(request, e)
+    return redirect("payments:paymentmethod_list")
+
+
+@login_required
+@require_POST
+def payment_method_remove(request, pk):
+    method = get_object_or_404(
+        PaymentMethod, pk=pk, owner=request.user, is_active=True
+    )
+    remove_payment_method(method)
+    messages.success(request, "Payment method removed.")
+    return redirect("payments:paymentmethod_list")
+
+
+@login_required
+@require_POST
+def payment_method_set_default(request, pk):
+    method = get_object_or_404(
+        PaymentMethod, pk=pk, owner=request.user, is_active=True
+    )
+    try:
+        set_default_payment_method(method)
+    except PaymentStateError as exc:
+        messages.error(request, str(exc))
+    else:
+        messages.success(request, "Default payment method updated.")
+    return redirect("payments:paymentmethod_list")
+
+
+@login_required
+def payout_detail_edit(request):
+    detail = get_or_create_payout_detail(request.user)
+    if request.method == "POST":
+        form = PayoutDetailForm(request.POST, instance=detail)
+        if form.is_valid():
+            save_payout_detail(request.user, **form.cleaned_data)
+            messages.success(request, "Payout details saved.")
+            return redirect("payments:payout_detail_edit")
+    else:
+        form = PayoutDetailForm(instance=detail)
+    return render(
+        request,
+        "payments/payoutdetail_form.html",
+        {"form": form, "detail": detail},
+    )
+
+
+@login_required
+@require_POST
+def subscription_autorenew(request, pk):
+    subscription = get_object_or_404(
+        Subscription, pk=pk, subscriber=request.user
+    )
+    enable = request.POST.get("action") == "enable"
+    try:
+        if enable:
+            enable_auto_renew(subscription)
+            messages.success(request, "Auto-renewal enabled.")
+        else:
+            subscription.auto_renew = False
+            subscription.next_charge_at = None
+            subscription.save(
+                update_fields=["auto_renew", "next_charge_at", "updated_at"]
+            )
+            messages.success(request, "Auto-renewal disabled.")
+    except PaymentStateError as exc:
+        messages.error(request, str(exc))
+    return redirect("payments:subscription_list")
+
+
+class PayoutApprovalListView(LoginRequiredMixin, ListView):
+    """Staff screen listing pending payouts with payee banking details."""
+
+    model = Payout
+    paginate_by = 20
+    context_object_name = "payout_list"
+    template_name = "payments/payout_approval_list.html"
+
+    def dispatch(self, request, *args, **kwargs):
+        if not has_capability(request.user, "payments.manage"):
+            from django.core.exceptions import PermissionDenied
+            raise PermissionDenied("Staff access required")
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_queryset(self):
+        return (
+            Payout.objects.filter(
+                status__in=[Payout.Status.PENDING, Payout.Status.PROCESSING]
+            )
+            .select_related("payee", "payee__payout_detail")
+            .order_by("created_at")
+        )
+
+
+@login_required
+@require_POST
+def payout_mark_paid(request, pk):
+    if not has_capability(request.user, "payments.manage"):
+        from django.core.exceptions import PermissionDenied
+        raise PermissionDenied("Staff access required")
+    payout = get_object_or_404(Payout, pk=pk)
+    try:
+        mark_payout_paid(payout, processed_by=request.user)
+    except PaymentStateError as exc:
+        messages.error(request, str(exc))
+    else:
+        messages.success(request, "Payout marked as paid.")
+    return redirect("payments:payout_approval_list")
 
 
 class PayoutListView(LoginRequiredMixin, ListView):

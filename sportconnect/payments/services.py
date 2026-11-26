@@ -1,4 +1,5 @@
 import logging
+import uuid
 from decimal import Decimal
 from datetime import timedelta
 
@@ -12,7 +13,9 @@ logger = logging.getLogger("sportconnect.payments")
 
 from .exceptions import PaymentStateError
 from .models import (
-    Commission, Invoice, Payment, PaymentWebhookEvent, Payout, Refund, Subscription,
+    Commission, Invoice, InvoiceLine, Payment, PaymentMethod,
+    PaymentWebhookEvent, Payout, PayoutDetail, Refund, Subscription,
+    SubscriptionPlan,
 )
 from .providers import get_payment_provider as _provider
 
@@ -632,3 +635,369 @@ def process_webhook_event(event):
 def deliver_webhook(provider, event_type, payload):
     event = record_webhook_event(provider, event_type, payload)
     return process_webhook_event(event)
+
+
+# ---------------------------------------------------------------------------
+# Saved payment methods / auto-renewal
+# ---------------------------------------------------------------------------
+
+@transaction.atomic
+def save_payment_method(
+    *,
+    owner,
+    provider,
+    provider_token,
+    card_brand="",
+    card_last4="",
+    expiry_month=None,
+    expiry_year=None,
+    make_default=False,
+):
+    """Store a tokenized payment method for ``owner``.
+
+    De-duplicates on (owner, provider, token) so checkout callbacks can be
+    retried safely. The first method for a user becomes the default.
+    """
+    import hashlib
+
+    lookup = hashlib.sha256(
+        f"{provider}:{provider_token}".encode()
+    ).hexdigest()
+    existing = PaymentMethod.objects.filter(
+        owner=owner, provider=provider, token_lookup=lookup
+    ).first()
+    if existing is not None:
+        if not existing.is_active:
+            existing.is_active = True
+            existing.save(update_fields=["is_active", "updated_at"])
+        if make_default:
+            set_default_payment_method(existing)
+        return existing
+
+    has_any = PaymentMethod.objects.filter(owner=owner, is_active=True).exists()
+    method = PaymentMethod.objects.create(
+        owner=owner,
+        provider=provider,
+        provider_token=provider_token,
+        token_lookup=lookup,
+        card_brand=card_brand or "",
+        card_last4=(card_last4 or "")[:4],
+        expiry_month=expiry_month,
+        expiry_year=expiry_year,
+        is_default=make_default or not has_any,
+        is_active=True,
+    )
+    if method.is_default:
+        PaymentMethod.objects.filter(owner=owner).exclude(pk=method.pk).update(
+            is_default=False
+        )
+    return method
+
+
+def set_default_payment_method(method):
+    """Make ``method`` the owner's default, clearing the previous default."""
+    if not method.is_active:
+        raise PaymentStateError("Cannot set an inactive payment method as default.")
+    PaymentMethod.objects.filter(owner=method.owner, is_default=True).exclude(
+        pk=method.pk
+    ).update(is_default=False)
+    method.is_default = True
+    method.save(update_fields=["is_default", "updated_at"])
+    return method
+
+
+def remove_payment_method(method):
+    """Deactivate a payment method and detach it from subscriptions."""
+    method.is_active = False
+    method.is_default = False
+    method.save(update_fields=["is_active", "is_default", "updated_at"])
+    Subscription.objects.filter(payment_method=method).update(
+        payment_method=None, auto_renew=False, next_charge_at=None
+    )
+    return method
+
+
+def charge_payment_method(method, *, amount, purpose=Payment.Purpose.SUBSCRIPTION,
+                          description="", subscription=None):
+    """Create a payment and charge it against a saved payment method.
+
+    Returns the Payment. Raises PaymentStateError when the provider cannot
+    do merchant-initiated charges or the charge fails.
+    """
+    if not method.is_active:
+        raise PaymentStateError("Payment method is not active.")
+    provider = get_payment_provider(method.provider)
+    if not getattr(provider, "supports_recurring", False):
+        raise PaymentStateError(
+            f"Provider '{method.provider}' does not support saved-method charges."
+        )
+    payment = Payment.objects.create(
+        payer=method.owner,
+        purpose=purpose,
+        status=Payment.Status.PENDING,
+        amount=Decimal(str(amount)),
+        description=description,
+        subscription_plan=(
+            subscription.plan if subscription is not None else None
+        ),
+    )
+    try:
+        provider.charge_token(method, payment)
+    except Exception as exc:  # provider/network failure
+        payment.status = Payment.Status.FAILED
+        payment.failure_reason = str(exc)[:300]
+        payment.save(update_fields=["status", "failure_reason", "updated_at"])
+        raise PaymentStateError(f"Charge failed: {exc}") from exc
+    return payment
+
+
+def _subscription_period(subscription, anchor=None):
+    """Return (period_start, period_end) for the next billing period."""
+    from datetime import timedelta
+
+    anchor = anchor or timezone.now()
+    days = 365 if subscription.plan.billing_period == "yearly" else 30
+    start = subscription.current_period_end or anchor
+    return anchor, start + timedelta(days=days)
+
+
+def _notify_subscription_charge(subscription, title, body):
+    try:
+        from notifications.services import send_notification
+
+        send_notification(
+            subscription.subscriber,
+            "system",
+            title,
+            body=body,
+            content_object=subscription,
+        )
+    except Exception:
+        logger.exception("subscription notification failed for %s", subscription.pk)
+
+
+def charge_due_subscriptions(now=None):
+    """Charge auto-renew subscriptions whose next_charge_at has passed.
+
+    Gated by ``settings.SUBSCRIPTION_AUTO_RENEW`` (off by default until the
+    PayFast tokenization rail is verified in sandbox). On failure the
+    subscription enters dunning: up to 3 retries over ~7 days, then it is
+    marked PAST_DUE and left for ``expire_subscriptions`` to expire at
+    period end.
+    """
+    now = now or timezone.now()
+    if not getattr(settings, "SUBSCRIPTION_AUTO_RENEW", False):
+        return []
+    due = (
+        Subscription.objects.filter(
+            status__in=[
+                Subscription.Status.ACTIVE, Subscription.Status.PAST_DUE
+            ],
+            auto_renew=True,
+            cancelled_at__isnull=True,
+            next_charge_at__lte=now,
+            payment_method__is_active=True,
+        )
+        .select_related("plan", "payment_method", "subscriber")
+    )
+    charged = []
+    for subscription in due:
+        method = subscription.payment_method
+        try:
+            payment = charge_payment_method(
+                method,
+                amount=subscription.plan.price_amount,
+                purpose=Payment.Purpose.SUBSCRIPTION,
+                description=(
+                    f"{subscription.plan.name} subscription "
+                    f"({subscription.plan.billing_period}) — auto-renew"
+                ),
+                subscription=subscription,
+            )
+        except PaymentStateError as exc:
+            _dunning_retry(subscription, now, reason=str(exc))
+            continue
+        # Payment is captured by the provider; fulfill_payment already ran
+        # activate_subscription_for_payment, so reload before scheduling the
+        # next charge off the new period end.
+        subscription.refresh_from_db()
+        subscription.dunning_attempts = 0
+        subscription.status = Subscription.Status.ACTIVE
+        if subscription.current_period_end is None:
+            subscription.current_period_end = now + timedelta(days=30)
+        subscription.next_charge_at = subscription.current_period_end
+        subscription.save(
+            update_fields=[
+                "dunning_attempts", "current_period_end", "next_charge_at",
+                "updated_at",
+            ]
+        )
+        _notify_subscription_charge(
+            subscription,
+            "Subscription renewed",
+            f"Your {subscription.plan.name} subscription was renewed "
+            f"({payment.currency_code} {payment.amount}).",
+        )
+        charged.append(subscription)
+    return charged
+
+
+def _dunning_retry(subscription, now, reason=""):
+    """Schedule a dunning retry or mark the subscription past due."""
+    subscription.dunning_attempts += 1
+    if subscription.dunning_attempts >= 3:
+        subscription.status = Subscription.Status.PAST_DUE
+        subscription.auto_renew = False
+        subscription.next_charge_at = None
+        subscription.save(
+            update_fields=[
+                "dunning_attempts", "status", "auto_renew", "next_charge_at",
+                "updated_at",
+            ]
+        )
+        _notify_subscription_charge(
+            subscription,
+            "Subscription payment failed",
+            "We could not charge your saved payment method after several "
+            "attempts. Your subscription is now past due.",
+        )
+        return
+    # Retry roughly every 2 days (attempts land ~day 0, 2, 4, then past due).
+    subscription.next_charge_at = now + timedelta(days=2)
+    subscription.status = Subscription.Status.PAST_DUE
+    subscription.save(
+        update_fields=[
+            "dunning_attempts", "status", "next_charge_at", "updated_at",
+        ]
+    )
+    _notify_subscription_charge(
+        subscription,
+        "Subscription payment failed",
+        f"We could not charge your subscription ({reason}). "
+        "We will retry automatically.",
+    )
+
+
+def enable_auto_renew(subscription, payment_method=None):
+    """Turn on auto-renew for a subscription using a saved payment method."""
+    if not getattr(settings, "SUBSCRIPTION_AUTO_RENEW", False):
+        raise PaymentStateError(
+            "Auto-renewal is not enabled on this platform yet."
+        )
+    method = payment_method or PaymentMethod.objects.filter(
+        owner=subscription.subscriber, is_active=True, is_default=True
+    ).first() or PaymentMethod.objects.filter(
+        owner=subscription.subscriber, is_active=True
+    ).first()
+    if method is None:
+        raise PaymentStateError(
+            "Add a payment method before enabling auto-renewal."
+        )
+    provider = get_payment_provider(method.provider)
+    if not getattr(provider, "supports_recurring", False):
+        raise PaymentStateError(
+            f"Provider '{method.provider}' does not support auto-renewal."
+        )
+    subscription.auto_renew = True
+    subscription.payment_method = method
+    subscription.dunning_attempts = 0
+    subscription.next_charge_at = subscription.current_period_end or timezone.now()
+    subscription.save(
+        update_fields=[
+            "auto_renew", "payment_method", "dunning_attempts",
+            "next_charge_at", "updated_at",
+        ]
+    )
+    return subscription
+
+
+# ---------------------------------------------------------------------------
+# Invoices (VAT-exclusive pricing, SA VAT)
+# ---------------------------------------------------------------------------
+
+def _sa_vat_rate():
+    return Decimal(str(getattr(settings, "SA_VAT_RATE_PERCENT", 15)))
+
+
+def recalculate_invoice_totals(invoice):
+    """Recompute subtotal/tax/total from the invoice's lines."""
+    subtotal = Decimal("0")
+    tax_total = Decimal("0")
+    for line in invoice.lines.all():
+        qty = Decimal(str(line.quantity))
+        unit = Decimal(str(line.unit_amount))
+        rate = Decimal(str(line.tax_rate))
+        net = (qty * unit).quantize(Decimal("0.01"))
+        tax = (net * rate / Decimal("100")).quantize(Decimal("0.01"))
+        line.line_total_amount = net + tax
+        line.save(update_fields=["line_total_amount", "updated_at"])
+        subtotal += net
+        tax_total += tax
+    invoice.subtotal_amount = subtotal
+    invoice.tax_amount = tax_total
+    invoice.total_amount = subtotal + tax_total
+    invoice.save(
+        update_fields=["subtotal_amount", "tax_amount", "total_amount", "updated_at"]
+    )
+    return invoice
+
+
+@transaction.atomic
+def create_invoice(
+    *,
+    billed_to,
+    issued_by=None,
+    lines,
+    currency_code="ZAR",
+    due_on=None,
+    notes="",
+    status=Invoice.Status.ISSUED,
+):
+    """Create an invoice with VAT-computed totals.
+
+    ``lines`` is an iterable of dicts: ``description``, ``quantity``,
+    ``unit_amount`` (tax-exclusive), optional ``tax_rate`` (percent; defaults
+    to the SA VAT rate).
+    """
+    default_rate = _sa_vat_rate()
+    invoice = Invoice.objects.create(
+        billed_to=billed_to,
+        issued_by=issued_by,
+        currency_code=currency_code,
+        due_on=due_on,
+        notes=notes,
+        status=status,
+        invoice_number=f"INV-{timezone.now():%Y%m}-{uuid.uuid4().hex[:6].upper()}",
+        issued_on=timezone.now().date() if status != Invoice.Status.DRAFT else None,
+    )
+    for spec in lines:
+        InvoiceLine.objects.create(
+            invoice=invoice,
+            description=spec["description"],
+            quantity=spec.get("quantity", 1),
+            unit_amount=spec.get("unit_amount", 0),
+            tax_rate=spec.get("tax_rate", default_rate),
+        )
+    return recalculate_invoice_totals(invoice)
+
+
+# ---------------------------------------------------------------------------
+# Payout details (manual EFT)
+# ---------------------------------------------------------------------------
+
+def get_or_create_payout_detail(user):
+    detail, _created = PayoutDetail.objects.get_or_create(user=user)
+    return detail
+
+
+def save_payout_detail(user, **fields):
+    """Create or update the user's payout banking details."""
+    detail = get_or_create_payout_detail(user)
+    for field in (
+        "bank_name", "account_holder", "account_number", "branch_code",
+        "account_type", "reference",
+    ):
+        if field in fields:
+            setattr(detail, field, fields[field])
+    detail.save()
+    return detail

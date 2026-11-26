@@ -1,0 +1,45 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Payout approvals – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% include "includes/_page_header.html" with title="Payout approvals" subtitle="Pending payouts awaiting manual EFT disbursement." %}
+
+{% if payout_list %}
+<div class="sc-table-responsive">
+  <table class="sc-table">
+    <thead>
+      <tr><th>Payee</th><th>Amount</th><th>Bank details</th><th>Period</th><th>Created</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for payout in payout_list %}
+      <tr>
+        <td>{{ payout.payee|display_name }}<br><span class="sc-text--sm sc-text--muted">{{ payout.payee.username }}</span></td>
+        <td>{{ payout.currency_code }} {{ payout.amount|floatformat:2 }}</td>
+        <td class="sc-text--sm">
+          {% with detail=payout.payee.payout_detail %}
+          {% if detail %}
+            {{ detail.bank_name }} — {{ detail.account_holder }}<br>
+            Acct {{ detail.account_number }} · Branch {{ detail.branch_code }} · {{ detail.get_account_type_display }}
+            {% if detail.reference %}<br>Ref: {{ detail.reference }}{% endif %}
+          {% else %}<span class="sc-text--muted">No payout details on file</span>{% endif %}
+          {% endwith %}
+        </td>
+        <td class="sc-text--sm">{% if payout.period_start %}{{ payout.period_start }} – {{ payout.period_end }}{% else %}—{% endif %}</td>
+        <td class="sc-text--sm">{{ payout.created_at|sc_datetime }}</td>
+        <td>
+          <form method="post" action="{% url 'payments:payout_mark_paid' payout.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Mark paid</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% include "includes/_empty_state.html" with icon="💰" headline="No pending payouts." message="Payouts awaiting disbursement will appear here." %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Payout details – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'payments:payout_list' as ph_url %}
+{% include "includes/_page_header.html" with title="Payout details" subtitle="Banking details used for manual EFT payouts of your earnings." action_url=ph_url action_label="View payouts" action_class="sc-btn--secondary" %}
+
+<div class="sc-card">
+  <p class="sc-text--sm sc-text--muted">
+    These details are only visible to you and SportConnect finance staff. Your account number is stored encrypted.
+  </p>
+  <form method="post" class="sc-form">
+    {% csrf_token %}
+    {% for field in form %}
+    <div class="sc-form__group">
+      {{ field.label_tag }}{{ field }}
+      {% if field.errors %}<div class="sc-form__errors">{{ field.errors }}</div>{% endif %}
+      {% if field.help_text %}<p class="sc-text--sm sc-text--muted">{{ field.help_text }}</p>{% endif %}
+    </div>
+    {% endfor %}
+    <button type="submit" class="sc-btn sc-btn--primary">Save payout details</button>
+  </form>
+</div>
+{% endblock %}

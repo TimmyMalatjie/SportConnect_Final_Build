@@ -1,6 +1,8 @@
 """Payments forms module."""
 from django import forms
-from payments.models import Invoice, InvoiceLine, Payment, Refund
+from payments.models import (
+    Invoice, InvoiceLine, Payment, PaymentMethod, PayoutDetail, Refund,
+)
 
 
 class InvoiceForm(forms.ModelForm):
@@ -44,4 +46,54 @@ class RefundRequestForm(forms.ModelForm):
         widgets = {
             "amount": forms.NumberInput(attrs={"class": "sc-input", "step": "0.01", "min": "0.01"}),
             "reason": forms.Textarea(attrs={"class": "sc-input", "rows": 3}),
+        }
+
+
+class PaymentMethodForm(forms.ModelForm):
+    """Form for registering a tokenized payment method.
+
+    In production the provider token comes from the provider's checkout /
+    tokenization callback; the form also allows manual entry for the stub
+    provider and sandbox testing.
+    """
+
+    class Meta:
+        model = PaymentMethod
+        fields = [
+            "provider", "provider_token", "card_brand", "card_last4",
+            "expiry_month", "expiry_year",
+        ]
+        widgets = {
+            "provider": forms.Select(
+                attrs={"class": "sc-input"},
+                choices=[("stub", "Stub (dev)"), ("payfast", "PayFast")],
+            ),
+            "provider_token": forms.TextInput(attrs={"class": "sc-input"}),
+            "card_brand": forms.TextInput(attrs={"class": "sc-input"}),
+            "card_last4": forms.TextInput(attrs={"class": "sc-input", "maxlength": 4}),
+            "expiry_month": forms.NumberInput(
+                attrs={"class": "sc-input", "min": 1, "max": 12}
+            ),
+            "expiry_year": forms.NumberInput(
+                attrs={"class": "sc-input", "min": 2024, "max": 2100}
+            ),
+        }
+
+
+class PayoutDetailForm(forms.ModelForm):
+    """Form for a payee's bank details used for manual EFT payouts."""
+
+    class Meta:
+        model = PayoutDetail
+        fields = [
+            "bank_name", "account_holder", "account_number", "branch_code",
+            "account_type", "reference",
+        ]
+        widgets = {
+            "bank_name": forms.TextInput(attrs={"class": "sc-input"}),
+            "account_holder": forms.TextInput(attrs={"class": "sc-input"}),
+            "account_number": forms.TextInput(attrs={"class": "sc-input"}),
+            "branch_code": forms.TextInput(attrs={"class": "sc-input"}),
+            "account_type": forms.Select(attrs={"class": "sc-input"}),
+            "reference": forms.TextInput(attrs={"class": "sc-input"}),
         }

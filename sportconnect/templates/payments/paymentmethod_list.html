@@ -1,0 +1,55 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Payment methods – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'payments:subscription_list' as ph_url %}
+{% include "includes/_page_header.html" with title="Payment methods" subtitle="Saved cards used for subscriptions and repeat payments." action_url=ph_url action_label="My subscriptions" action_class="sc-btn--secondary" %}
+
+<div class="sc-card">
+  <h2 class="sc-card__title">Add a payment method</h2>
+  <p class="sc-text--sm sc-text--muted">
+    Card details are tokenized by the payment provider — SportConnect never stores raw card numbers.
+    {% if not auto_renew_enabled %}Auto-renewal is not yet enabled on this platform.{% endif %}
+  </p>
+  <form method="post" action="{% url 'payments:paymentmethod_add' %}" class="sc-form">
+    {% csrf_token %}
+    <div class="sc-form__grid">
+      <div class="sc-form__group">{{ method_form.provider.label_tag }}{{ method_form.provider }}</div>
+      <div class="sc-form__group">{{ method_form.provider_token.label_tag }}{{ method_form.provider_token }}</div>
+      <div class="sc-form__group">{{ method_form.card_brand.label_tag }}{{ method_form.card_brand }}</div>
+      <div class="sc-form__group">{{ method_form.card_last4.label_tag }}{{ method_form.card_last4 }}</div>
+      <div class="sc-form__group">{{ method_form.expiry_month.label_tag }}{{ method_form.expiry_month }}</div>
+      <div class="sc-form__group">{{ method_form.expiry_year.label_tag }}{{ method_form.expiry_year }}</div>
+    </div>
+    <button type="submit" class="sc-btn sc-btn--primary">Save method</button>
+  </form>
+</div>
+
+{% if paymentmethod_list %}
+<div class="sc-card">
+  <table class="sc-table">
+    <thead>
+      <tr><th>Method</th><th>Expires</th><th>Default</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for m in paymentmethod_list %}
+      <tr>
+        <td>{{ m.display_label }} <span class="sc-text--sm sc-text--muted">({{ m.provider }})</span></td>
+        <td class="sc-text--sm">{% if m.expiry_month and m.expiry_year %}{{ m.expiry_month|floatformat:0 }} / {{ m.expiry_year }}{% else %}—{% endif %}</td>
+        <td>{% if m.is_default %}<span class="sc-badge sc-badge--active">Default</span>{% else %}—{% endif %}</td>
+        <td class="sc-text--sm">
+          {% if not m.is_default %}
+          <form class="sc-inline" method="post" action="{% url 'payments:paymentmethod_set_default' m.pk %}">{% csrf_token %}<button type="submit" class="sc-btn sc-btn--text sc-btn--sm">Make default</button></form>
+          {% endif %}
+          <form class="sc-inline" method="post" action="{% url 'payments:paymentmethod_remove' m.pk %}">{% csrf_token %}<button type="submit" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger">Remove</button></form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+{% include "includes/_empty_state.html" with icon="💳" headline="No saved payment methods." message="Add a payment method to enable auto-renewal for subscriptions." %}
+{% endif %}
+{% endblock %}

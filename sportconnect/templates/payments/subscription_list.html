@@ -27,6 +27,19 @@
           {% else %}—{% endif %}
         </td>
         <td>
+          {% if auto_renew_enabled %}
+          <form class="sc-inline" method="post" action="{% url 'payments:subscription_autorenew' s.pk %}">
+            {% csrf_token %}
+            {% if s.auto_renew %}
+            <input type="hidden" name="action" value="disable">
+            <span class="sc-status sc-status--active">Auto-renew on</span>
+            <button type="submit" class="sc-btn sc-btn--text sc-btn--sm">Turn off</button>
+            {% else %}
+            <input type="hidden" name="action" value="enable">
+            <button type="submit" class="sc-btn sc-btn--text sc-btn--sm">Enable auto-renew</button>
+            {% endif %}
+          </form>
+          {% endif %}
           {% if s.status == 'active' and not s.cancelled_at %}
           <form class="sc-inline" method="post" action="{% url 'payments:subscription_cancel' s.pk %}">
             {% csrf_token %}

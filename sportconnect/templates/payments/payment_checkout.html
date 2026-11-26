@@ -8,6 +8,7 @@
   <div class="sc-card__body">
     <p>You're paying <strong>R{{ payment.amount }} {{ payment.currency_code }}</strong> for <strong>{{ payment.description }}</strong>.</p>
     <p class="sc-text--sm sc-text--muted">You'll be redirected to our secure payment provider to complete the payment.</p>
+    <p class="sc-text--sm sc-text--muted">By continuing you agree to our refund policy: payments for services can be refunded where the service was not rendered or as required by the Consumer Protection Act; digital goods are non-refundable once accessed unless defective. Contact support to request a refund.</p>
     <form id="checkout-form" method="post" action="{{ checkout.url }}">
       {% for key, value in checkout.data.items %}
       <input type="hidden" name="{{ key }}" value="{{ value }}">
