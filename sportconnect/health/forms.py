@@ -65,6 +65,12 @@ class HealthDataShareForm(forms.ModelForm):
     scope_emergency = forms.BooleanField(required=False)
     scope_physio_notes = forms.BooleanField(required=False)
     scope_rehabilitation = forms.BooleanField(required=False)
+    access_level = forms.ChoiceField(
+        choices=HealthDataShare.AccessLevel.choices,
+        required=False,
+        initial=HealthDataShare.AccessLevel.VIEW,
+        widget=forms.Select(attrs={"class": "sc-input"}),
+    )
 
     class Meta:
         model = HealthDataShare
@@ -73,6 +79,7 @@ class HealthDataShareForm(forms.ModelForm):
             "purpose",
             "granted_on",
             "expires_on",
+            "access_level",
             "emergency_access",
         ]
         widgets = {
@@ -108,6 +115,10 @@ class HealthDataShareForm(forms.ModelForm):
     def save(self, commit=True):
         share = super().save(commit=False)
         share.data_scope = self.scope_dict()
+        share.access_level = (
+            self.cleaned_data.get("access_level")
+            or HealthDataShare.AccessLevel.VIEW
+        )
         if commit:
             share.save()
         return share

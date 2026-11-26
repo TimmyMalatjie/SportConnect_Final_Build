@@ -33,7 +33,10 @@ from .models import (
     RehabilitationProgram,
     Vaccination,
 )
+from .permissions import can_contribute_to_health_share
 from .services import (
+    add_shared_physio_note,
+    delete_shared_physio_note,
     get_or_create_medical_profile,
     health_access_log_for,
     log_health_access,
@@ -207,6 +210,11 @@ def shared_detail(request, pk):
         messages.error(request, "This share is no longer active.")
         return redirect("health:shared_list")
     sections = shared_profile_sections(share)
+    if share.access_level == HealthDataShare.AccessLevel.CONTRIBUTE and "physio_session_notes" not in sections:
+        sections["physio_session_notes"] = (
+            share.medical_profile.physio_session_notes.all()
+        )
+    can_contribute = can_contribute_to_health_share(request.user, share)
     log_health_access(
         request.user, share, "health.shared_viewed",
         {"purpose": share.purpose},
@@ -214,8 +222,80 @@ def shared_detail(request, pk):
     return render(
         request,
         "health/shared_detail.html",
-        {"share": share, **sections},
+        {
+            "share": share,
+            **sections,
+            "can_contribute": can_contribute,
+            "note_form": PhysioSessionNoteForm(),
+        },
     )
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def shared_note_create(request, pk):
+    """Recipient contributes a physio session note to a shared record."""
+    share = get_object_or_404(
+        HealthDataShare.objects.select_related(
+            "medical_profile__profile__user", "recipient"
+        ),
+        pk=pk,
+        recipient=request.user,
+    )
+    if not share.is_current:
+        messages.error(request, "This share is no longer active.")
+        return redirect("health:shared_list")
+    if not can_contribute_to_health_share(request.user, share):
+        messages.error(request, "You do not have contribute access to this share.")
+        return redirect("health:shared_detail", pk=share.pk)
+    if request.method == "POST":
+        form = PhysioSessionNoteForm(request.POST)
+        if form.is_valid():
+            add_shared_physio_note(
+                share,
+                author=request.user,
+                session_on=form.cleaned_data["session_on"],
+                notes=form.cleaned_data["notes"],
+            )
+            messages.success(request, "Session note added to the shared record.")
+            return redirect("health:shared_detail", pk=share.pk)
+    else:
+        form = PhysioSessionNoteForm()
+    sections = shared_profile_sections(share)
+    return render(
+        request,
+        "health/shared_detail.html",
+        {
+            "share": share,
+            **sections,
+            "can_contribute": True,
+            "note_form": form,
+        },
+    )
+
+
+@login_required
+@require_POST
+def shared_note_delete(request, pk, note_pk):
+    share = get_object_or_404(
+        HealthDataShare.objects.select_related(
+            "medical_profile__profile__user", "recipient"
+        ),
+        pk=pk,
+        recipient=request.user,
+    )
+    note = get_object_or_404(
+        PhysioSessionNote.objects.select_related("medical_profile__profile__user"),
+        pk=note_pk,
+        medical_profile=share.medical_profile,
+    )
+    try:
+        delete_shared_physio_note(note, request.user)
+    except Exception as exc:
+        messages.error(request, str(exc))
+    else:
+        messages.success(request, "Note deleted.")
+    return redirect("health:shared_detail", pk=share.pk)
 
 
 @login_required

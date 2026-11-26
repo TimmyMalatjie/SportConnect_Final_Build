@@ -112,15 +112,36 @@
 </div>
 {% endif %}
 
-{% if physio_session_notes %}
+{% if physio_session_notes or can_contribute %}
 <div class="sc-card sc-mb-2">
   <div class="sc-card__body">
     <h2 class="sc-card__title">Physio session notes</h2>
+    {% if physio_session_notes %}
     <ul class="sc-list--plain">
       {% for n in physio_session_notes %}
-      <li><strong>{{ n.session_on|sc_date }}</strong> — {{ n.notes|linebreaksbr }}</li>
+      <li>
+        <strong>{{ n.session_on|sc_date }}</strong>{% if n.author_id == request.user.pk %} <span class="sc-status sc-status--active">yours</span>{% endif %} — {{ n.notes|linebreaksbr }}
+        {% if n.author_id == request.user.pk %}
+        <form class="sc-inline" method="post" action="{% url 'health:shared_note_delete' share.pk n.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger">Delete</button>
+        </form>
+        {% endif %}
+      </li>
       {% endfor %}
     </ul>
+    {% else %}
+    <p class="sc-text--muted">No session notes yet.</p>
+    {% endif %}
+    {% if can_contribute %}
+    <h3 class="sc-text--sm">Add a session note</h3>
+    <form method="post" action="{% url 'health:shared_note_create' share.pk %}" class="sc-form">
+      {% csrf_token %}
+      <div class="sc-form__group">{{ note_form.session_on.label_tag }}{{ note_form.session_on }}</div>
+      <div class="sc-form__group">{{ note_form.notes.label_tag }}{{ note_form.notes }}</div>
+      <button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Add note</button>
+    </form>
+    {% endif %}
   </div>
 </div>
 {% endif %}

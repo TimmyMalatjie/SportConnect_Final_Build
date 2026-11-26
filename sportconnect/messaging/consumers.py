@@ -7,8 +7,11 @@ from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncWebsocketConsumer
 
 from .broadcast import conversation_group_name
-from .models import Conversation
-from .services import send_message
+from .models import Conversation, Message
+from .services import (
+    delete_message, edit_message, mark_conversation_read, send_message,
+    toggle_message_reaction,
+)
 
 logger = logging.getLogger("sportconnect.messaging")
 
@@ -75,6 +78,15 @@ class ConversationConsumer(AsyncWebsocketConsumer):
                 },
             )
             return
+        if msg_type == "message.read":
+            try:
+                await database_sync_to_async(self._mark_read)()
+            except PermissionError as exc:
+                await self._send_json({"type": "error", "message": str(exc)})
+            return
+        if msg_type in ("message.edit", "message.delete", "message.react"):
+            await self._handle_message_action(msg_type, payload)
+            return
         if msg_type != "message":
             return
         body = (payload.get("body") or "").strip()
@@ -84,6 +96,47 @@ class ConversationConsumer(AsyncWebsocketConsumer):
             await database_sync_to_async(self._send)(body)
         except PermissionError as exc:
             await self._send_json({"type": "error", "message": str(exc)})
+
+    async def _handle_message_action(self, msg_type, payload):
+        message_id = payload.get("message_id") or payload.get("id")
+        try:
+            result = await database_sync_to_async(self._message_action)(
+                msg_type, message_id, payload
+            )
+        except PermissionError as exc:
+            await self._send_json({"type": "error", "message": str(exc)})
+            return
+        except (ValueError, Message.DoesNotExist):
+            await self._send_json({"type": "error", "message": "message not found"})
+            return
+        if result == "not_found":
+            await self._send_json({"type": "error", "message": "message not found"})
+
+    def _message_action(self, msg_type, message_id, payload):
+        """Sync DB work for edit/delete/react; broadcast happens via signals."""
+        message = Message.objects.filter(
+            public_id=message_id, conversation=self.conversation
+        ).first()
+        if message is None:
+            return "not_found"
+        if msg_type == "message.edit":
+            body = (payload.get("body") or "").strip()
+            if not body:
+                raise ValueError("empty body")
+            edit_message(self.user, message, body)
+        elif msg_type == "message.delete":
+            delete_message(self.user, message)
+        elif msg_type == "message.react":
+            toggle_message_reaction(self.user, message, payload.get("emoji", ""))
+        return "ok"
+
+    def _mark_read(self):
+        participant = self.conversation.participants.filter(
+            user=self.user, left_at__isnull=True
+        ).first()
+        if participant is None:
+            raise PermissionError("not a participant")
+        mark_conversation_read(participant)
 
     def _send(self, body):
         # Broadcast happens via the post_save signal on Message.
@@ -99,6 +152,27 @@ class ConversationConsumer(AsyncWebsocketConsumer):
         await self._send_json({
             "type": "message_deleted",
             "message_id": event.get("message_id"),
+        })
+
+    async def message_updated(self, event):
+        await self._send_json({
+            "type": "message_updated",
+            "message": event.get("message"),
+        })
+
+    async def message_reaction(self, event):
+        await self._send_json({
+            "type": "message_reaction",
+            "message_id": event.get("message_id"),
+            "reactions": event.get("reactions", []),
+        })
+
+    async def message_read(self, event):
+        await self._send_json({
+            "type": "read",
+            "user_id": event.get("user_id"),
+            "username": event.get("username"),
+            "last_read_at": event.get("last_read_at"),
         })
 
     async def user_typing(self, event):

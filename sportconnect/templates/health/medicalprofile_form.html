@@ -46,7 +46,7 @@
   <div class="sc-card">
     <div class="sc-card__body">
       <p><strong>{{ share.recipient|display_name }}</strong> — {{ share.purpose }}</p>
-      <p class="sc-card__meta">Granted {{ share.granted_on|sc_date }}{% if share.expires_on %} · expires {{ share.expires_on|sc_date }}{% endif %}{% if share.emergency_access %} · Emergency access enabled{% endif %}</p>
+      <p class="sc-card__meta">Granted {{ share.granted_on|sc_date }}{% if share.expires_on %} · expires {{ share.expires_on|sc_date }}{% endif %}{% if share.emergency_access %} · Emergency access enabled{% endif %}{% if share.access_level == 'contribute' %} · Can add session notes{% endif %}</p>
       {% with scope_labels|get_item:share.pk as labels %}
       {% if labels %}<p class="sc-card__meta">Can see: {{ labels|join:", " }}</p>{% endif %}
       {% endwith %}

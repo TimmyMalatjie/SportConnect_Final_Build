@@ -314,6 +314,22 @@ def can_view_health_data_share(user: object, share: HealthDataShare) -> bool:
     return False
 
 
+def can_contribute_to_health_share(user: object, share: HealthDataShare) -> bool:
+    """Recipient may add scoped records (physio session notes) to the share.
+
+    Contribute access requires an active share explicitly granted with
+    ``access_level=contribute``; the physio_notes scope alone only grants
+    read access to existing notes.
+    """
+    if not user or not user.is_authenticated:
+        return False
+    if has_capability(user, "health.records"):
+        return True
+    if share.recipient_id != user.pk or not share.is_current:
+        return False
+    return share.access_level == HealthDataShare.AccessLevel.CONTRIBUTE
+
+
 def can_delete_health_data_share(user: object, share: HealthDataShare) -> bool:
     """
     Check if user can delete a health data share.

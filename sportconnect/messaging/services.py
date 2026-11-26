@@ -362,10 +362,50 @@ def get_or_create_community_conversation(community, user):
     return conversation
 
 
+def delete_message(user, message):
+    """Soft-delete a message. Sender or staff only; WS and HTTP share this."""
+    if message.sender_id != user.pk and not user.is_staff:
+        raise PermissionError("You can only delete your own messages.")
+    message.soft_delete()
+    return message
+
+
 def mark_conversation_read(participant):
     participant.last_read_at = timezone.now()
     participant.save(update_fields=["last_read_at", "updated_at"])
+    _broadcast_read_receipt(participant)
     return participant
+
+
+def _broadcast_read_receipt(participant):
+    """Push a read receipt to the conversation's channel group (best effort)."""
+    try:
+        from asgiref.sync import async_to_sync
+        from channels.layers import get_channel_layer
+
+        from .broadcast import conversation_group_name
+
+        layer = get_channel_layer()
+        if layer is None:
+            return
+        async_to_sync(layer.group_send)(
+            conversation_group_name(participant.conversation.public_id),
+            {
+                "type": "message.read",
+                "user_id": participant.user_id,
+                "username": participant.user.username,
+                "last_read_at": (
+                    participant.last_read_at.isoformat()
+                    if participant.last_read_at else None
+                ),
+            },
+        )
+    except Exception:  # noqa: BLE001 - never break reads on ws failure
+        import logging
+
+        logging.getLogger("sportconnect.messaging").exception(
+            "failed to broadcast read receipt"
+        )
 
 
 MESSAGE_REACTION_EMOJIS = ("👍", "❤️", "😂", "😮", "😢", "🙏")

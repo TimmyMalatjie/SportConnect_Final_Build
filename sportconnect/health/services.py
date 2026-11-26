@@ -60,6 +60,62 @@ def revoke_health_data_share(share, actor):
     return share
 
 
+def add_shared_physio_note(share, author, session_on, notes):
+    """Add a physio session note to a shared medical profile.
+
+    Only the share recipient (or health staff) may contribute; the note is
+    attributed to ``author`` and visible to the profile owner in their own
+    health log. Every contribution is audit-logged and the owner notified.
+    """
+    from .models import PhysioSessionNote
+    from .permissions import can_contribute_to_health_share
+
+    if not can_contribute_to_health_share(author, share):
+        from django.core.exceptions import PermissionDenied
+
+        raise PermissionDenied("You cannot contribute to this shared record.")
+    note = PhysioSessionNote.objects.create(
+        medical_profile=share.medical_profile,
+        author=author,
+        session_on=session_on,
+        notes=notes,
+    )
+    owner = share.medical_profile.profile.user
+    log_health_access(
+        author,
+        note,
+        "health.shared_note_added",
+        {"share_id": share.pk, "session_on": str(session_on)},
+    )
+    try:
+        from notifications.services import send_notification
+
+        send_notification(
+            owner,
+            "system",
+            "New physio session note",
+            f"{author.get_full_name() or author.username} added a session "
+            f"note to your shared health record ({session_on}).",
+            actor=author,
+            content_object=note,
+        )
+    except Exception:
+        logger.exception("shared physio note notification failed")
+    return note
+
+
+def delete_shared_physio_note(note, actor):
+    """Delete a contributed note — author or profile owner only."""
+    owner_user = note.medical_profile.profile.user
+    if actor.pk != note.author_id and actor.pk != owner_user.pk:
+        from django.core.exceptions import PermissionDenied
+
+        raise PermissionDenied("You cannot delete this note.")
+    log_health_access(actor, note, "health.shared_note_deleted")
+    note.delete()
+    return note
+
+
 _SCOPE_SECTIONS = {
     "injuries": (("injuries", "injury_records"),),
     "medications": (("medications", "medications"),),

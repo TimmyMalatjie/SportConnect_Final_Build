@@ -514,3 +514,26 @@ Name	Where	Purpose
 SENTRY_DSN / sentry_sdk.init	config/settings/production.py, requirements/production.txt	Optional error tracking enabled by SPORTCONNECT_SENTRY_DSN env; sentry-sdk>=2,<3 in production requirements; guarded by ImportError + send_default_pii=False
 api/v1 Phase-4 endpoints	api/views.py, urls.py	workouts, challenges, payments, health/shares — see §26
 CI workflow	.github/workflows/ci.yml (repo root)	Pre-existing: checkout → pip install requirements/test.txt → manage.py check → makemigrations --check → full test suite on config.settings.test (sqlite in-memory, InMemoryChannelLayer)
+
+28. Phase 1 integrity additions (roadmap implementation)
+Name	Where	Purpose
+PaymentMethod	payments/models/paymentmethod.py	Tokenized saved card/bank instrument; provider_token EncryptedTextField + token_lookup sha256 for dedupe; is_default/is_active; owned via owner FK
+PayoutDetail	payments/models/payoutdetail.py	SA EFT banking details per user (OneToOne); account_number EncryptedTextField; owner-only edit + staff payout approval visibility
+Subscription.auto_renew / .next_charge_at / .payment_method / .dunning_attempts	payments/models/subscription.py	Auto-renewal state; charge scheduling, saved method link, dunning counter (migration 0010)
+save_payment_method / set_default_payment_method / remove_payment_method / charge_payment_method	payments/services.py	Single write path for saved methods; provider capability flag supports_recurring gates merchant-initiated charges
+charge_due_subscriptions / _dunning_retry / enable_auto_renew	payments/services.py	Hourly Celery charge of due renewals behind SPORTCONNECT_SUBSCRIPTION_AUTO_RENEW; 3 retries (~2d apart) → PAST_DUE → expire_subscriptions; notifications via send_notification
+payments.tasks.charge_due_subscriptions_task / payments-charge-due-subscriptions	asks.py, settings CELERY_BEAT_SCHEDULE	Hourly beat entry alongside existing expire/generate-payout tasks
+create_invoice / recalculate_invoice_totals / _sa_vat_rate	payments/services.py	Invoice creation with SA VAT-exclusive line pricing (SPORTCONNECT_SA_VAT_RATE_PERCENT, default 15%); tax_amount/total computed from lines
+BasePaymentProvider.supports_recurring / .charge_token	providers/base.py, stub.py	Provider capability flag; stub simulates MIT charge for dev/tests; PayFast/Ozow remain False until tokenization verified
+PaymentMethodListView / payment_method_add / payment_method_remove / payment_method_set_default / payout_detail_edit / subscription_autorenew / PayoutApprovalListView / payout_mark_paid	payments/views.py, urls.py, templates	/payments/methods/* owner CRUD; /payments/payout-details/ EFT details; /payments/payouts/approval/ staff screen (payments.manage) with payee bank details + mark-paid; subscriptions/<pk>/autorenew/
+paymentmethod_list / payoutdetail_form / payout_approval_list	templates/payments/	Saved-methods table, EFT details form, staff approval table
+SPORTCONNECT_SUBSCRIPTION_AUTO_RENEW / SPORTCONNECT_SA_VAT_RATE_PERCENT	config/settings/base.py env()	Feature flags; auto-renew defaults off until PayFast sandbox tokenization verified
+HealthDataShare.AccessLevel / .access_level	health/models/healthdatashare.py	view|contribute grant level (migration 0005); contribute lets recipient add PhysioSessionNotes without edit rights
+can_contribute_to_health_share	health/permissions.py	Recipient + is_current + access_level=contribute; physio_notes scope alone is read-only
+add_shared_physio_note / delete_shared_physio_note	health/services.py	Contribute write path; audit health.shared_note_added/_deleted + owner notification; delete restricted to author or profile owner
+shared_note_create / shared_note_delete	health/views.py, urls.py, shared_detail.html	/shares/shared/<pk>/notes/new/ + /notes/<note_pk>/delete/; note form + "yours" badge on shared detail when can_contribute
+scoring.py / iter_feed_items / flatten_feed / feed_item_payload / BUCKET_ORDER	discovery/scoring.py	Single ranking/serialization layer for the algorithmic feed; api_feed (api/views.py) consumes it so /api/v1/feed/ matches the web feed; impressions recorded for post/event/challenge/article/announcement
+ConversationConsumer message.* actions	messaging/consumers.py	WS inbound message.edit/message.delete/message.react/message.read; outbound message_updated/message_reaction/read events; permissions enforced by services
+broadcast.message_payload extensions / _attachment_payload	messaging/broadcast.py	edited_at + reactions[] + attachments[] in every message payload
+delete_message / mark_conversation_read broadcast	messaging/services.py	Single delete write path (HTTP+WS); read receipts push message.read group events
+signals broadcast_message/_reaction/_attachment	receivers on Message/MessageReaction/MessageAttachment post_save/post_delete	Broadcasts message.updated (edit, attachment add), message.deleted, message.reaction to the conversation group

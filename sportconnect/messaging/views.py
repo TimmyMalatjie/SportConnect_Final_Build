@@ -29,6 +29,7 @@ from .services import (
     can_message_directly,
     create_call_token,
     create_conversation,
+    delete_message,
     edit_message,
     get_or_create_direct_conversation,
     leave_conversation,
@@ -484,9 +485,11 @@ def message_delete(request, public_id):
         public_id=public_id,
     )
     if request.method == "POST":
-        if message.sender_id == request.user.pk or request.user.is_staff:
-            message.soft_delete()
+        try:
+            delete_message(request.user, message)
             messages.success(request, "Message deleted.")
+        except PermissionError as exc:
+            messages.error(request, str(exc))
     return redirect(message.conversation.get_absolute_url())
 
 

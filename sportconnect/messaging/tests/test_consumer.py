@@ -91,3 +91,96 @@ class ConversationConsumerTests(TransactionTestCase):
 
         async_to_sync(scenario)()
         self.assertEqual(self.conversation.messages.count(), 0)
+
+    async def _drain_until(self, comm, wanted, limit=15):
+        for _ in range(limit):
+            msg = await comm.receive_json_from()
+            if msg.get("type") == wanted:
+                return msg
+        raise AssertionError(f"no {wanted} event received")
+
+    def test_ws_edit_delete_and_react_broadcast(self):
+        from messaging.models import Message
+
+        alice = self._communicator(self.alice)
+        bob = self._communicator(self.bob)
+
+        async def scenario():
+            await alice.connect()
+            await bob.connect()
+            await alice.send_json_to({"type": "message", "body": "edit me"})
+            await self._drain_until(bob, "message")
+            await alice.send_json_to({"type": "message", "body": "   "})
+            # grab the created message id from alice's own broadcast
+            created = await self._drain_until(alice, "message")
+            mid = created["message"]["id"]
+
+            await alice.send_json_to(
+                {"type": "message.edit", "message_id": mid, "body": "edited!"}
+            )
+            updated = await self._drain_until(bob, "message_updated")
+            assert updated["message"]["body"] == "edited!"
+            assert updated["message"]["edited_at"] is not None
+
+            await alice.send_json_to(
+                {"type": "message.react", "message_id": mid, "emoji": "👍"}
+            )
+            reaction = await self._drain_until(bob, "message_reaction")
+            assert reaction["message_id"] == mid
+            assert reaction["reactions"][0]["emoji"] == "👍"
+
+            await bob.send_json_to(
+                {"type": "message.delete", "message_id": mid}
+            )
+            # Bob is not the sender — expect an error and no delete event.
+            err = await bob.receive_json_from()
+            assert err.get("type") == "error"
+
+            await alice.send_json_to(
+                {"type": "message.delete", "message_id": mid}
+            )
+            deleted = await self._drain_until(bob, "message_deleted")
+            assert deleted["message_id"] == mid
+            await alice.disconnect()
+            await bob.disconnect()
+
+        async_to_sync(scenario)()
+        self.assertEqual(Message.objects.filter(deleted_at__isnull=False).count(), 1)
+
+    def test_ws_read_receipt_broadcast(self):
+        alice = self._communicator(self.alice)
+        bob = self._communicator(self.bob)
+
+        async def scenario():
+            await alice.connect()
+            await bob.connect()
+            await bob.send_json_to({"type": "message.read"})
+            receipt = await self._drain_until(alice, "read")
+            assert receipt["user_id"] == self.bob.pk
+            await alice.disconnect()
+            await bob.disconnect()
+
+        async_to_sync(scenario)()
+
+    def test_ws_edit_rejects_non_sender(self):
+        from messaging.services import send_message
+
+        msg = send_message(self.bob, self.conversation, body="bob's msg")
+        alice = self._communicator(self.alice)
+
+        async def scenario():
+            await alice.connect()
+            await alice.send_json_to(
+                {
+                    "type": "message.edit",
+                    "message_id": str(msg.public_id),
+                    "body": "hijack",
+                }
+            )
+            err = await self._drain_until(alice, "error")
+            assert "own messages" in err.get("message", "")
+            await alice.disconnect()
+
+        async_to_sync(scenario)()
+        msg.refresh_from_db()
+        self.assertEqual(msg.body, "bob's msg")

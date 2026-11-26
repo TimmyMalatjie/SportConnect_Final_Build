@@ -6,6 +6,10 @@ from core.models import TimeStampedModel
 
 
 class HealthDataShare(TimeStampedModel):
+    class AccessLevel(models.TextChoices):
+        VIEW = "view", "View only"
+        CONTRIBUTE = "contribute", "View & contribute"
+
     medical_profile = models.ForeignKey(
         "MedicalProfile",
         on_delete=models.CASCADE,
@@ -22,6 +26,11 @@ class HealthDataShare(TimeStampedModel):
     is_active = models.BooleanField(default=True)
     expires_on = models.DateField(null=True, blank=True)
     data_scope = models.JSONField(default=dict, blank=True)
+    access_level = models.CharField(
+        max_length=15,
+        choices=AccessLevel.choices,
+        default=AccessLevel.VIEW,
+    )
     emergency_access = models.BooleanField(default=False)
 
     class Meta:
