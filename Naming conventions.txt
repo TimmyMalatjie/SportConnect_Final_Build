@@ -537,3 +537,20 @@ ConversationConsumer message.* actions	messaging/consumers.py	WS inbound message
 broadcast.message_payload extensions / _attachment_payload	messaging/broadcast.py	edited_at + reactions[] + attachments[] in every message payload
 delete_message / mark_conversation_read broadcast	messaging/services.py	Single delete write path (HTTP+WS); read receipts push message.read group events
 signals broadcast_message/_reaction/_attachment	receivers on Message/MessageReaction/MessageAttachment post_save/post_delete	Broadcasts message.updated (edit, attachment add), message.deleted, message.reaction to the conversation group
+
+29. Phase 2 workflow additions (roadmap implementation)
+Name	Where	Purpose
+Service.cancellation_fee_percent / .cancellation_free_hours	bookings/models.py, migration 0008	Per-service late-cancel policy; Booking.cancellation_fee_amount records the fee on client-initiated cancels of paid bookings
+cancellation_fee / cancel_booking fee hook	bookings/services.py	Fee = % of paid amount, waived inside free window / for provider cancels / unpaid bookings; surfaced on booking detail + notification body
+Order.tax_amount / DigitalEntitlement	shop/models/order.py, digitalentitlement.py, migration 0003	VAT-inclusive tax portion on orders (SA_VAT_RATE_PERCENT); per-order-item digital download grant created on payment capture
+_reserve_stock / _restore_stock / _grant_digital_entitlements / handle_order_payment_failed	shop/services.py	Stock reserved at checkout (locked conditional decrement), restored on cancel/payment-failure/refund; digital entitlements granted in mark_order_paid_for_payment
+spots_remaining / _promote_waitlisted / rsvp capacity gate	events/services.py	Event.capacity enforced with row-locked RSVP; overflow auto-waitlists; earliest waitlisted promoted on cancel/status change (paid events re-create registration payment)
+MyStuffView / _my_stuff_sections / profiles/my_stuff.html	profiles/views.py, urls.py	/profiles/my-stuff/ read-only aggregation of owned resources (posts, videos, livestreams, events, teams, products, orders, bookings, services, subscriptions, payments, coaching)
+_ranked	discovery/views.py	Search relevance ordering: Postgres SearchRank/SearchVector (websearch) when vendor=postgresql, else -created_at; reorders only, never drops icontains matches; Posts added as a result category
+_saved_search_new_matches / run_saved_search_alerts diff	discovery/services.py	Saved-search alerts now report only items created after filters["last_alerted_at"] high-water mark (first run baselines at search creation)
+complete_onboarding feed seeding	accounts/services.py	get_or_create_feed_preference on onboarding completion
+StravaClient.fetch_streams / simplify_activity_streams	wearables/providers/strava.py	/activities/{id}/streams -> downsampled {route, heartrate, altitude, time} stored on ImportedActivity.gps_route
+ImportedActivityDetailView / _route_polyline / _series_polyline	wearables/views.py, importedactivity_detail.html	/wearables/activities/<pk>/ detail with inline SVG route map + HR sparkline
+_record_activity_metrics	wearables/services.py	avg_pace/distance/duration -> athletes PerformanceMetric (get_or_create metric types, source=strava)
+_import_provider_wellness / _as_list / _first_key / _record_date	wearables/services.py	Garmin sleep/daily/HRV wellness endpoints mapped defensively into SleepRecord/DailyActivitySummary/RecoveryMetric during sync
+StubWearableClient / _STUB_PROVIDERS	wearables/providers/stub.py, __init__.py	fitbit/whoop/apple_health registry entries returning no data until real OAuth; SUPPORTED_PROVIDERS stays live-only
