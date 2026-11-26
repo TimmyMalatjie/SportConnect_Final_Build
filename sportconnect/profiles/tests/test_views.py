@@ -156,3 +156,30 @@ class ProfileViewTests(TestCase):
         )
 
         self.assertNotContains(response, "Hidden achievement")
+
+    def test_my_stuff_aggregates_owned_resources(self):
+        from events.models import Event
+        from shop.models import Order, Product
+        from decimal import Decimal
+
+        self.client.force_login(self.user)
+        Event.objects.create(
+            title="My Event",
+            event_type="social",
+            organizer=self.user,
+            starts_at="2030-01-01T10:00:00Z",
+        )
+        Product.objects.create(
+            name="My Product",
+            price_amount=Decimal("10.00"),
+            seller=self.user,
+        )
+
+        response = self.client.get(reverse("profiles:my_stuff"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "profiles/my_stuff.html")
+        sections = {s["title"]: s for s in response.context["sections"]}
+        self.assertEqual(sections["Events I organize"]["count"], 1)
+        self.assertEqual(sections["Products I sell"]["count"], 1)
+        self.assertEqual(sections["My orders"]["count"], 0)

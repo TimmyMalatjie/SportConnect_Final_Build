@@ -19,6 +19,7 @@ urlpatterns = [
     path("specializations/<int:pk>/edit/", views.SpecializationUpdateView.as_view(), name="specialization_update"),
     path("specializations/<int:pk>/delete/", views.SpecializationDeleteView.as_view(), name="specialization_delete"),
     path("nearby/", views.NearbyProfilesView.as_view(), name="profile_nearby"),
+    path("my-stuff/", views.MyStuffView.as_view(), name="my_stuff"),
     path("<slug:slug>/embed/", views.ProfileEmbedView.as_view(), name="profile_embed"),
     path("<slug:slug>/", views.ProfileDetailView.as_view(), name="profile_detail"),
 ]

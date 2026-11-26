@@ -8,7 +8,9 @@ from django.urls import reverse_lazy
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views.decorators.clickjacking import xframe_options_exempt
-from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
+from django.views.generic import (
+    CreateView, DeleteView, DetailView, ListView, TemplateView, UpdateView,
+)
 
 from analytics.services import classify_traffic_source, record_profile_view
 from .location_privacy import mark_profile_location_visibility
@@ -540,3 +542,133 @@ class SpecializationDeleteView(_OwnedProfileItemMixin, DeleteView):
     def form_valid(self, form):
         messages.success(self.request, "Specialization deleted.")
         return super().form_valid(form)
+
+
+# ── My Stuff ────────────────────────────────────────────────────────────────
+
+def _my_stuff_items(queryset, limit=5):
+    items = []
+    for obj in queryset[:limit]:
+        url = None
+        get_url = getattr(obj, "get_absolute_url", None)
+        if callable(get_url):
+            try:
+                url = get_url()
+            except Exception:
+                url = None
+        items.append({"label": str(obj), "url": url})
+    return items
+
+
+def _my_stuff_section(title, queryset, url_name=None):
+    from django.urls import NoReverseMatch, reverse
+
+    url = None
+    if url_name:
+        try:
+            url = reverse(url_name)
+        except NoReverseMatch:
+            url = None
+    return {
+        "title": title,
+        "count": queryset.count(),
+        "url": url,
+        "items": _my_stuff_items(queryset),
+    }
+
+
+def _my_stuff_sections(user):
+    """Aggregate resources the user owns or manages across apps."""
+    from django.db.models import Q
+
+    from bookings.models import Booking, Service
+    from coaching.models import CoachingRelationship
+    from events.models import Event
+    from payments.models import Payment, Subscription
+    from posts.models import Post
+    from shop.models import Order, Product
+    from teams.models import Team, TeamMembership
+    from videos.models import LiveStream, Video
+
+    return [
+        _my_stuff_section(
+            "My posts",
+            Post.objects.filter(author=user).order_by("-updated_at"),
+            "posts:content_studio",
+        ),
+        _my_stuff_section(
+            "My videos",
+            Video.objects.filter(uploader=user).order_by("-created_at"),
+            "videos:video_list",
+        ),
+        _my_stuff_section(
+            "My livestreams",
+            LiveStream.objects.filter(host=user).order_by("-scheduled_at"),
+            "videos:livestream_list",
+        ),
+        _my_stuff_section(
+            "Events I organize",
+            Event.objects.filter(organizer=user).order_by("-starts_at"),
+            "events:event_manage",
+        ),
+        _my_stuff_section(
+            "Teams I manage",
+            Team.objects.filter(manager=user).order_by("name"),
+            "teams:team_manage",
+        ),
+        _my_stuff_section(
+            "My teams",
+            TeamMembership.objects.filter(
+                user=user, status=TeamMembership.Status.ACTIVE
+            ).select_related("team").order_by("team__name"),
+            "teams:team_list",
+        ),
+        _my_stuff_section(
+            "Products I sell",
+            Product.objects.filter(seller=user).order_by("-created_at"),
+            "shop:product_list",
+        ),
+        _my_stuff_section(
+            "My orders",
+            Order.objects.filter(buyer=user).order_by("-created_at"),
+            "shop:order_list",
+        ),
+        _my_stuff_section(
+            "My bookings",
+            Booking.objects.filter(owner=user).order_by("-starts_at"),
+            "bookings:booking_list",
+        ),
+        _my_stuff_section(
+            "Sessions I provide",
+            Service.objects.filter(owner=user).order_by("name"),
+            "bookings:provider_bookings",
+        ),
+        _my_stuff_section(
+            "My subscriptions",
+            Subscription.objects.filter(subscriber=user).order_by("-created_at"),
+            "payments:subscription_list",
+        ),
+        _my_stuff_section(
+            "Payments received",
+            Payment.objects.filter(
+                payee=user, status=Payment.Status.PAID
+            ).order_by("-created_at"),
+            "payments:payment_list",
+        ),
+        _my_stuff_section(
+            "Coaching relationships",
+            CoachingRelationship.objects.filter(
+                Q(coach=user) | Q(client=user)
+            ).select_related("coach", "client").order_by("-updated_at"),
+            "coaching:coachingrelationship_list",
+        ),
+    ]
+
+
+class MyStuffView(LoginRequiredMixin, TemplateView):
+    template_name = "profiles/my_stuff.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["sections"] = _my_stuff_sections(self.request.user)
+        return context

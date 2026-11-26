@@ -1,0 +1,35 @@
+{% extends "layouts/dashboard.html" %}
+{% load core_tags %}
+{% block title %}My Stuff – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <h1>🗂️ My Stuff</h1>
+  <a href="{% url 'profiles:profile_update' %}" class="sc-btn sc-btn--secondary sc-btn--sm">✏️ Edit Profile</a>
+</div>
+
+<div class="sc-card-grid">
+  {% for section in sections %}
+  <div class="sc-card">
+    <div class="sc-card__header">
+      <h3 class="sc-card__title">{{ section.title }}</h3>
+      <span class="sc-badge">{{ section.count }}</span>
+      {% if section.url %}<a href="{{ section.url }}" class="sc-btn sc-btn--secondary sc-btn--sm">View all</a>{% endif %}
+    </div>
+    <div class="sc-card__body">
+      {% if section.items %}
+      <ul class="sc-list--plain">
+        {% for item in section.items %}
+        <li class="sc-list-item">
+          {% if item.url %}<a href="{{ item.url }}">{{ item.label }}</a>{% else %}{{ item.label }}{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="sc-text--sm sc-text--muted">Nothing here yet.</p>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
