@@ -527,18 +527,13 @@ def api_feed(request):
     user, api_key, err = _resolve_api_user(request)
     if err:
         return err
-    from discovery.selectors import feed_for_user
-    recs = feed_for_user(user)[:30]
-    data = [
-        {
-            "id": r.pk,
-            "kind": r.kind,
-            "score": float(r.score),
-            "reason": r.reason,
-            "target": str(r.target),
-        }
-        for r in recs
-    ]
+    # Same algorithmic feed as the web UI so API and web never diverge.
+    from discovery.scoring import feed_item_payload, flatten_feed
+    from discovery.services import build_algorithm_feed
+
+    algo_feed = build_algorithm_feed(user, limit=30)
+    items = flatten_feed(algo_feed, limit=30)
+    data = [feed_item_payload(item) for item in items]
     return _json({"results": data, "count": len(data)})
 
 

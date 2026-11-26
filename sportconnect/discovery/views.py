@@ -273,9 +273,13 @@ class FeedView(LoginRequiredMixin, TemplateView):
         context["feed_ctx"] = attach_feed_context(feed_posts, user)
         try:
             from analytics.services import record_impression
+            from discovery.scoring import iter_feed_items
 
-            for post in feed_posts[:60]:
-                record_impression(post, user=user, surface="feed")
+            impression_kinds = {"post", "event", "challenge", "article", "announcement"}
+            for _bucket, item in iter_feed_items(algo_feed):
+                if item["kind"] not in impression_kinds:
+                    continue
+                record_impression(item["object"], user=user, surface="feed")
         except Exception:
             pass
         context["recommendations"] = feed_for_user(user)
