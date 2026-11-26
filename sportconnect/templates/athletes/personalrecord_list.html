@@ -1,0 +1,32 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}Personal Records - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'athletes:personalrecord_create' as ph_url %}
+{% include "includes/_page_header.html" with title="Personal records" subtitle="Your best performances by metric." action_url=ph_url action_label="Add record" action_class="sc-btn--primary" %}
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search records…" %}
+
+{% if personalrecord_list %}
+<div class="sc-table-responsive">
+  <table class="sc-table">
+    <thead><tr><th>Metric</th><th>Value</th><th>Achieved</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for record in personalrecord_list %}
+      <tr>
+        <td>{{ record.metric_type.name }}{% if record.is_verified %} {% include "includes/_verification_badge.html" with kind="pb" label="Verified" %}{% endif %}</td>
+        <td>{{ record.value|floatformat:"-3" }} {{ record.unit }}</td>
+        <td>{{ record.achieved_on|date:"M d, Y" }}</td>
+        <td>
+          <a href="{% url 'athletes:personalrecord_update' record.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+          <a href="{% url 'athletes:personalrecord_delete' record.pk %}" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger" >Delete</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% include "includes/_empty_state.html" with icon="🏅" headline="No personal records yet." message="Your best performances by metric will be tracked here." cta_url=ph_url cta_label="Add your first record" %}
+{% endif %}
+{% endblock %}

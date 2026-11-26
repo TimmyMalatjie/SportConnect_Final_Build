@@ -1,0 +1,41 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+
+{% block title %}API Keys - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'api:apikey_create' as ph_url %}
+{% include "includes/_page_header.html" with title="API Keys" subtitle="Manage your API credentials. Full keys are only shown when created." action_url=ph_url action_label="Create API key" action_class="sc-btn--primary" %}
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search keys…" %}
+{% include "includes/_status_tabs.html" %}
+
+{% if apikey_list %}
+<div class="sc-table-responsive">
+  <table class="sc-table">
+    <thead><tr><th>Name</th><th>Prefix</th><th>Created</th><th>Last used</th><th>Status</th><th>Action</th></tr></thead>
+    <tbody>
+      {% for key in apikey_list %}
+      <tr>
+        <td>{{ key.name }}</td>
+        <td><code>{{ key.key_prefix }}...</code></td>
+        <td>{{ key.created_at|sc_date }}</td>
+        <td>{% if key.last_used_at %}{{ key.last_used_at|sc_datetime }}{% else %}Never{% endif %}</td>
+        <td>{% if key.is_active %}Active{% else %}Revoked{% endif %}</td>
+        <td>
+          {% if key.is_active %}
+          <form method="post" action="{% url 'api:apikey_revoke' public_id=key.public_id %}">
+            {% csrf_token %}
+            <button type="submit" class="sc-btn sc-btn--danger sc-btn--sm">Revoke</button>
+          </form>
+          {% else %}—{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+{% url 'api:apikey_create' as cta_url %}
+{% include "includes/_empty_state.html" with icon="🔑" headline="No API keys yet." message="Create an API key to build integrations with the SportConnect REST API." cta_url=cta_url cta_label="Create an API key" %}
+{% endif %}
+{% endblock %}

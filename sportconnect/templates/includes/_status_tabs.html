@@ -1,0 +1,28 @@
+{% comment %}
+Status filter tabs for owner-facing lists. Zero-JS links that preserve the
+rest of the querystring via the ``querystring_param`` tag.
+
+Params:
+  param      GET param name (default "status")
+  current    currently selected value ("" = all)
+  items      list of {value, label, count} dicts — count optional
+  show_all   show an "All" tab first (default true)
+  all_label  label for the all tab (default "All")
+
+Example in a view:
+  context["param"] = "status"
+  context["current"] = selected_status
+  context["items"] = [
+      {"value": "pending", "label": "Pending", "count": qs.filter(status="pending").count()},
+      ...
+  ]
+{% endcomment %}
+{% load core_tags %}
+<div class="sc-tabs" role="tablist" aria-label="Status filter">
+  {% if show_all != False %}
+  <a href="{% querystring_param param None %}" class="sc-tab {% if not current %}sc-tab--active{% endif %}" role="tab" aria-selected="{% if not current %}true{% else %}false{% endif %}">{{ all_label|default:"All" }}</a>
+  {% endif %}
+  {% for item in items %}
+  <a href="{% querystring_param param item.value %}" class="sc-tab {% if current == item.value %}sc-tab--active{% endif %}" role="tab" aria-selected="{% if current == item.value %}true{% else %}false{% endif %}">{{ item.label }}{% if item.count is not None %} ({{ item.count }}){% endif %}</a>
+  {% endfor %}
+</div>

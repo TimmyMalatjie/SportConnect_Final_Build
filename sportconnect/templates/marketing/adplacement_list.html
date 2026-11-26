@@ -1,0 +1,57 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Ad placements – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'marketing:adplacement_create' as ph_url %}
+{% include "includes/_page_header.html" with title="Ad placements" action_url=ph_url action_label="+ New placement" action_class="sc-btn--primary" %}
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search placements…" %}
+{% include "includes/_status_tabs.html" %}
+
+{% if adplacement_list %}
+<div class="sc-card">
+  <table class="sc-table">
+    <thead>
+      <tr>
+        <th>Title</th>
+        <th>Kind</th>
+        <th>Slot</th>
+        <th>Sponsor</th>
+        <th>Submitted by</th>
+        <th>Status</th>
+        <th>Window</th>
+        <th>Impr.</th>
+        <th>Clicks</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in adplacement_list %}
+      <tr>
+        <td>{{ p.title }}</td>
+        <td>{{ p.get_kind_display }}</td>
+        <td>{{ p.get_slot_display }}</td>
+        <td>{{ p.sponsor.name }}</td>
+        <td class="sc-text--sm">{% if p.submitted_by %}{{ p.submitted_by }}{% else %}—{% endif %}</td>
+        <td><span class="sc-status sc-status--{{ p.status }}">{{ p.get_status_display }}</span></td>
+        <td class="sc-text--sm sc-text--muted">
+          {% if p.starts_at %}{{ p.starts_at|sc_date }}{% else %}—{% endif %} →
+          {% if p.ends_at %}{{ p.ends_at|sc_date }}{% else %}∞{% endif %}
+        </td>
+        <td>{{ p.impression_count }}</td>
+        <td>{{ p.click_count }}</td>
+        <td>
+          <a href="{% url 'marketing:adplacement_update' p.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+          <a href="{% url 'marketing:adplacement_delete' p.pk %}" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger" >Delete</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% url 'marketing:adplacement_create' as cta_url %}
+{% include "includes/_empty_state.html" with icon="📢" headline="No ad placements yet." message="Sponsored placements across the feed, events and job board will appear here." cta_url=cta_url cta_label="Create a placement" %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}Hashtags - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <h1>Hashtags</h1>
+  {% if perms.taxonomy.add_hashtag %}<a href="{% url 'taxonomy:hashtag_create' %}" class="sc-btn sc-btn--primary">Add Hashtag</a>{% endif %}
+</div>
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search hashtags…" %}
+
+{% if hashtag_list %}
+<div class="sc-tag-cloud">
+  {% for hashtag in hashtag_list %}
+  <span class="sc-tag-wrap">
+    <a href="{% url 'taxonomy:hashtag_detail' hashtag.id %}" class="sc-tag">
+      #{{ hashtag.name }}
+      <span class="sc-tag__count">{{ hashtag.post_count }}</span>
+    </a>
+    {% if perms.taxonomy.change_hashtag %}<a href="{% url 'taxonomy:hashtag_update' hashtag.id %}" class="sc-btn sc-btn--text sc-btn--sm">✎</a>{% endif %}
+    {% if perms.taxonomy.delete_hashtag %}<a href="{% url 'taxonomy:hashtag_delete' hashtag.id %}" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger">✕</a>{% endif %}
+  </span>
+  {% endfor %}
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% include "includes/_empty_state.html" with icon="#️⃣" headline="No hashtags found." message="Trending hashtags from posts across the community will appear here." %}
+{% endif %}
+{% endblock %}

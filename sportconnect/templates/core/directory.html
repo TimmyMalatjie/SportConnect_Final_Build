@@ -1,0 +1,65 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+
+{% block title %}All Pages - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% include "includes/_page_header.html" with title="🗂️ All Pages" subtitle="Every page on SportConnect, grouped by topic. Can't find something? Use the filter below." %}
+
+<input type="search" id="sc-directory-filter" class="sc-input sc-directory-filter"
+       placeholder="Filter pages…" aria-label="Filter pages" autocomplete="off">
+<p class="sc-text--sm sc-text--muted" id="sc-directory-empty" hidden>No pages match your filter.</p>
+
+{% nav_sidebar_groups as dir_groups %}
+{% for group in dir_groups %}
+<section class="sc-card sc-directory-group" data-directory-group>
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">{{ group.label }}</h2>
+    <ul class="sc-directory-list">
+      {% for item in group.items %}
+      <li data-directory-item><a href="{{ item.href }}">{{ item.icon }} {{ item.label }}</a></li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+{% endfor %}
+
+{% nav_quick_actions as quick_actions %}
+{% if quick_actions %}
+<section class="sc-card sc-directory-group" data-directory-group>
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">⚡ Quick actions</h2>
+    <ul class="sc-directory-list">
+      {% for action in quick_actions %}
+      <li data-directory-item><a href="{{ action.href }}">{{ action.icon }} {{ action.label }}</a></li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+  var input = document.getElementById('sc-directory-filter');
+  var empty = document.getElementById('sc-directory-empty');
+  if (!input) return;
+  input.addEventListener('input', function () {
+    var q = input.value.trim().toLowerCase();
+    var anyVisible = false;
+    document.querySelectorAll('[data-directory-group]').forEach(function (group) {
+      var groupVisible = false;
+      group.querySelectorAll('[data-directory-item]').forEach(function (li) {
+        var show = !q || li.textContent.toLowerCase().indexOf(q) !== -1;
+        li.style.display = show ? '' : 'none';
+        if (show) groupVisible = true;
+      });
+      group.style.display = groupVisible ? '' : 'none';
+      if (groupVisible) anyVisible = true;
+    });
+    if (empty) empty.hidden = anyVisible;
+  });
+})();
+</script>
+{% endblock %}

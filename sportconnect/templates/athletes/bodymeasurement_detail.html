@@ -1,0 +1,24 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}Body Measurement - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <a href="{% url 'athletes:bodymeasurement_list' %}" class="sc-link--back">&larr; Back</a>
+  <h1>Measurement - {{ bodymeasurement.measured_on|date:"M d, Y" }}</h1>
+</div>
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <dl>
+      <dt>Type:</dt><dd>{{ bodymeasurement.get_kind_display }}</dd>
+      <dt>Value:</dt><dd>{{ bodymeasurement.value }} {{ bodymeasurement.unit }}</dd>
+      <dt>Date:</dt><dd>{{ bodymeasurement.measured_on|date:"M d, Y" }}</dd>
+    </dl>
+  </div>
+  <div class="sc-card__footer">
+    <a href="{% url 'athletes:bodymeasurement_update' bodymeasurement.id %}" class="sc-btn sc-btn--secondary">Edit</a>
+    <a href="{% url 'athletes:bodymeasurement_delete' bodymeasurement.id %}" class="sc-btn sc-btn--danger">Delete</a>
+  </div>
+</div>
+{% endblock %}

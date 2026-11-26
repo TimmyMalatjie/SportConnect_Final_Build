@@ -1,0 +1,11 @@
+{% extends 'generic/confirm_delete.html' %}
+
+{% block title %}Delete evaluation form - SportConnect{% endblock %}
+
+{% block heading %}Delete evaluation form{% endblock %}
+{% block back_url %}{{ evaluation_form_obj.post.get_absolute_url }}{% endblock %}
+{% block back_label %}Back{% endblock %}
+{% block warning_body %}<p>Deleting "{{ evaluation_form_obj.name }}" will also remove its criteria. Existing evaluation results keep their recorded scores.</p>{% endblock %}
+{% block confirm_label %}Delete{% endblock %}
+{% block cancel_url %}{{ evaluation_form_obj.post.get_absolute_url }}{% endblock %}
+{% block cancel_label %}Back{% endblock %}

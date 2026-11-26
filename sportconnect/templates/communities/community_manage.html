@@ -1,0 +1,130 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Manage {{ community.name }} - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <a href="{{ community.get_absolute_url }}" class="sc-link--back">&larr; {{ community.name }}</a>
+    <h1>Manage {{ community.name }}</h1>
+    <p>Membership queue, moderation and community content.</p>
+  </div>
+  <div class="sc-row sc-flex--wrap">
+    <a href="{% url 'communities:communitymembership_list' community.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">All members</a>
+    <a href="{% url 'communities:communityannouncement_create' community.slug %}" class="sc-btn sc-btn--primary sc-btn--sm">+ Announcement</a>
+    <a href="{% url 'communities:communityresource_create' community.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">+ Resource</a>
+    <a href="{% url 'communities:discussionthread_create' community.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">+ Thread</a>
+  </div>
+</div>
+
+<section class="sc-card-grid">
+  {% include "includes/_stat_card.html" with meta="Active members" value=active_member_count %}
+  {% include "includes/_stat_card.html" with meta="Pending requests" value=pending_count %}
+  {% include "includes/_stat_card.html" with meta="Banned" value=banned_count %}
+  {% include "includes/_stat_card.html" with meta="Moderators" value=moderators|length %}
+</section>
+
+<section class="sc-section">
+  <h2>Pending join requests</h2>
+  <div class="sc-card">
+    {% for m in pending_memberships %}
+    <div class="sc-item-row sc-item-row--between">
+      <div>
+        <a class="sc-link-title" href="{% url 'profiles:profile_detail' m.user.profile.slug %}">{{ m.user|display_name }}</a>
+        <p class="sc-text--sm sc-text--muted">Requested {{ m.created_at|sc_datetime }}</p>
+      </div>
+      <div class="sc-row">
+        <form method="post" action="{% url 'communities:communitymembership_update' community.slug m.pk %}" class="sc-inline">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="approve">
+          <button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Approve</button>
+        </form>
+        <form method="post" action="{% url 'communities:communitymembership_update' community.slug m.pk %}" class="sc-inline" onsubmit="return confirm('Reject {{ m.user|display_name }}?')">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="remove">
+          <button type="submit" class="sc-btn sc-btn--text sc-btn--sm">Reject</button>
+        </form>
+      </div>
+    </div>
+    {% empty %}
+    {% include "includes/_empty_state.html" with message="No pending requests." %}
+    {% endfor %}
+  </div>
+</section>
+
+<div class="sc-grid sc-grid--2col">
+  <section class="sc-section">
+    <div class="sc-page-header sc-mb-075">
+      <h2>Recent discussions</h2>
+      <a href="{% url 'communities:communitymembership_list' community.slug %}" class="sc-btn sc-btn--text sc-btn--sm">Members</a>
+    </div>
+    <div class="sc-card">
+      {% for thread in recent_threads %}
+      <div class="sc-item-row sc-item-row--between">
+        <div>
+          <a class="sc-link-title" href="{% url 'communities:discussionthread_detail' community.slug thread.pk %}">{{ thread.title }}</a>
+          <p class="sc-text--sm sc-text--muted">{{ thread.author|display_name }} · {{ thread.reply_count }} replies{% if thread.is_locked %} · locked{% endif %}{% if thread.is_pinned %} · pinned{% endif %}</p>
+        </div>
+        <div class="sc-row">
+          <form method="post" action="{% url 'communities:discussionthread_pin' community.slug thread.pk %}" class="sc-inline">
+            {% csrf_token %}
+            <button type="submit" class="sc-btn sc-btn--ghost sc-btn--sm">{% if thread.is_pinned %}Unpin{% else %}Pin{% endif %}</button>
+          </form>
+          <form method="post" action="{% url 'communities:discussionthread_lock' community.slug thread.pk %}" class="sc-inline">
+            {% csrf_token %}
+            <button type="submit" class="sc-btn sc-btn--ghost sc-btn--sm">{% if thread.is_locked %}Unlock{% else %}Lock{% endif %}</button>
+          </form>
+        </div>
+      </div>
+      {% empty %}
+      {% include "includes/_empty_state.html" with message="No discussions yet." %}
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="sc-section">
+    <div class="sc-page-header sc-mb-075">
+      <h2>Moderators</h2>
+    </div>
+    <div class="sc-card">
+      {% for m in moderators %}
+      <div class="sc-item-row sc-item-row--between">
+        <div>
+          <a class="sc-link-title" href="{% url 'profiles:profile_detail' m.user.profile.slug %}">{{ m.user|display_name }}</a>
+          <p class="sc-text--sm sc-text--muted">{{ m.get_role_display }}</p>
+        </div>
+        <a href="{% url 'communities:communitymembership_list' community.slug %}?status=active" class="sc-btn sc-btn--text sc-btn--sm">Manage</a>
+      </div>
+      {% empty %}
+      {% include "includes/_empty_state.html" with message="No moderators assigned." %}
+      {% endfor %}
+    </div>
+
+    <div class="sc-page-header sc-mb-075 sc-mt-2">
+      <h2>Content</h2>
+    </div>
+    <div class="sc-card">
+      {% for a in announcements %}
+      <div class="sc-item-row sc-item-row--between">
+        <div>
+          <span class="sc-link-title">{{ a.title }}</span>
+          <p class="sc-text--sm sc-text--muted">{% if a.is_pinned %}Pinned · {% endif %}{{ a.author|display_name }}</p>
+        </div>
+        <a href="{% url 'communities:communityannouncement_update' community.slug a.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+      </div>
+      {% empty %}
+      <p class="sc-text--sm sc-text--muted">No announcements.</p>
+      {% endfor %}
+      {% for r in resources %}
+      <div class="sc-item-row sc-item-row--between">
+        <div>
+          <span class="sc-link-title">{{ r.title }}</span>
+          <p class="sc-text--sm sc-text--muted">Resource</p>
+        </div>
+        <a href="{% url 'communities:communityresource_update' community.slug r.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

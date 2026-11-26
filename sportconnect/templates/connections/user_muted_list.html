@@ -1,0 +1,44 @@
+{% extends "layouts/dashboard.html" %}
+{% load core_tags %}
+{% block title %}Muted Users – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'moderation:guidelines' as ph_url %}
+{% include "includes/_page_header.html" with title="🔇 Muted Users" action_url=ph_url action_label="📋 Guidelines" action_class="sc-btn--text sc-btn--sm" %}
+
+<div  class="sc-max-w-sm">
+  <p class="sc-text--sm sc-text--muted sc-mb-2" >
+    Muted users don't know they've been muted. Their posts won't appear in your feed, but they can still interact with you. Unmuting restores their posts to your feed.
+  </p>
+
+  <p class="sc-text--sm sc-mb-2">
+    <a href="{% url 'connections:mutedkeyword_list' %}">Manage muted keywords →</a>
+  </p>
+
+  {% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search muted users…" bare=True %}
+
+  {% if muted_list %}
+  <div class="sc-card">
+    <div class="sc-card__body sc-p-0">
+      {% for mute in muted_list %}
+      <div class="sc-mod-entry sc-flex sc-item-row--between sc-gap-2">
+        <div class="sc-flex sc-row--spaced">
+          {% include "includes/_avatar.html" with user=mute.muted size='sm' %}
+          <div>
+            <p class="sc-text--bold sc-text--sm">{{ mute.muted|display_name }}</p>
+            <p class="sc-text--sm sc-text--muted">@{{ mute.muted.username }} · muted {{ mute.created_at|sc_date }}</p>
+          </div>
+        </div>
+        <form method="post" action="{% url 'connections:user_unmute' mute.muted.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">Unmute</button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}
+  {% include "includes/_empty_state.html" with icon="✅" message="You have not muted anyone." %}
+  {% endif %}
+</div>
+{% endblock %}

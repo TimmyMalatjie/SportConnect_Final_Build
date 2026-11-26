@@ -1,0 +1,11 @@
+{% extends 'generic/confirm_delete.html' %}
+
+{% block title %}Delete job alert - SportConnect{% endblock %}
+
+{% block heading %}Delete job alert{% endblock %}
+{% block back_url %}{% url 'jobs:jobalert_list' %}{% endblock %}
+{% block back_label %}Back{% endblock %}
+{% block warning_body %}<p>You will stop receiving alerts matching this search.</p>{% endblock %}
+{% block confirm_label %}Delete alert{% endblock %}
+{% block cancel_url %}{% url 'jobs:jobalert_list' %}{% endblock %}
+{% block cancel_label %}Back{% endblock %}

@@ -1,0 +1,17 @@
+{% comment %}
+Universal verification badge. Replaces ad-hoc "✓ Verified" ticks.
+
+  {% include "includes/_verification_badge.html" with kind="expert" %}
+  {% include "includes/_verification_badge.html" with kind="pb" label="Verified PB" %}
+  {% include "includes/_verification_badge.html" with kind="team" size="sm" title="Verified team" %}
+
+Params:
+  kind    (required-ish) athlete | coach | expert | pb | team | medical — sets the modifier class
+  size    optional "sm" for compact inline use
+  solid   optional truthy — filled-circle check (replaces sc-post-card__verified)
+  label   optional visible text rendered beside the check
+  title   optional tooltip text
+{% endcomment %}
+<span class="sc-verified-badge{% if kind %} sc-verified-badge--{{ kind }}{% endif %}{% if size == 'sm' %} sc-verified-badge--sm{% endif %}{% if solid %} sc-verified-badge--solid{% endif %}"{% if title %} title="{{ title }}"{% endif %}>
+  <span class="sc-verified-badge__check" aria-hidden="true">✓</span>{% if label %}<span class="sc-verified-badge__label">{{ label }}</span>{% endif %}
+</span>

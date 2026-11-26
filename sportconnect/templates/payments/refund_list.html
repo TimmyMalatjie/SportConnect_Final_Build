@@ -1,0 +1,41 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Refunds – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% include "includes/_page_header.html" with title="Refunds" subtitle="Refund requests on your payments." %}
+
+{% include "includes/_status_tabs.html" %}
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search refunds…" %}
+
+{% if refund_list %}
+<div class="sc-card">
+  <div class="sc-card__body">
+    <table class="sc-table">
+      <thead><tr><th>Refund</th><th>Payment</th><th>Amount</th><th>Status</th><th>Requested</th>{% if user.is_staff %}<th></th>{% endif %}</tr></thead>
+      <tbody>
+        {% for refund in refund_list %}
+        <tr>
+          <td>#{{ refund.pk }}</td>
+          <td><a href="{% url 'payments:payment_detail' refund.payment.public_id %}">{{ refund.payment.public_id }}</a></td>
+          <td>{{ refund.currency_code }} {{ refund.amount|floatformat:2 }}</td>
+          <td><span class="sc-badge sc-badge--{{ refund.status }}">{{ refund.get_status_display }}</span></td>
+          <td>{{ refund.created_at|sc_datetime }}</td>
+          {% if user.is_staff %}
+          <td>
+            {% if refund.status == 'pending' %}
+            <form method="post" action="{% url 'payments:refund_process' refund.pk %}">{% csrf_token %}<button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Process</button></form>
+            {% endif %}
+          </td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% include "includes/_empty_state.html" with icon="↩️" headline="No refunds." message="Refund requests you make or receive will appear here." %}
+{% endif %}
+{% endblock %}

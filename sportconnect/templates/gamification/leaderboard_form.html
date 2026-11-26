@@ -1,0 +1,30 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}{% if object %}Edit{% else %}Create{% endif %} leaderboard - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  {% if object %}
+  <a href="{% url 'gamification:leaderboard_detail' slug=object.slug %}" class="sc-link--back">&larr; Back to leaderboard</a>
+  {% else %}
+  <a href="{% url 'gamification:leaderboard_list' %}" class="sc-link--back">&larr; Leaderboards</a>
+  {% endif %}
+  <h1>{% if object %}Edit leaderboard{% else %}Create leaderboard{% endif %}</h1>
+</div>
+
+<div class="sc-card sc-card--form">
+  <div class="sc-card__body">
+    <form method="post" class="sc-form">
+      {% csrf_token %}
+      {% include "includes/_form_fields.html" %}
+      <div class="sc-form__actions">
+        <button type="submit" class="sc-btn sc-btn--primary">{% if object %}Save changes{% else %}Create leaderboard{% endif %}</button>
+        {% if object %}
+        <a href="{% url 'gamification:leaderboard_detail' slug=object.slug %}" class="sc-btn sc-btn--secondary">Cancel</a>
+        {% else %}
+        <a href="{% url 'gamification:leaderboard_list' %}" class="sc-btn sc-btn--secondary">Cancel</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

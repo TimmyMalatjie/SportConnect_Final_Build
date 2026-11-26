@@ -1,0 +1,11 @@
+{% extends 'generic/confirm_delete.html' %}
+
+{% block title %}Delete Badge - SportConnect{% endblock %}
+
+{% block heading %}Delete badge{% endblock %}
+{% block back_url %}{% url 'gamification:badge_detail' slug=badge.slug %}{% endblock %}
+{% block back_label %}Back to badge{% endblock %}
+{% block warning_body %}<p>Delete <strong>{{ badge.name }}</strong>?</p>
+    <p>This also removes its {{ badge.awards.count }} award records. This action cannot be undone.</p>{% endblock %}
+{% block confirm_label %}Delete badge{% endblock %}
+{% block cancel_url %}{% url 'gamification:badge_detail' slug=badge.slug %}{% endblock %}

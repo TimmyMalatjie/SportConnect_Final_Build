@@ -1,0 +1,18 @@
+[
+  {"model": "taxonomy.sport", "fields": {"name": "Running", "slug": "running"}},
+  {"model": "taxonomy.sport", "fields": {"name": "Cycling", "slug": "cycling"}},
+  {"model": "taxonomy.sport", "fields": {"name": "Swimming", "slug": "swimming"}},
+  {"model": "taxonomy.sport", "fields": {"name": "Trail Running", "slug": "trail-running"}},
+  {"model": "taxonomy.sport", "fields": {"name": "Mountain Biking", "slug": "mountain-biking"}},
+  {"model": "taxonomy.sport", "fields": {"name": "Road Cycling", "slug": "road-cycling"}},
+  {"model": "taxonomy.sport", "fields": {"name": "Open Water Swimming", "slug": "open-water-swimming"}},
+  {"model": "taxonomy.sport", "fields": {"name": "Athletics", "slug": "athletics"}},
+  {"model": "taxonomy.sport", "fields": {"name": "Triathlon", "slug": "triathlon"}},
+  {"model": "taxonomy.sport", "fields": {"name": "Fitness", "slug": "fitness"}},
+  {"model": "taxonomy.interest", "fields": {"name": "Marathon Training", "slug": "marathon-training"}},
+  {"model": "taxonomy.interest", "fields": {"name": "Trail Running", "slug": "trail-running-interest"}},
+  {"model": "taxonomy.interest", "fields": {"name": "Cycling", "slug": "cycling-interest"}},
+  {"model": "taxonomy.interest", "fields": {"name": "Nutrition", "slug": "nutrition"}},
+  {"model": "taxonomy.interest", "fields": {"name": "Recovery", "slug": "recovery"}},
+  {"model": "taxonomy.interest", "fields": {"name": "Race Preparation", "slug": "race-preparation"}}
+]

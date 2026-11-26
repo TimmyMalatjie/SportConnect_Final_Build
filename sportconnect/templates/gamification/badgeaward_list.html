@@ -1,0 +1,30 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}My badges - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'gamification:badge_list' as ph_url %}
+{% include "includes/_page_header.html" with title="My badges" subtitle="Badges you have earned." action_url=ph_url action_label="Browse badges" action_class="sc-btn--secondary" %}
+<p><a href="{% url 'gamification:progress' %}">View your level and points progress</a></p>
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search badges…" %}
+
+{% if badgeaward_list %}
+<div class="sc-card-grid">
+  {% for badgeaward in badgeaward_list %}
+  <article class="sc-card">
+    <div class="sc-card__body">
+      <div class="sc-badge-card__icon" aria-hidden="true">🏅</div>
+      <h2 class="sc-card__title">
+        <a href="{% url 'gamification:badge_detail' slug=badgeaward.badge.slug %}">{{ badgeaward.badge.name }}</a>
+      </h2>
+      <p class="sc-card__meta">Earned {{ badgeaward.awarded_at|sc_date }}</p>
+      {% if badgeaward.reason %}<p class="sc-card__text">{{ badgeaward.reason }}</p>{% endif %}
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% include "includes/_empty_state.html" with icon="🏅" headline="No badges earned yet." message="Complete your profile and stay active in the community to earn your first badge." cta_url=ph_url cta_label="Explore badges" %}
+{% endif %}
+{% endblock %}

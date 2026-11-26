@@ -1,0 +1,253 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+
+{% block title %}{{ team.name }} - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <a href="{% url 'teams:team_list' %}" class="sc-link--back">&larr; Back to teams</a>
+    <h1>{{ team.name }}{% if is_verified %} {% include "includes/_verification_badge.html" with kind="team" title="Verified team" %}{% endif %}</h1>
+  </div>
+</div>
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    {% if team.organization %}<p class="sc-card__text">{{ team.organization.name }}</p>{% endif %}
+    {% if team.sport %}<p class="sc-card__text">{{ team.sport.name }}</p>{% endif %}
+    {% if team.description %}<p>{{ team.description|linebreaksbr }}</p>{% endif %}
+    {% if home_venue %}<p class="sc-card__meta">📍 Home venue: <a href="{{ home_venue.get_absolute_url }}">{{ home_venue.name }}</a></p>{% endif %}
+    {% if current_season %}<p class="sc-card__meta">Season: {{ current_season.name }}{% if current_season.starts_on %} ({{ current_season.starts_on|sc_date }} – {{ current_season.ends_on|sc_date }}){% endif %}</p>{% endif %}
+    <p class="sc-card__meta">{{ member_count }} active member{{ member_count|pluralize }}</p>
+  </div>
+  <div class="sc-card__footer">
+    {% if can_manage %}
+    <a href="{% url 'teams:team_manage' team.slug %}" class="sc-btn sc-btn--primary">Manage team</a>
+    <a href="{% url 'teams:team_update' team.slug %}" class="sc-btn sc-btn--secondary">Edit team</a>
+    <a href="{% url 'teams:team_delete' team.slug %}" class="sc-btn sc-btn--danger">Delete team</a>
+    <a href="{% url 'teams:team_roster' team.slug %}" class="sc-btn sc-btn--text">Manage roster</a>
+    <a href="{% url 'teams:season_list' team.slug %}" class="sc-btn sc-btn--text">Seasons</a>
+    <a href="{% url 'teams:fixture_list' team.slug %}" class="sc-btn sc-btn--text">Fixtures</a>
+    <a href="{% url 'teams:session_list' team.slug %}" class="sc-btn sc-btn--text">Sessions</a>
+    <a href="{% url 'marketing:sponsorship_create' %}?type=team&id={{ team.pk }}" class="sc-btn sc-btn--text">+ Sponsor</a>
+    {% endif %}
+    {% if user.is_authenticated and is_following %}
+    <form method="post" action="{% url 'teams:team_unfollow' team.slug %}">
+      {% csrf_token %}
+      <button type="submit" class="sc-btn sc-btn--secondary">Unfollow ({{ follower_count }})</button>
+    </form>
+    {% elif user.is_authenticated %}
+    <form method="post" action="{% url 'teams:team_follow' team.slug %}">
+      {% csrf_token %}
+      <button type="submit" class="sc-btn sc-btn--secondary">+ Follow{% if follower_count %} ({{ follower_count }}){% endif %}</button>
+    </form>
+    {% endif %}
+    {% if user.is_authenticated and my_membership.status == "active" %}
+    <form method="post" action="{% url 'teams:team_leave' team.slug %}">
+      {% csrf_token %}
+      <button type="submit" class="sc-btn sc-btn--secondary">Leave team</button>
+    </form>
+    {% elif user.is_authenticated and my_membership.status == "pending" %}
+    <span class="sc-card__meta">Your request to join is pending.</span>
+    {% elif user.is_authenticated %}
+    <form method="post" action="{% url 'teams:team_join' team.slug %}">
+      {% csrf_token %}
+      <button type="submit" class="sc-btn sc-btn--primary">Join team</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+{% if staff %}
+<section class="sc-section">
+  <h2>Coaching staff</h2>
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <ul>
+        {% for membership in staff %}
+        <li>{{ membership.user|display_name }} — {{ membership.get_role_display }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if standings.played %}
+<section class="sc-section">
+  <h2>Season record{% if current_season %} — {{ current_season.name }}{% endif %}</h2>
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <p class="sc-card__text">
+        {{ standings.wins }}W – {{ standings.draws }}D – {{ standings.losses }}L
+        · {{ standings.gf }}:{{ standings.ga }} goals
+        · {{ standings.points }} pts ({{ standings.played }} played)
+      </p>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if squad_metrics %}
+<section class="sc-section">
+  <h2>Squad performance analytics</h2>
+  <div class="sc-card">
+    <div class="sc-card__body">
+      {% for item in squad_metrics %}
+      {% if item.metrics %}
+      <p><strong>{{ item.membership.user|display_name }}</strong>
+        {% for metric in item.metrics %} · {{ metric.metric_type.name }} {{ metric.value|floatformat:"-3" }} {{ metric.unit }}{% endfor %}
+      </p>
+      {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="sc-section">
+  <h2>Roster</h2>
+  <div class="sc-card">
+    <div class="sc-card__body">
+      {% if memberships %}
+      <ul>
+        {% for membership in players %}
+        <li>{{ membership.user|display_name }}{% if membership.jersey_number %} (#{{ membership.jersey_number }}){% endif %}{% if membership.get_role_display %} — {{ membership.get_role_display }}{% endif %}</li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p>No active members yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+{% if fixtures %}
+<section class="sc-section">
+  <h2>Fixtures</h2>
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <ul>
+        {% for fixture in fixtures %}
+        <li>{{ fixture.home_team.name }} vs {{ fixture.away_team.name }} — {{ fixture.starts_at|sc_datetime }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if recruitment_posts %}
+<section class="sc-section">
+  <h2>We're recruiting</h2>
+  <div class="sc-card-grid">
+    {% for post in recruitment_posts %}
+    <div class="sc-card">
+      <div class="sc-card__body">
+        <p class="sc-card__title"><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></p>
+        <p class="sc-card__meta">{{ post.get_post_kind_display }}{% if post.positions %} · {{ post.positions }}{% endif %}{% if post.deadline_on %} · closes {{ post.deadline_on|sc_date }}{% endif %}</p>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if sponsors %}
+<section class="sc-section">
+  <h2>Partners &amp; sponsors</h2>
+  <div class="sc-row-gap-2">
+    {% for s in sponsors %}
+    <div class="sc-card sc-min-w-sm">
+      <div class="sc-card__body sc-text--center" >
+        <p class="sc-card__title">{{ s.sponsor.name }}</p>
+        {% if s.amount %}<p class="sc-card__meta">{{ s.amount }} {{ s.currency_code }}</p>{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if sessions %}
+<section class="sc-section">
+  <h2>Training sessions</h2>
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <ul>
+        {% for session in sessions %}
+        <li>{{ session.title }} — {{ session.starts_at|sc_datetime }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="sc-section">
+  <div class="sc-section__header">
+    <h2>Team announcements</h2>
+  </div>
+  {% for announcement in announcements %}
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <h3 class="sc-card__title">{{ announcement.title }}</h3>
+      <p>{{ announcement.body|linebreaksbr }}</p>
+      <p class="sc-card__meta">by {{ announcement.author|display_name }} · {{ announcement.published_at|default:announcement.created_at|sc_datetime }}</p>
+      {% if can_manage or announcement.author == user %}
+      <p class="sc-row">
+        <a href="{% url 'teams:team_announcement_update' team.slug announcement.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+        <a href="{% url 'teams:team_announcement_delete' team.slug announcement.pk %}" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger">Delete</a>
+      </p>
+      {% endif %}
+    </div>
+  </div>
+  {% empty %}{% include "includes/_empty_state.html" with message="No team announcements yet." %}{% endfor %}
+  {% if can_manage %}
+  <form method="post" action="{% url 'teams:team_announcement_create' team.slug %}" class="sc-form sc-mt-075">
+    {% csrf_token %}
+    <input type="text" name="title" class="sc-input" placeholder="Announcement title" required>
+    <textarea name="body" class="sc-input" rows="3" placeholder="Team update" required></textarea>
+    <button type="submit" class="sc-btn sc-btn--primary">Post update</button>
+  </form>
+  {% endif %}
+</section>
+
+<section class="sc-section">
+  <div class="sc-section__header">
+    <h2>Training plans and team documents</h2>
+  </div>
+  {% for document in documents %}
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <h3 class="sc-card__title">{{ document.title }}</h3>
+      {% if document.category %}<p class="sc-card__meta">{{ document.category }}</p>{% endif %}
+      <a href="{{ document.document.file.url }}" target="_blank" rel="noopener" class="sc-btn sc-btn--secondary sc-btn--sm">Open document</a>
+      {% if can_manage %}
+      <p class="sc-row">
+        <a href="{% url 'teams:team_document_update' team.slug document.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+        <a href="{% url 'teams:team_document_delete' team.slug document.pk %}" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger">Delete</a>
+      </p>
+      {% endif %}
+    </div>
+  </div>
+  {% empty %}{% include "includes/_empty_state.html" with message="No team documents uploaded." %}{% endfor %}
+  {% if can_manage %}
+  <form method="post" action="{% url 'teams:team_document_create' team.slug %}" enctype="multipart/form-data" class="sc-form sc-mt-075">
+    {% csrf_token %}
+    <input type="text" name="title" class="sc-input" placeholder="Document title" required>
+    <input type="text" name="category" class="sc-input" placeholder="Category (e.g. playbook)">
+    <input type="number" name="position" class="sc-input" value="0" min="0">
+    <input type="file" name="upload" class="sc-input" required>
+    <button type="submit" class="sc-btn sc-btn--primary">Upload</button>
+  </form>
+  {% endif %}
+</section>
+
+{% if my_membership.status == 'active' %}
+<section class="sc-section">
+  <h2>Team communication</h2>
+  <a href="{% url 'messaging:group_conversation_create' %}?team={{ team.pk }}" class="sc-btn sc-btn--secondary">Open team group chat</a>
+</section>
+{% endif %}
+{% endblock %}

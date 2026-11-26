@@ -1,0 +1,40 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}My Bookings – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'bookings:booking_create' as ph_url %}
+{% include "includes/_page_header.html" with title="Bookings" subtitle="View appointments you have requested and services booked with you." action_url=ph_url action_label="Request a booking" action_class="sc-btn--primary" %}
+
+{% include "includes/_status_tabs.html" with items=items %}
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search services or providers…" %}
+
+{% if booking_list %}
+<div class="sc-card-grid">
+  {% for booking in booking_list %}
+  <article class="sc-card">
+    <div class="sc-card__body">
+      <h2 class="sc-card__title">{{ booking.service.name }}</h2>
+      {% if booking.owner_id == user.pk %}
+      <p class="sc-card__text">With {{ booking.service.owner|display_name }}</p>
+      {% else %}
+      <p class="sc-card__text">Requested by {{ booking.owner|display_name }}</p>
+      {% endif %}
+      <p class="sc-card__meta">{{ booking.starts_at|sc_datetime }}</p>
+      <p class="sc-card__meta">{{ booking.get_session_mode_display }}</p>
+    </div>
+    <div class="sc-card__footer">
+      <span class="sc-status sc-status--{{ booking.status }}">{{ booking.get_status_display }}</span>
+      <a href="{% url 'bookings:booking_detail' pk=booking.pk %}" class="sc-btn sc-btn--secondary">View details</a>
+      {% if booking.owner_id == user.pk and booking.status == 'pending' %}
+      <a href="{% url 'bookings:booking_update' pk=booking.pk %}" class="sc-btn sc-btn--secondary">Edit request</a>
+      {% endif %}
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% include "includes/_empty_state.html" with icon="📅" headline="No bookings found." message="Try a different status, or book sessions with top coaches, physiotherapists and nutritionists." cta_url=ph_url cta_label="Book a coach or specialist" %}
+{% endif %}
+{% endblock %}

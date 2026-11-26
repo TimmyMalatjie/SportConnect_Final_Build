@@ -1,0 +1,1 @@
+Owns every message the platform delivers: Notification, NotificationPreference, NotificationDelivery, NotificationDigest and DeviceToken. send_notification in services.py is the single entry point - other apps never create Notification rows directly.

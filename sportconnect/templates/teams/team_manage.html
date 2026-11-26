@@ -1,0 +1,146 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Manage {{ team.name }} - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <a href="{{ team.get_absolute_url }}" class="sc-link--back">&larr; {{ team.name }}</a>
+    <h1>Manage {{ team.name }}</h1>
+    <p>Roster, fixtures, sessions, content and recruitment at a glance.</p>
+  </div>
+  <div class="sc-row sc-flex--wrap">
+    <a href="{% url 'teams:team_roster' team.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">Roster</a>
+    <a href="{% url 'teams:fixture_list' team.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">Fixtures</a>
+    <a href="{% url 'teams:session_list' team.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">Sessions</a>
+    {% if team_conversation %}
+    <a href="{{ team_conversation.get_absolute_url }}" class="sc-btn sc-btn--secondary sc-btn--sm">Team chat</a>
+    {% endif %}
+  </div>
+</div>
+
+<section class="sc-card-grid">
+  {% include "includes/_stat_card.html" with meta="Active members" value=active_member_count %}
+  {% include "includes/_stat_card.html" with meta="Pending requests" value=pending_member_count %}
+  {% include "includes/_stat_card.html" with meta="Upcoming fixtures" value=upcoming_fixtures|length %}
+  {% include "includes/_stat_card.html" with meta="Upcoming sessions" value=upcoming_sessions|length %}
+  {% include "includes/_stat_card.html" with meta="Pending applications" value=pending_applications %}
+</section>
+
+<div class="sc-grid sc-grid--2col">
+  <section class="sc-section">
+    <div class="sc-page-header sc-mb-075">
+      <h2>Roster</h2>
+      <a href="{% url 'teams:team_roster' team.slug %}" class="sc-btn sc-btn--text sc-btn--sm">Manage roster</a>
+    </div>
+    {% for membership in active_members %}
+    <div class="sc-item-row sc-item-row--between">
+      <div>
+        <a class="sc-link-title" href="{% url 'profiles:profile_detail' membership.user.profile.slug %}">{{ membership.user|display_name }}</a>
+        <p class="sc-text--sm sc-text--muted">{{ membership.get_role_display }}</p>
+      </div>
+      <span class="sc-status sc-status--published sc-text-2xs">{{ membership.get_status_display }}</span>
+    </div>
+    {% empty %}
+    {% include "includes/_empty_state.html" with message="No active members yet." %}
+    {% endfor %}
+    {% if active_member_count > active_members|length %}
+    <p class="sc-text--sm"><a href="{% url 'teams:team_roster' team.slug %}">View all {{ active_member_count }} members</a></p>
+    {% endif %}
+  </section>
+
+  <section class="sc-section">
+    <div class="sc-page-header sc-mb-075">
+      <h2>Fixtures &amp; sessions</h2>
+      <a href="{% url 'teams:fixture_create' team.slug %}" class="sc-btn sc-btn--primary sc-btn--sm">New fixture</a>
+    </div>
+    {% for fixture in fixtures %}
+    <div class="sc-item-row sc-item-row--between">
+      <div>
+        <p class="sc-text-bold-m0">{{ fixture.home_team.name }} vs {{ fixture.away_team.name }}</p>
+        <p class="sc-text--sm sc-text--muted">{{ fixture.starts_at|sc_datetime }} · {{ fixture.get_status_display }}</p>
+      </div>
+      <a href="{% url 'teams:fixture_list' team.slug %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+    </div>
+    {% empty %}
+    <p class="sc-text--muted sc-text--sm">No fixtures scheduled.</p>
+    {% endfor %}
+    {% for session in upcoming_sessions %}
+    <div class="sc-item-row sc-item-row--between">
+      <div>
+        <p class="sc-text-bold-m0">{{ session.title }}</p>
+        <p class="sc-text--sm sc-text--muted">{{ session.starts_at|sc_datetime }}{% if session.venue %} · {{ session.venue }}{% endif %}</p>
+      </div>
+      <a href="{% url 'teams:attendance_view' team.slug session.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Attendance</a>
+    </div>
+    {% endfor %}
+    {% for session in past_sessions %}
+    <div class="sc-item-row sc-item-row--between">
+      <div>
+        <p class="sc-text-bold-m0">{{ session.title }}</p>
+        <p class="sc-text--sm sc-text--muted">{{ session.starts_at|sc_datetime }}</p>
+      </div>
+      <a href="{% url 'teams:attendance_view' team.slug session.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Attendance</a>
+    </div>
+    {% endfor %}
+  </section>
+</div>
+
+<div class="sc-grid sc-grid--2col">
+  <section class="sc-section">
+    <div class="sc-page-header sc-mb-075">
+      <h2>Announcements</h2>
+      <a href="{% url 'teams:team_announcement_create' team.slug %}" class="sc-btn sc-btn--primary sc-btn--sm">New</a>
+    </div>
+    {% for announcement in announcements %}
+    <div class="sc-card sc-mb-1">
+      <div class="sc-card__body">
+        <h3 class="sc-card__title">{{ announcement.title }}</h3>
+        <p class="sc-card__meta">{{ announcement.author|display_name }} · {{ announcement.published_at|default:announcement.created_at|sc_datetime }}</p>
+      </div>
+    </div>
+    {% empty %}
+    <p class="sc-text--muted sc-text--sm">No announcements yet.</p>
+    {% endfor %}
+  </section>
+
+  <section class="sc-section">
+    <div class="sc-page-header sc-mb-075">
+      <h2>Documents</h2>
+      <a href="{% url 'teams:team_document_create' team.slug %}" class="sc-btn sc-btn--primary sc-btn--sm">New</a>
+    </div>
+    {% for document in documents %}
+    <div class="sc-item-row sc-item-row--between">
+      <div>
+        <p class="sc-text-bold-m0">{{ document.title }}</p>
+        {% if document.category %}<p class="sc-text--sm sc-text--muted">{{ document.category }}</p>{% endif %}
+      </div>
+      <a href="{% url 'teams:team_document_update' team.slug document.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+    </div>
+    {% empty %}
+    <p class="sc-text--muted sc-text--sm">No documents yet.</p>
+    {% endfor %}
+  </section>
+</div>
+
+<section class="sc-section">
+  <div class="sc-page-header sc-mb-075">
+    <h2>Recruitment</h2>
+    <a href="{% url 'recruitment:recruitmentpost_create' %}" class="sc-btn sc-btn--primary sc-btn--sm">New post</a>
+  </div>
+  {% for post in recruitment_posts %}
+  <div class="sc-item-row sc-item-row--between">
+    <div>
+      <a class="sc-link-title" href="{% url 'recruitment:recruitmentpost_detail' post.slug %}">{{ post.title }}</a>
+      <p class="sc-text--sm sc-text--muted">{{ post.get_post_kind_display }} · {{ post.app_count }} application{{ post.app_count|pluralize }}</p>
+    </div>
+    <span class="sc-status sc-status--{{ post.status }} sc-text-2xs">{{ post.get_status_display }}</span>
+  </div>
+  {% empty %}
+  <p class="sc-text--muted sc-text--sm">No recruitment posts for this team.</p>
+  {% endfor %}
+  {% if pending_applications %}
+  <p class="sc-text--sm sc-mt-1"><a href="{% url 'recruitment:recruitmentapplication_list' %}?team={{ team.pk }}">Review {{ pending_applications }} pending application{{ pending_applications|pluralize }}</a></p>
+  {% endif %}
+</section>
+{% endblock %}

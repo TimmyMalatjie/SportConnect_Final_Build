@@ -1,0 +1,1 @@
+Owns the job board: JobListing, JobApplication, ApplicationStatusEvent, InterviewSchedule, ReferenceRequest and JobAlert. Resumes are media.MediaAsset foreign keys; employer organizations live in organizations.

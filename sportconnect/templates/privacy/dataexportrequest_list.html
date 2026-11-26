@@ -1,0 +1,39 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+
+{% block title %}Data export requests - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'privacy:dataexport_create' as ph_url %}
+{% include "includes/_page_header.html" with title="Data export requests" subtitle="Request a copy of your personal data under POPIA." action_url=ph_url action_label="Request export" action_class="sc-btn--primary" %}
+
+{% include "includes/_status_tabs.html" %}
+
+{% if dataexportrequest_list %}
+<div class="sc-table-responsive">
+  <table class="sc-table">
+    <thead><tr><th>Requested</th><th>Status</th><th>File</th><th>Action</th></tr></thead>
+    <tbody>
+      {% for r in dataexportrequest_list %}
+      <tr>
+        <td>{{ r.created_at|sc_datetime }}</td>
+        <td>{{ r.get_status_display }}</td>
+        <td>
+          {% if r.status == 'ready' and r.file %}
+            {% if r.expires_at %}<span class="sc-text--sm sc-text--muted">expires {{ r.expires_at|sc_date }}</span>{% endif %}
+          {% elif r.file %}(file ready){% else %}—{% endif %}
+        </td>
+        <td>
+          {% if r.status == 'ready' and r.file %}
+            <a href="{% url 'privacy:dataexport_download' r.pk %}" class="sc-btn sc-btn--primary sc-btn--sm">Download</a>
+          {% else %}—{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+{% include "includes/_empty_state.html" with icon="📤" headline="No export requests yet." message="Request a copy of your personal data under POPIA." cta_url=ph_url cta_label="Request your data export" %}
+{% endif %}
+{% endblock %}

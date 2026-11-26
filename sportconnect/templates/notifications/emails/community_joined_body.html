@@ -1,0 +1,9 @@
+{% load core_tags %}
+<!DOCTYPE html>
+<html>
+<head><title>New Community Member</title></head>
+<body>
+<p><strong>{{ actor|display_name }}</strong> joined <strong>{{ community.name }}</strong></p>
+<p><a href="{{ community_url }}">View the community</a></p>
+</body>
+</html>

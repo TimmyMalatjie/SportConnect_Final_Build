@@ -1,0 +1,20 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+
+{% block title %}{{ user|display_name }} - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'accounts:user_list' as ph_url %}
+{% include "includes/_page_header.html" with back_url=ph_url back_label="Back" title=user|display_name %}
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <dl>
+      <dt>Email:</dt><dd>{{ user.email }}</dd>
+      <dt>Role:</dt><dd>{{ user.get_signup_role_display }}</dd>
+      <dt>Joined:</dt><dd>{{ user.date_joined|date:"Y-m-d H:i" }}</dd>
+      <dt>Email Verified:</dt><dd>{% if user.is_email_verified %}<span class="sc-badge sc-badge--success">Yes</span>{% else %}<span class="sc-badge">Pending</span>{% endif %}</dd>
+    </dl>
+  </div>
+</div>
+{% endblock %}

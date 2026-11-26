@@ -1,0 +1,112 @@
+{% extends "layouts/dashboard.html" %}
+{% load core_tags %}
+{% block title %}Call – {{ conversation.title|default:"Conversation" }} – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <a href="{% url 'messaging:conversation_detail' conversation.public_id %}" class="sc-link--back">&larr; Back to chat</a>
+    <h1>Call</h1>
+    <p class="sc-text--muted">{{ conversation.title|default:"Conversation" }}</p>
+  </div>
+  <div class="sc-row" id="call-controls">
+    <button type="button" id="call-mute" class="sc-btn sc-btn--secondary sc-btn--sm">Mute</button>
+    <button type="button" id="call-camera" class="sc-btn sc-btn--secondary sc-btn--sm">Camera</button>
+    <button type="button" id="call-leave" class="sc-btn sc-btn--danger sc-btn--sm">Leave</button>
+  </div>
+</div>
+
+<div id="call-status" class="sc-text--sm sc-text--muted" aria-live="polite">Connecting…</div>
+
+<div class="sc-call-grid">
+  <div id="remote-container" class="sc-call-tile"></div>
+  <div class="sc-call-tile sc-call-tile--local"><video id="local-video" autoplay playsinline muted></video></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
+<script>
+(function () {
+  const statusEl = document.getElementById("call-status");
+  const remoteContainer = document.getElementById("remote-container");
+  const localVideo = document.getElementById("local-video");
+  const url = "{{ call_url|escapejs }}";
+  const token = "{{ call_token|escapejs }}";
+  const backUrl = "{% url 'messaging:conversation_detail' conversation.public_id %}";
+  let room = null;
+
+  function setStatus(text) { statusEl.textContent = text; }
+
+  async function start() {
+    if (!window.LivekitClient) {
+      setStatus("Call library failed to load. Check your connection.");
+      return;
+    }
+    try {
+      room = new LivekitClient.Room({ adaptiveStream: true, dynacast: true });
+      room.on(LivekitClient.RoomEvent.TrackSubscribed, (track) => {
+        const el = track.attach();
+        el.classList.add("sc-call-media");
+        if (track.kind === "video") {
+          remoteContainer.appendChild(el);
+        } else {
+          el.style.display = "none";
+          document.body.appendChild(el);
+        }
+      });
+      room.on(LivekitClient.RoomEvent.TrackUnsubscribed, (track) => {
+        track.detach().forEach((el) => el.remove());
+      });
+      room.on(LivekitClient.RoomEvent.Disconnected, () => {
+        setStatus("Call ended.");
+        setTimeout(() => { window.location.href = backUrl; }, 800);
+      });
+      room.on(LivekitClient.RoomEvent.ParticipantConnected, () => setStatus("Someone joined."));
+      room.on(LivekitClient.RoomEvent.ParticipantDisconnected, () => setStatus("Participant left."));
+
+      await room.connect(url, token);
+      await room.localParticipant.enableCameraAndMicrophone();
+      const camTrack = room.localParticipant.getTrackPublication(
+        LivekitClient.Track.Source.Camera
+      )?.track;
+      if (camTrack) {
+        const el = camTrack.attach();
+        el.classList.add("sc-call-media");
+        localVideo.srcObject = el.srcObject;
+        localVideo.play().catch(() => {});
+        el.remove();
+      }
+      const micTrack = room.localParticipant.getTrackPublication(
+        LivekitClient.Track.Source.Microphone
+      )?.track;
+      if (micTrack) {
+        const el = micTrack.attach();
+        el.style.display = "none";
+        document.body.appendChild(el);
+      }
+      setStatus("In call.");
+    } catch (err) {
+      setStatus("Could not join the call: " + (err && err.message ? err.message : "unknown error"));
+    }
+  }
+
+  document.getElementById("call-mute").addEventListener("click", async (e) => {
+    if (!room) return;
+    const enabled = room.localParticipant.isMicrophoneEnabled;
+    await room.localParticipant.setMicrophoneEnabled(!enabled);
+    e.target.textContent = enabled ? "Unmute" : "Mute";
+  });
+  document.getElementById("call-camera").addEventListener("click", async (e) => {
+    if (!room) return;
+    const enabled = room.localParticipant.isCameraEnabled;
+    await room.localParticipant.setCameraEnabled(!enabled);
+    e.target.textContent = enabled ? "Camera off" : "Camera on";
+  });
+  document.getElementById("call-leave").addEventListener("click", async () => {
+    if (room) await room.disconnect();
+    window.location.href = backUrl;
+  });
+
+  start();
+})();
+</script>
+{% endblock %}

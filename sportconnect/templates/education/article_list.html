@@ -1,0 +1,50 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}Articles - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <h1>Articles</h1>
+    <p>Explore learning and training resources from the community.</p>
+  </div>
+  {% if user.is_authenticated %}
+  <a href="{% url 'education:article_create' %}" class="sc-btn sc-btn--primary">Create article</a>
+  {% endif %}
+</div>
+
+<form method="get" class="sc-form sc-form--filters">
+  <div class="sc-form__group"><input name="topic" value="{{ request.GET.topic }}" class="sc-input" placeholder="Topic, guide or article"></div>
+  <div class="sc-form__group">
+    <select name="skill_level" class="sc-input">
+      <option value="">All skill levels</option>
+      <option value="beginner" {% if request.GET.skill_level == 'beginner' %}selected{% endif %}>Beginner</option>
+      <option value="intermediate" {% if request.GET.skill_level == 'intermediate' %}selected{% endif %}>Intermediate</option>
+      <option value="advanced" {% if request.GET.skill_level == 'advanced' %}selected{% endif %}>Advanced</option>
+    </select>
+  </div>
+  <button type="submit" class="sc-btn sc-btn--secondary">Filter</button>
+</form>
+
+{% if article_list %}
+<div class="sc-card-grid">
+  {% for article in article_list %}
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <h3 class="sc-card__title">{{ article.title }}</h3>
+      {% if article.expert_verified %}<p>{% include "includes/_verification_badge.html" with kind="expert" label="Expert verified" %}</p>{% endif %}
+      {% if article.topic %}<p class="sc-card__meta">{{ article.topic }}</p>{% endif %}
+      {% if article.skill_level %}<p class="sc-card__meta">{{ article.get_skill_level_display }}</p>{% endif %}
+      <p class="sc-card__text">{{ article.excerpt|truncatewords:20 }}</p>
+    </div>
+    <div class="sc-card__footer">
+      <a href="{% url 'education:article_detail' article.slug %}" class="sc-btn sc-btn--text">Read article</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% include "includes/_empty_state.html" with icon="📚" headline="No articles found." message="Try a different topic or skill level — or be the first to publish a guide." %}
+{% endif %}
+{% endblock %}

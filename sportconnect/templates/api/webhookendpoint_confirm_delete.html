@@ -1,0 +1,10 @@
+{% extends 'generic/confirm_delete.html' %}
+
+{% block title %}Delete webhook endpoint - SportConnect{% endblock %}
+
+{% block heading %}Delete webhook endpoint{% endblock %}
+{% block back_url %}{% url 'api:webhookendpoint_list' %}{% endblock %}
+{% block back_label %}Webhook endpoints{% endblock %}
+{% block warning_body %}<p>Deleting <strong>{{ endpoint.url }}</strong> will also remove its delivery history.</p>{% endblock %}
+{% block confirm_label %}Delete endpoint{% endblock %}
+{% block cancel_url %}{% url 'api:webhookendpoint_list' %}{% endblock %}

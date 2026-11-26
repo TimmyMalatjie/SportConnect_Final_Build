@@ -1,0 +1,102 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}{{ playlist.name }} - SportConnect{% endblock %}
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <a href="{% url 'music:musicplaylist_list' %}" class="sc-link--back">&larr; My playlists</a>
+    <h1>{{ playlist.name }}</h1>
+  </div>
+  {% if is_owner %}
+  <div class="sc-form__actions">
+    <form method="post" action="{% url 'music:music_playlist_toggle_featured' pk=playlist.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="sc-btn sc-btn--secondary">
+        {% if playlist.is_featured %}Hide from profile{% else %}Show on profile{% endif %}
+      </button>
+    </form>
+    <a href="{% url 'music:musicplaylist_update' pk=playlist.pk %}" class="sc-btn sc-btn--secondary">Edit playlist</a>
+    <a href="{% url 'music:musicplaylist_delete' pk=playlist.pk %}" class="sc-btn sc-btn--danger">Delete playlist</a>
+  </div>
+  {% elif can_manage %}
+  <p class="sc-card__meta">You can add tracks to this collaborative playlist.</p>
+  {% elif user.is_authenticated %}
+  <div class="sc-form__actions">
+    <form method="post" action="{% url 'music:music_playlist_follow' pk=playlist.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="sc-btn sc-btn--secondary">
+        {% if is_following %}Unfollow{% else %}Follow{% endif %}
+      </button>
+    </form>
+    <form method="post" action="{% url 'music:music_playlist_copy' pk=playlist.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="sc-btn sc-btn--primary">Copy playlist</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+<div class="sc-card">
+  <div class="sc-card__body">
+    {% if playlist.description %}<p>{{ playlist.description|linebreaksbr }}</p>{% endif %}
+    <p class="sc-card__meta">
+      {% if playlist.platform %}{{ playlist.get_platform_display }}{% endif %}
+      · {{ playlist.get_category_display }}
+      {% if playlist.bpm %} · {{ playlist.bpm }} BPM{% endif %}
+      {% if playlist.genre %} · {{ playlist.genre }}{% endif %}
+      {% if playlist.mood %} · {{ playlist.mood }}{% endif %}
+    </p>
+    {% if playlist.cover_art_url %}
+    <img src="{{ playlist.cover_art_url }}" alt="{{ playlist.name }} cover art" loading="lazy" class="sc-cover-art--static">
+    {% endif %}
+    {% if playlist.embed_url %}
+    <div class="sc-media-16x9">
+      <iframe class="sc-embed" src="{{ playlist.embed_url }}" title="Preview {{ playlist.name }}" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    </div>
+    {% endif %}
+    {% if playlist.external_playlist_url %}
+    <p><a href="{{ playlist.external_playlist_url }}" target="_blank" rel="noopener noreferrer" class="sc-btn sc-btn--secondary">Open on {{ playlist.get_platform_display }}</a></p>
+    {% endif %}
+    <h2>Tracks</h2>
+    <ul>
+      {% for track in tracks %}
+      <li>
+        {{ track.title }}{% if track.artist %} — {{ track.artist }}{% endif %}{% if track.external_url %} · <a href="{{ track.external_url }}" target="_blank" rel="noopener noreferrer">Open track</a>{% endif %}
+        {% if can_manage %}
+        <span class="sc-row">
+          {% if not forloop.first %}
+          <form method="post" action="{% url 'music:music_playlist_move_track' playlist.pk track.pk %}">
+            {% csrf_token %}<input type="hidden" name="direction" value="up"><button type="submit" class="sc-btn sc-btn--text sc-btn--sm" aria-label="Move up">↑</button>
+          </form>
+          {% endif %}
+          {% if not forloop.last %}
+          <form method="post" action="{% url 'music:music_playlist_move_track' playlist.pk track.pk %}">
+            {% csrf_token %}<input type="hidden" name="direction" value="down"><button type="submit" class="sc-btn sc-btn--text sc-btn--sm" aria-label="Move down">↓</button>
+          </form>
+          {% endif %}
+          <form method="post" action="{% url 'music:music_playlist_remove_track' playlist.pk track.pk %}" onsubmit="return confirm('Remove this track?')">
+            {% csrf_token %}<button type="submit" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger">Remove</button>
+          </form>
+        </span>
+        {% endif %}
+      </li>
+      {% empty %}<li>No tracks yet.</li>{% endfor %}
+    </ul>
+  </div>
+</div>
+{% if can_manage %}
+<section class="sc-section">
+  <h2>Add a track</h2>
+  <div class="sc-card sc-card--form">
+    <form method="post" action="{% url 'music:music_playlist_add_track' pk=playlist.pk %}" class="sc-form">
+      {% csrf_token %}
+      {% for field in track_form %}
+      <div class="sc-form__group">
+        {{ field.label_tag }}{{ field }}
+        {% if field.errors %}<ul class="sc-form__errors" role="alert">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+      {% endfor %}
+      <button type="submit" class="sc-btn sc-btn--primary">Add track</button>
+    </form>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

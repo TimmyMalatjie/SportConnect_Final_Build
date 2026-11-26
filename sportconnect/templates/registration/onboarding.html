@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Welcome - SportConnect{% endblock %}
+
+{% block content %}
+<div class="sc-container sc-auth-page">
+  <div class="sc-auth-card">
+    <h1>Welcome to SportConnect</h1>
+    <p class="sc-auth__subtitle">Let's set up your profile — step {{ step }} of 3</p>
+
+    {% if step == 1 %}
+    <form method="post" class="sc-form">
+      {% csrf_token %}
+      {% include "includes/_form_field.html" with field=form.first_name %}
+      {% include "includes/_form_field.html" with field=form.last_name %}
+      {% include "includes/_form_field.html" with field=form.bio %}
+      <div class="sc-form__row">
+        {% include "includes/_form_field.html" with field=form.gender %}
+        {% include "includes/_form_field.html" with field=form.birth_date %}
+      </div>
+      {% include "includes/_form_field.html" with field=form.location %}
+      <div class="sc-form__actions">
+        <button type="submit" class="sc-btn sc-btn--primary">Continue</button>
+      </div>
+    </form>
+    {% elif step == 2 %}
+    <form method="post" class="sc-form">
+      {% csrf_token %}
+      {% include "includes/_form_field.html" with field=form.interests %}
+      {% include "includes/_form_field.html" with field=form.sport %}
+      <div class="sc-form__actions">
+        <button type="submit" name="action" value="back" class="sc-btn sc-btn--secondary">Back</button>
+        <button type="submit" class="sc-btn sc-btn--primary">Continue</button>
+      </div>
+    </form>
+    {% else %}
+    <form method="post" class="sc-form">
+      {% csrf_token %}
+      <dl class="sc-form__group">
+        <dt>Name</dt>
+        <dd>{{ review.first_name }} {{ review.last_name }}</dd>
+        {% if review.location %}<dt>Location</dt><dd>{{ review.location }}</dd>{% endif %}
+        {% if review.interests %}
+        <dt>Interests</dt>
+        <dd>{% for interest in review.interests %}{{ interest.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</dd>
+        {% endif %}
+        {% if review.sport %}<dt>Sport</dt><dd>{{ review.sport.name }}</dd>{% endif %}
+      </dl>
+      <div class="sc-form__actions">
+        <button type="submit" name="action" value="back" class="sc-btn sc-btn--secondary">Back</button>
+        <button type="submit" class="sc-btn sc-btn--primary">Finish setup</button>
+      </div>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,118 @@
+{% extends "layouts/dashboard.html" %}
+{% load static %}
+{% block title %}{{ livestream.title }} - SportConnect{% endblock %}
+{% block dashboard_content %}
+<h1>{{ livestream.title }}</h1>
+<p>Status: {{ livestream.get_status_display }} - Host: {{ livestream.host.username }}</p>
+{% if livestream.status == 'scheduled' and livestream.scheduled_at %}
+<p id="stream-countdown" data-start="{{ livestream.scheduled_at|date:'c' }}" class="sc-card__meta"></p>
+{% elif livestream.status == 'live' %}
+<p class="sc-card__meta"><strong>Live now</strong></p>
+{% endif %}
+<p class="sc-card__meta">{{ livestream.get_stream_type_display }} · {{ livestream.get_quality_display }} · Visibility: {{ livestream.get_visibility_display }}</p>
+{% if livestream.sport or livestream.venue or livestream.league or livestream.level or livestream.linked_event %}
+<p class="sc-card__meta">
+  {% if livestream.sport %}{{ livestream.sport.name }}{% endif %}
+  {% if livestream.venue %} · {{ livestream.venue.name }}{% endif %}
+  {% if livestream.league %} · {{ livestream.league }}{% endif %}
+  {% if livestream.level %} · {{ livestream.get_level_display }}{% endif %}
+  {% if livestream.linked_event %} · <a href="{{ livestream.linked_event.get_absolute_url }}">Linked event</a>{% endif %}
+</p>
+{% endif %}
+{% if livestream.home_team or livestream.away_team %}
+<p class="sc-card__meta"><strong>{{ livestream.home_team }}</strong> {{ livestream.home_score|default:"–" }} – {{ livestream.away_score|default:"–" }} <strong>{{ livestream.away_team }}</strong></p>
+{% endif %}
+{% if livestream.tags.all %}<p class="sc-card__meta">{% for tag in livestream.tags.all %}#{{ tag.name }} {% endfor %}</p>{% endif %}
+{% if sponsors %}<p class="sc-card__meta">Sponsored by {% for s in sponsors %}<strong>{{ s.sponsor.name }}</strong>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+{% if livestream.status == 'live' or livestream.status == 'ended' or livestream.status == 'archived' %}
+<p><a href="{% url 'videos:livestream_watch' slug=livestream.slug %}" class="sc-btn sc-btn--primary sc-btn--sm">{% if livestream.status == 'live' %}Watch live{% else %}Watch{% endif %}</a></p>
+{% endif %}
+{% if livestream.replay_video %}
+<p><a href="{{ livestream.replay_video.get_absolute_url }}" class="sc-btn sc-btn--secondary sc-btn--sm">Watch replay</a></p>
+{% endif %}
+{% if livestream.description %}<p>{{ livestream.description|linebreaks }}</p>{% endif %}
+{% if livestream.stream_url %}<p><a href="{{ livestream.stream_url }}">Watch stream</a></p>{% endif %}
+{% if can_manage %}
+  <p class="sc-row">
+    <a href="{% url 'videos:livestream_update' slug=livestream.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit</a>
+    <form method="post" action="{% url 'videos:livestream_delete' slug=livestream.slug %}" onsubmit="return confirm('Delete this livestream?')">
+      {% csrf_token %}<button type="submit" class="sc-btn sc-btn--danger sc-btn--sm">Delete</button>
+    </form>
+  </p>
+  {% if livestream.status == 'scheduled' %}
+  <form class="sc-inline" method="post" action="{% url 'videos:livestream_start' slug=livestream.slug %}">{% csrf_token %}<button type="submit" class="sc-btn sc-btn--primary">Start stream</button></form>
+  {% elif livestream.status == 'live' %}
+  <form class="sc-inline" method="post" action="{% url 'videos:livestream_end' slug=livestream.slug %}">{% csrf_token %}<button type="submit" class="sc-btn sc-btn--danger">End stream</button></form>
+  {% endif %}
+  {% if my_cohost and my_cohost.status == 'invited' %}
+  <div class="sc-card sc-mt-075">
+    <div class="sc-card__body">
+      <p><strong>Co-host invitation</strong> from {{ livestream.host.username }} — you have been invited to co-host this stream.</p>
+      <form method="post" action="{% url 'videos:livestream_cohost_respond' slug=livestream.slug %}" class="sc-form sc-form--inline">
+        {% csrf_token %}
+        <button type="submit" name="response" value="accept" class="sc-btn sc-btn--primary sc-btn--sm">Accept</button>
+        <button type="submit" name="response" value="decline" class="sc-btn sc-btn--secondary sc-btn--sm">Decline</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+  <form method="post" action="{% url 'videos:livestream_cohost_invite' slug=livestream.slug %}" class="sc-form sc-mt-075" id="cohost-invite-form">
+    {% csrf_token %}
+    <input type="text" name="username" class="sc-input" placeholder="Co-host username" autocomplete="off" id="cohost-username">
+    <button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">Invite co-host</button>
+  </form>
+  {% if co_hosts %}
+  <ul class="sc-card__meta">
+    {% for ch in co_hosts %}<li>{{ ch.user.username }} — {{ ch.get_status_display }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+{% endif %}
+<h2>Chat</h2>
+<ul>{% for m in chat_messages %}<li>{% if m.is_pinned %}<strong>[Pinned]</strong> {% endif %}<strong>{{ m.author.username }}</strong>: {{ m.body }}
+  {% if can_manage %}<form class="sc-inline" method="post" action="{% url 'videos:livestream_chat_pin' slug=livestream.slug message_id=m.pk %}">{% csrf_token %}<button type="submit" class="sc-btn sc-btn--text sc-btn--sm">{% if m.is_pinned %}Unpin{% else %}Pin{% endif %}</button></form>{% endif %}
+</li>{% empty %}<li>No messages.</li>{% endfor %}</ul>
+{% if user.is_authenticated %}
+<form method="post" action="{% url 'videos:livestream_chat' slug=livestream.slug %}" class="sc-form">{% csrf_token %}{% include "includes/_form_fields.html" with form=chat_form %}<button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Send</button></form>
+{% endif %}
+<h2>Polls</h2>
+{% for entry in polls %}
+  {% include "videos/partials/_stream_poll.html" with entry=entry stream=livestream can_manage=can_manage next_target="detail" %}
+{% empty %}{% include "includes/_empty_state.html" with message="No polls." %}{% endfor %}
+{% if can_manage %}
+<details class="sc-mt-1">
+  <summary class="sc-btn sc-btn--secondary sc-btn--sm">New poll</summary>
+  <form method="post" action="{% url 'videos:livestream_poll_create' slug=livestream.slug %}" class="sc-form sc-mt-1">
+    {% csrf_token %}
+    {{ poll_form.question }}
+    {{ poll_form.options }}
+    <label class="sc-card__meta">Close at (optional) {{ poll_form.closes_at }}</label>
+    <button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Create poll</button>
+  </form>
+</details>
+{% endif %}
+<p><a href="{% url 'videos:livestream_list' %}">Back</a></p>
+{% if can_manage %}
+<script>window.COHOST_SEARCH_URL = "{% url 'videos:user_search' %}";</script>
+<script src="{% static 'videos/js/cohost_invite.js' %}" defer></script>
+{% endif %}
+<script>
+(function () {
+  const countdown = document.getElementById("stream-countdown");
+  if (!countdown) return;
+  const startsAt = new Date(countdown.dataset.start);
+  function updateCountdown() {
+    const remaining = startsAt.getTime() - Date.now();
+    if (remaining <= 0) {
+      countdown.textContent = "Scheduled start time has passed";
+      return;
+    }
+    const days = Math.floor(remaining / 86400000);
+    const hours = Math.floor((remaining % 86400000) / 3600000);
+    const minutes = Math.floor((remaining % 3600000) / 60000);
+    countdown.textContent = `Starts in ${days}d ${hours}h ${minutes}m`;
+  }
+  updateCountdown();
+  setInterval(updateCountdown, 60000);
+})();
+</script>
+{% endblock %}

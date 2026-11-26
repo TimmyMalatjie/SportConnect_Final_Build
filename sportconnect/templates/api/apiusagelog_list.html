@@ -1,0 +1,35 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+
+{% block title %}API Usage - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% include "includes/_page_header.html" with title="API Usage" subtitle="Requests made with your API keys and account." %}
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search requests…" %}
+
+{% if apiusagelog_list %}
+<div class="sc-table-responsive">
+  <table class="sc-table">
+    <thead><tr><th>Time</th><th>Method</th><th>Path</th><th>Status</th><th>API key</th><th>Response</th></tr></thead>
+    <tbody>
+      {% for log in apiusagelog_list %}
+      <tr>
+        <td>{{ log.created_at|sc_datetime }}</td>
+        <td>{{ log.method }}</td>
+        <td><code>{{ log.path }}</code></td>
+        <td>{{ log.status_code|default:"—" }}</td>
+        <td>{% if log.api_key %}{{ log.api_key.name }}{% else %}Session{% endif %}</td>
+        <td>{% if log.response_ms %}{{ log.response_ms }} ms{% else %}—{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if is_paginated %}
+{% include "includes/_pagination.html" %}
+{% endif %}
+{% else %}
+{% include "includes/_empty_state.html" with icon="📊" headline="No API usage yet." message="Requests made with your API keys will appear here." %}
+{% endif %}
+{% endblock %}

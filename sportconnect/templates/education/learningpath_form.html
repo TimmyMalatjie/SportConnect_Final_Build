@@ -1,0 +1,23 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}{% if object %}Edit {{ object.title }}{% else %}New learning path{% endif %} - SportConnect{% endblock %}
+{% block dashboard_content %}
+<div class="sc-page-header">
+  {% if object %}
+  <a href="{{ object.get_absolute_url }}" class="sc-link--back">&larr; Back to path</a>
+  <h1>Edit learning path</h1>
+  {% else %}
+  <a href="{% url 'education:learningpath_list' %}" class="sc-link--back">&larr; Learning paths</a>
+  <h1>New learning path</h1>
+  {% endif %}
+</div>
+<div class="sc-card sc-card--form">
+  <form method="post" class="sc-form">
+    {% csrf_token %}
+    {% include "includes/_form_fields.html" %}
+    <div class="sc-form__actions">
+      <button type="submit" class="sc-btn sc-btn--primary">{% if object %}Save changes{% else %}Create path{% endif %}</button>
+      <a href="{% url 'education:learningpath_list' %}" class="sc-btn sc-btn--secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

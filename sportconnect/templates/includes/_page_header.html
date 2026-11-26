@@ -1,0 +1,20 @@
+{% comment %}
+Standard page header. Resolve {% url %} tags to variables first:
+
+  {% url 'app:list_create' as action_url %}
+  {% include "includes/_page_header.html" with title="Bookings" subtitle="..." action_url=action_url action_label="New" action_class="sc-btn--primary" %}
+
+Params:
+  title        (required) h1 text, or a variable/expression
+  subtitle     optional <p> under the title (wraps title in a div, matching list-page layout)
+  back_url     optional URL for the "&larr; Back" link
+  back_label   back link text (default "Back")
+  action_url / action_label / action_class (default sc-btn--primary) — single action button
+{% endcomment %}
+<div class="sc-page-header">
+  {% if back_url %}<a href="{{ back_url }}" class="sc-link--back">&larr; {{ back_label|default:"Back" }}</a>{% endif %}
+  {% if subtitle %}<div class="sc-page-header__heading">{% endif %}
+  <h1>{% if title is not None %}{{ title }}{% endif %}</h1>
+  {% if subtitle %}<p class="sc-page-header__subtitle">{{ subtitle }}</p></div>{% endif %}
+  {% if action_url %}<div class="sc-page-header__actions"><a href="{{ action_url }}" class="sc-btn{% if action_class %} {{ action_class }}{% else %} sc-btn--primary{% endif %}">{{ action_label }}</a></div>{% endif %}
+</div>

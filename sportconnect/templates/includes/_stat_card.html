@@ -1,0 +1,16 @@
+{% load core_tags %}
+{% comment %}
+Metric/stat card used on dashboards.
+
+  {% include "includes/_stat_card.html" with label="Active goals" value=goals|length url_name='athletes:goal_list' link_label='Manage goals' %}
+  Optional: sparkline_values (list of numbers), sparkline_color, gauge_percent (0-100)
+{% endcomment %}
+<article class="sc-card">
+  <div class="sc-card__body">
+    {% if meta %}<p class="sc-card__meta">{{ meta }}</p>{% endif %}
+    <h2 class="sc-card__title">{{ value }}</h2>
+    {% if sparkline_values %}{% render_sparkline sparkline_values color=sparkline_color|default:"#0a84ff" %}{% endif %}
+    {% if gauge_percent != None %}{% render_gauge gauge_percent %}{% endif %}
+    {% if url_name %}<a href="{% url url_name %}" class="sc-link">{{ link_label|default:"View" }}</a>{% endif %}
+  </div>
+</article>

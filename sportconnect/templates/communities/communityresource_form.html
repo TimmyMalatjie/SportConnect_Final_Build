@@ -1,0 +1,20 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}{% if resource %}Edit resource{% else %}New resource{% endif %} – {{ community.name }} – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <a href="{% url 'communities:community_detail' community.slug %}" class="sc-link--back">&larr; {{ community.name }}</a>
+  <h1>{% if resource %}Edit resource{% else %}New resource{% endif %}</h1>
+</div>
+
+<div class="sc-card sc-card--form">
+  <form method="post" class="sc-form">
+    {% csrf_token %}
+    {% include "includes/_form_fields.html" %}
+    <div class="sc-form__actions">
+      <button type="submit" class="sc-btn sc-btn--primary">Save resource</button>
+      <a href="{% url 'communities:community_detail' community.slug %}" class="sc-btn sc-btn--secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

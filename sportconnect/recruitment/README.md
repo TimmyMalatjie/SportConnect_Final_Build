@@ -1,0 +1,1 @@
+Owns tryouts, recruitment posts, trials and evaluations: RecruitmentPost, RecruitmentApplication, TrialSession, TrialInvitation, EvaluationForm, EvaluationCriterion and EvaluationResult. Accepted applications create teams.TeamMembership through a service.

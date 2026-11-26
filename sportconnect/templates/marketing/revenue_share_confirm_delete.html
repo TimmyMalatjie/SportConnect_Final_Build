@@ -1,0 +1,11 @@
+{% extends 'generic/confirm_delete.html' %}
+{% load core_tags %}
+
+{% block title %}Delete revenue share – SportConnect{% endblock %}
+
+{% block heading %}Delete revenue share{% endblock %}
+{% block back_url %}{% url 'marketing:revenueshare_list' %}{% endblock %}
+{% block back_label %}Revenue shares{% endblock %}
+{% block warning_body %}<p>Delete the revenue share for <strong>{{ object.owner }}</strong> ({{ object.period_start|sc_date }} – {{ object.period_end|sc_date }}, {{ object.amount }} {{ object.currency_code }})?</p>{% endblock %}
+{% block confirm_label %}Delete{% endblock %}
+{% block cancel_url %}{% url 'marketing:revenueshare_list' %}{% endblock %}

@@ -1,0 +1,18 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}{% if product %}Edit {{ product.name }}{% else %}New product{% endif %} – Shop – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'shop:product_list' as ph_url %}
+{% include "includes/_page_header.html" with back_url=ph_url back_label="Shop" title=product|yesno:"Edit product,New product" %}
+
+<div class="sc-card sc-card--form sc-max-w-lg">
+  <form method="post" enctype="multipart/form-data" class="sc-form">
+    {% csrf_token %}
+    {% include "includes/_form_fields.html" %}
+    <div class="sc-form__actions">
+      <button type="submit" class="sc-btn sc-btn--primary">Save product</button>
+      <a href="{% url 'shop:product_list' %}" class="sc-btn sc-btn--secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

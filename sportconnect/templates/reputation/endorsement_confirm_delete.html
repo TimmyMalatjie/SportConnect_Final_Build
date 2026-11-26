@@ -1,0 +1,11 @@
+{% extends 'generic/confirm_delete.html' %}
+{% load core_tags %}
+
+{% block title %}Remove endorsement - SportConnect{% endblock %}
+
+{% block heading %}Remove endorsement{% endblock %}
+{% block back_link %}{% endblock %}
+{% block warning_body %}<p>Remove your {{ object.get_skill_display }} endorsement for <strong>{{ object.endorsee|display_name }}</strong>?</p>{% endblock %}
+{% block card_class %} sc-max-w-sm{% endblock %}
+{% block confirm_label %}Remove{% endblock %}
+{% block cancel_url %}javascript:history.back(){% endblock %}

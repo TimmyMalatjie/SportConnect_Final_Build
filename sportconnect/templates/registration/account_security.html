@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Account security - SportConnect{% endblock %}
+{% block content %}
+<div class="sc-container sc-max-w-52rem">
+  
+{% include "includes/_page_header.html" with title="Account security" %}
+
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <h2 class="sc-card__title">Email verification</h2>
+      <form method="post" action="{% url 'accounts:email_verification_send' %}" class="sc-mt-1 sc-mb-1">
+        {% csrf_token %}
+        <button type="submit" class="sc-btn sc-btn--secondary">Send email verification</button>
+      </form>
+      {% if user.is_email_verified %}<p class="sc-text--sm sc-text-success" >Email verified.</p>{% else %}<p class="sc-text--sm sc-text--muted">Email not verified.</p>{% endif %}
+    </div>
+  </div>
+
+  <div class="sc-card sc-mt-2" >
+    <div class="sc-card__body">
+      <h2 class="sc-card__title">Phone verification</h2>
+      <p><a href="{% url 'accounts:phone_verification_request' %}" class="sc-btn sc-btn--secondary">Verify phone number</a></p>
+    </div>
+  </div>
+
+  <div class="sc-card sc-mt-2" >
+    <div class="sc-card__body">
+      <h2 class="sc-card__title">Two-factor authentication</h2>
+      <p><a href="{% url 'accounts:two_factor_setup' %}" class="sc-btn sc-btn--secondary">Set up 2FA device</a></p>
+      {% if devices %}
+      <ul class="sc-list-indent">
+        {% for d in devices %}
+        <li class="sc-py-035 sc-flex sc-row">
+          {{ d.name }} — {% if d.is_confirmed %}<span class="sc-text--sm sc-text-success" >Confirmed</span>{% else %}<span class="sc-text--sm">Pending</span> <a href="{% url 'accounts:two_factor_confirm' pk=d.pk %}" class="sc-link">Confirm</a>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="sc-text--sm sc-text--muted">No 2FA devices.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="sc-card sc-mt-2" >
+    <div class="sc-card__body">
+      <h2 class="sc-card__title">Social login</h2>
+      <p>
+        <a href="{% url 'accounts:social_login_start' provider='google' %}" class="sc-btn sc-btn--secondary">Link Google</a>
+        <a href="{% url 'accounts:social_login_start' provider='facebook' %}" class="sc-btn sc-btn--secondary">Link Facebook</a>
+      </p>
+      {% if social_links %}
+      <ul class="sc-list-indent">
+        {% for s in social_links %}<li class="sc-py-025">{{ s.provider }} — {{ s.provider_user_id }}</li>{% endfor %}
+      </ul>
+      {% else %}
+      <p class="sc-text--sm sc-text--muted">No linked social accounts.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

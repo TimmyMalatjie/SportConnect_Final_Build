@@ -1,0 +1,42 @@
+{% extends 'layouts/dashboard.html' %}
+{% load static %}
+
+{% block title %}{{ sport.name }} - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <a href="{% url 'taxonomy:sport_list' %}" class="sc-link--back">&larr; Back</a>
+  <h1>{{ sport.name }}{% if sport.is_adaptive %} <span class="sc-badge">Adaptive</span>{% endif %}</h1>
+</div>
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    {% if sport.description %}
+    <div class="sc-section">
+      <h2>Description</h2>
+      <p>{{ sport.description }}</p>
+    </div>
+    {% endif %}
+    
+    {% if sport.interest_set.all %}
+    <div class="sc-section">
+      <h2>Related Interests</h2>
+      <ul>
+        {% for interest in sport.interest_set.all %}
+        <li>
+          <a href="{% url 'taxonomy:interest_detail' interest.id %}">{{ interest.name }}</a>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+  
+  {% if user.is_staff %}
+  <div class="sc-card__footer">
+    <a href="{% url 'taxonomy:sport_update' sport.id %}" class="sc-btn sc-btn--secondary">Edit</a>
+    <a href="{% url 'taxonomy:sport_delete' sport.id %}" class="sc-btn sc-btn--danger">Delete</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

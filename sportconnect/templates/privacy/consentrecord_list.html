@@ -1,0 +1,39 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+
+{% block title %}Consent records - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'privacy:consentrecord_create' as ph_url %}
+{% include "includes/_page_header.html" with title="Consent records" subtitle="Your recorded consent choices and versions." action_url=ph_url action_label="Record consent" action_class="sc-btn--primary" %}
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search consents…" %}
+{% include "includes/_status_tabs.html" %}
+
+{% if consent_records %}
+<div class="sc-table-responsive">
+  <table class="sc-table">
+    <thead><tr><th>Type</th><th>Status</th><th>Version</th><th>Recorded</th><th></th></tr></thead>
+    <tbody>
+      {% for c in consent_records %}
+      <tr>
+        <td>{{ c.get_consent_type_display|default:c.consent_type }}</td>
+        <td>{% if c.is_granted %}Granted{% else %}Withdrawn{% endif %}</td>
+        <td>{% if c.version %}v{{ c.version }}{% else %}—{% endif %}</td>
+        <td>{{ c.created_at|sc_datetime }}</td>
+        <td>
+          {% if c.is_granted %}
+          <form method="post" action="{% url 'privacy:consentrecord_revoke' c.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger">Revoke</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+{% include "includes/_empty_state.html" with icon="📜" headline="No consent records yet." message="Your recorded consent choices and policy versions will appear here." cta_url=ph_url cta_label="Record a consent" %}
+{% endif %}
+{% endblock %}

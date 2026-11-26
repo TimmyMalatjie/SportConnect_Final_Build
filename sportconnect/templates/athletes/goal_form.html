@@ -1,0 +1,26 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}{% if goal %}Edit {{ goal.title }}{% else %}Create a goal{% endif %} - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  {% if goal %}
+  <a href="{% url 'athletes:goal_list' %}" class="sc-link--back">&larr; My goals</a>
+  <h1>Edit goal</h1>
+  {% else %}
+  <a href="{% url 'athletes:goal_list' %}" class="sc-link--back">&larr; My goals</a>
+  <h1>Create a goal</h1>
+  {% endif %}
+</div>
+
+<div class="sc-card sc-card--form">
+  <form method="post" class="sc-form">
+    {% csrf_token %}
+    {% include "includes/_form_fields.html" %}
+    <div class="sc-form__actions">
+      <button type="submit" class="sc-btn sc-btn--primary">{% if goal %}Save changes{% else %}Create goal{% endif %}</button>
+      <a href="{% url 'athletes:goal_list' %}" class="sc-btn sc-btn--secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

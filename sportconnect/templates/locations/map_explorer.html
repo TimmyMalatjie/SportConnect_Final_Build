@@ -1,0 +1,176 @@
+{% extends "layouts/dashboard.html" %}
+{% load core_tags %}
+{% block title %}Nearby Map – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'locations:venue_list' as ph_url %}
+{% include "includes/_page_header.html" with title="Nearby Map" action_url=ph_url action_label="Find facilities" action_class="sc-btn--secondary sc-btn--sm" %}
+
+<div class="sc-card sc-mb-2" >
+  <div class="sc-card__body">
+    <form method="get" class="sc-form sc-form--filters">
+      <div class="sc-form__group">{{ form.location.label_tag }}{{ form.location }}</div>
+      <div class="sc-form__group">{{ form.city.label_tag }}{{ form.city }}</div>
+      <div class="sc-form__group">{{ form.suburb.label_tag }}{{ form.suburb }}</div>
+      <div class="sc-form__group">{{ form.kind.label_tag }}{{ form.kind }}</div>
+      <div class="sc-form__group">{{ form.facility_type.label_tag }}{{ form.facility_type }}</div>
+      <div class="sc-form__group">{{ form.latitude.label_tag }}{{ form.latitude }}</div>
+      <div class="sc-form__group">{{ form.longitude.label_tag }}{{ form.longitude }}</div>
+      <div class="sc-form__group">{{ form.radius_km.label_tag }}{{ form.radius_km }}</div>
+      {% include "includes/_form_fields.html" %}
+      <button type="submit" class="sc-btn sc-btn--primary">Explore</button>
+      <a href="{% url 'locations:map_explorer' %}" class="sc-btn sc-btn--text">Clear</a>
+    </form>
+    <p class="sc-text--sm sc-text--muted sc-mt-075 sc-mb-0">
+      Radius searches use the coordinates you enter. Athlete results use only public, approximate profile locations; private or precise profile locations are not shown.
+    </p>
+  </div>
+</div>
+
+{% if weather_center %}
+<div id="current-weather" class="sc-alert sc-alert--info sc-mb-2" aria-live="polite" data-latitude="{{ weather_center.latitude }}" data-longitude="{{ weather_center.longitude }}" >
+  Loading current weather for the selected map center…
+</div>
+<script>
+  (function() {
+    var panel = document.getElementById("current-weather");
+    var latitude = encodeURIComponent(panel.dataset.latitude);
+    var longitude = encodeURIComponent(panel.dataset.longitude);
+    var url = "https://api.open-meteo.com/v1/forecast?latitude=" + latitude +
+      "&longitude=" + longitude +
+      "&current=temperature_2m,apparent_temperature,precipitation,wind_speed_10m,weather_code&timezone=auto";
+    fetch(url).then(function(response) {
+      if (!response.ok) {
+        throw new Error("Weather service returned " + response.status);
+      }
+      return response.json();
+    }).then(function(data) {
+      if (!data.current) {
+        throw new Error("Weather service returned no current conditions");
+      }
+      var conditions = {
+        0: "Clear", 1: "Mostly clear", 2: "Partly cloudy", 3: "Overcast",
+        45: "Fog", 48: "Depositing rime fog", 51: "Light drizzle",
+        53: "Drizzle", 55: "Heavy drizzle", 61: "Light rain",
+        63: "Rain", 65: "Heavy rain", 71: "Light snow",
+        73: "Snow", 75: "Heavy snow", 80: "Rain showers",
+        81: "Heavy showers", 82: "Violent showers", 95: "Thunderstorm"
+      };
+      panel.textContent = "Current weather at map center: " +
+        (conditions[data.current.weather_code] || "Conditions updated") + " · " +
+        data.current.temperature_2m + "°C · feels like " +
+        data.current.apparent_temperature + "°C · precipitation " +
+        data.current.precipitation + " mm · wind " +
+        data.current.wind_speed_10m + " km/h. Coordinates are sent to Open-Meteo.";
+    }).catch(function(error) {
+      panel.textContent = "Current weather is unavailable. Cached venue weather may still appear in the results.";
+      console.error("Could not load current map weather.", error);
+    });
+  })();
+</script>
+{% endif %}
+
+{% if google_maps_api_key %}
+  <div id="sportconnect-map" role="application" aria-label="Map of nearby training content" class="sc-map-embed"></div>
+  {{ map_points|json_script:"sportconnect-map-points" }}
+  <script>
+    function initSportConnectMap() {
+      var map = new google.maps.Map(document.getElementById("sportconnect-map"), {
+        center: {lat: -29.0, lng: 24.0},
+        zoom: 6
+      });
+      var points = JSON.parse(document.getElementById("sportconnect-map-points").textContent);
+      var bounds = new google.maps.LatLngBounds();
+      points.forEach(function(point) {
+        var position = {lat: point.latitude, lng: point.longitude};
+        var marker = new google.maps.Marker({position: position, map: map, title: point.title});
+        if (point.path_points && point.path_points.length > 1) {
+          var linePath = point.path_points.map(function(p) {
+            return {lat: p.latitude, lng: p.longitude};
+          });
+          new google.maps.Polyline({
+            path: linePath,
+            geodesic: true,
+            strokeColor: "#0a84ff",
+            strokeOpacity: 0.8,
+            strokeWeight: 4,
+            map: map
+          });
+        }
+        var content = document.createElement("div");
+        var heading = document.createElement("strong");
+        heading.textContent = point.title;
+        var detail = document.createElement("p");
+        detail.textContent = point.kind + (point.place ? " · " + point.place : "") +
+          (point.weather ? " · Latest cached weather: " + point.weather : "") +
+          (point.weather_alert ? " · ⚠ " + point.weather_alert : "") +
+          (point.safety_rating ? " · Route safety: " + point.safety_rating + "/5" : "");
+        var link = document.createElement("a");
+        link.href = point.url;
+        link.textContent = "View details";
+        content.appendChild(heading);
+        content.appendChild(detail);
+        content.appendChild(link);
+        var info = new google.maps.InfoWindow({content: content});
+        marker.addListener("click", function() { info.open({map: map, anchor: marker}); });
+        bounds.extend(position);
+      });
+      var centerQuery = "{{ map_center|escapejs }}";
+      if (points.length) {
+        map.fitBounds(bounds);
+      } else if (centerQuery) {
+        new google.maps.Geocoder().geocode({address: centerQuery}, function(results, status) {
+          if (status === "OK" && results[0]) {
+            map.setCenter(results[0].geometry.location);
+            map.setZoom(12);
+          }
+        });
+      }
+    }
+  </script>
+  <script async defer src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key|urlencode }}&callback=initSportConnectMap"></script>
+{% else %}
+  <iframe title="Google Maps area view" src="{{ map_embed_url }}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" class="sc-map-embed"></iframe>
+{% endif %}
+
+<section class="sc-section">
+  <h2>Map results <span class="sc-text--muted sc-text--sm">({{ map_items|length }})</span></h2>
+  {% if map_items %}
+    <div class="sc-card-grid">
+      {% for item in map_items %}
+        <article class="sc-card">
+          <div class="sc-card__body">
+            <p class="sc-text--sm sc-text--muted">{{ item.kind }}{% if item.place %} · {{ item.place }}{% endif %}</p>
+            <h3 class="sc-card__title"><a href="{{ item.url }}">{{ item.title }}</a></h3>
+            {% if item.description %}<p class="sc-card__text">{{ item.description|truncatewords:24 }}</p>{% endif %}
+            {% if item.distance_km != None %}<p class="sc-card__meta">{{ item.distance_km }} km away</p>{% endif %}
+            {% if item.safety_rating %}<p class="sc-card__meta">Route safety: {{ item.safety_rating|floatformat:1 }}/5</p>{% endif %}
+            {% if item.weather %}
+              <p class="sc-card__meta">Last cached weather: {{ item.weather.temperature_c }}°C · {{ item.weather.condition }}</p>
+            {% endif %}
+          </div>
+          <div class="sc-card__footer"><a href="{{ item.url }}" class="sc-btn sc-btn--secondary sc-btn--sm">View details</a></div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="sc-empty-state"><p>No mappable results found. Try a broader area or enter coordinates and a radius.</p></div>
+  {% endif %}
+</section>
+
+{% if nearby_profiles %}
+<section class="sc-section">
+  <h2>Nearby athletes</h2>
+  <div class="sc-card-grid">
+    {% for profile in nearby_profiles %}
+      <article class="sc-card">
+        <div class="sc-card__body">
+          <h3 class="sc-card__title"><a href="{{ profile.get_absolute_url }}">{{ profile.user|display_name }}</a></h3>
+          <p class="sc-card__meta">Approximate area · {{ profile.location }}</p>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

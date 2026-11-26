@@ -1,0 +1,50 @@
+{% comment %}
+Inline-edit region. Renders a read-only value with an edit affordance that
+reveals a small form; JS (static/core/js/inline_edit.js) swaps to the form,
+submits via fetch and replaces this whole region with the server-rendered
+fragment (?partial=1). Without JS the form still submits normally.
+
+Params:
+  value        current display value (escaped)
+  raw_value    value to prefill the input (defaults to value)
+  edit_url     URL the form POSTs to
+  field_name   name of the input field (default "value")
+  input_type   text|number|url|email|date (default text)
+  label        accessible label for the field
+  help         optional hint text shown under the input
+  edit_label   button text (default "Edit")
+  save_label   submit text (default "Save")
+  can_edit     bool — when false renders value only (default true)
+  extra_fields optional list of hidden {name, value} inputs
+
+Pass the whole dict as ``inline_edit`` or unpack fields into context.
+{% endcomment %}
+<div class="sc-inline-edit" data-inline-edit>
+  <div class="sc-inline-edit__view">
+    <span class="sc-inline-edit__value">{{ value|default:"—" }}</span>
+    {% if can_edit != False %}
+    <button type="button" class="sc-btn sc-btn--text sc-btn--sm sc-inline-edit__toggle"
+            data-inline-edit-start aria-label="Edit {{ label|default:'value' }}">Edit</button>
+    {% endif %}
+  </div>
+  {% if can_edit != False %}
+  <form method="post" action="{{ edit_url }}" class="sc-inline-edit__form"
+        data-inline-edit-form hidden>
+    {% csrf_token %}
+    {% for f in extra_fields %}
+    <input type="hidden" name="{{ f.name }}" value="{{ f.value }}">
+    {% endfor %}
+    <label class="sc-inline-edit__label" for="inline-edit-{{ field_name|default:'value' }}-{{ inline_edit.id|default:forloop.counter }}">
+      {{ label|default:"Value" }}
+    </label>
+    <input type="{{ input_type|default:'text' }}" id="inline-edit-{{ field_name|default:'value' }}-{{ inline_edit.id|default:forloop.counter }}"
+           name="{{ field_name|default:'value' }}" class="sc-input"
+           value="{{ raw_value|default:value|default:'' }}">
+    {% if help %}<p class="sc-form__help">{{ help }}</p>{% endif %}
+    <div class="sc-inline-edit__actions">
+      <button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">{{ save_label|default:"Save" }}</button>
+      <button type="button" class="sc-btn sc-btn--ghost sc-btn--sm" data-inline-edit-cancel>Cancel</button>
+    </div>
+  </form>
+  {% endif %}
+</div>

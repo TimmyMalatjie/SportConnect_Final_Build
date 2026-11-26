@@ -1,0 +1,3 @@
+{{ user.get_full_name }} completed {{ challenge.name }}!
+
+View the challenge: {{ challenge_url }}

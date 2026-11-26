@@ -1,0 +1,54 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}My Reviews – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <h1>Reviews about me</h1>
+    <p>Respond to feedback you have received.</p>
+  </div>
+  <div class="sc-page-header__actions">
+    <a href="{% url 'reputation:review_list' %}" class="sc-btn sc-btn--secondary">All reviews</a>
+    <a href="{% url 'reputation:mywrittenreviews_list' %}" class="sc-btn sc-btn--secondary">Reviews I wrote</a>
+  </div>
+</div>
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search reviews…" %}
+{% include "includes/_status_tabs.html" %}
+
+{% if review_list %}
+<div class="sc-feed">
+  {% for review in review_list %}
+  <div class="sc-card">
+    <div class="sc-card__header">
+      <strong>{{ review.reviewer|display_name }}</strong>
+      <span class="sc-text-star" aria-label="{{ review.rating }} out of 5 stars">{% for i in "12345" %}{% if forloop.counter <= review.rating %}★{% else %}☆{% endif %}{% endfor %}</span>
+    </div>
+    <div class="sc-card__body">
+      {% if review.title %}<h3 class="sc-card__title">{{ review.title }}</h3>{% endif %}
+      <p>{{ review.body }}</p>
+      {% if review.response %}
+      <div class="sc-review-reply">
+        <strong>Your response:</strong>
+        <p>{{ review.response.body }}</p>
+      </div>
+      {% endif %}
+    </div>
+    <div class="sc-card__footer">
+      <span class="sc-text--sm sc-text--muted">{{ review.created_at|time_ago }}</span>
+      {% if not review.response %}
+      <a href="{% url 'reputation:review_respond' pk=review.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">Respond</a>
+      {% else %}
+      <a href="{% url 'reputation:review_respond' pk=review.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit response</a>
+      {% endif %}
+      <a href="{% url 'reputation:review_detail' pk=review.pk %}" class="sc-btn sc-btn--text sc-btn--sm">View review</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% url 'reputation:review_list' as cta_url %}
+{% include "includes/_empty_state.html" with icon="⭐" headline="No reviews about you yet." message="When athletes, coaches or clubs review you, they'll appear here." cta_url=cta_url cta_label="Browse reviews" %}
+{% endif %}
+{% endblock %}

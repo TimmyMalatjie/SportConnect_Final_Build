@@ -1,0 +1,58 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Participants – {{ challenge.title }} – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <a href="{% url 'challenges:challenge_detail' challenge.slug %}" class="sc-link--back">&larr; {{ challenge.title }}</a>
+  <h1>Participants – {{ challenge.title }}</h1>
+</div>
+
+{% include "includes/_status_tabs.html" %}
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <div class="sc-table-responsive">
+      <table class="sc-table">
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Participant</th>
+            <th>Progress</th>
+            <th>Status</th>
+            <th>Joined</th>
+            {% if can_manage %}<th>Actions</th>{% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in participation_list %}
+          <tr>
+            <td>{{ forloop.counter }}</td>
+            <td>{{ p.user|display_name }}</td>
+            <td>{{ p.progress_value|default:"0"|floatformat:"-2" }} {{ p.progress_unit|default:challenge.goal_unit }}</td>
+            <td>{{ p.get_status_display }}</td>
+            <td>{{ p.joined_on|default:"—" }}</td>
+            {% if can_manage %}
+            <td>
+              <form class="sc-inline" method="post" action="{% url 'challenges:challengeparticipation_update' challenge.slug p.pk %}">
+                {% csrf_token %}
+                {% if p.status == "joined" %}
+                <button type="submit" name="action" value="complete" class="sc-btn sc-btn--secondary sc-btn--sm">Complete</button>
+                <button type="submit" name="action" value="disqualify" class="sc-btn sc-btn--danger sc-btn--sm">Disqualify</button>
+                {% endif %}
+                {% if p.status == "disqualified" or p.status == "withdrawn" %}
+                <button type="submit" name="action" value="reinstate" class="sc-btn sc-btn--secondary sc-btn--sm">Reinstate</button>
+                {% endif %}
+              </form>
+            </td>
+            {% endif %}
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="sc-text--muted">No participants yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

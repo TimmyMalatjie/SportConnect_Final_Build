@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% load static core_tags %}
+
+{% block content %}
+<div class="sc-dashboard">
+
+  <aside class="sc-sidebar" id="sc-sidebar">
+    <div class="sc-sidebar__header">
+      <span>Menu</span>
+      <button class="sc-sidebar__close" id="sc-sidebar-close" aria-label="Close menu">✕</button>
+    </div>
+
+    <nav class="sc-sidebar__nav" aria-label="Dashboard navigation">
+      {% nav_sidebar_groups as sidebar_groups %}
+      {% for group in sidebar_groups %}
+      <ul class="sc-sidebar__group" id="sidebar-group-{{ forloop.counter }}">
+        <li class="sc-sidebar__group-label"><button type="button" class="sc-collapse__toggle sc-sidebar__group-toggle" aria-expanded="true" aria-controls="sidebar-group-{{ forloop.counter }}">{{ group.label }}</button></li>
+        {% for item in group.items %}
+        <li><a href="{{ item.href }}" class="sc-sidebar__link {% if item.active %}sc-sidebar__link--active{% endif %}">{% if item.icon %}{{ item.icon }} {% endif %}{{ item.label }}{% if item.badge or item.live_badge %} <span class="sc-badge"{% if item.live_badge %} data-live-badge="{{ item.live_badge }}"{% endif %}{% if not item.badge %} hidden{% endif %}>{{ item.badge|default:0 }}</span>{% endif %}</a></li>
+        {% endfor %}
+      </ul>
+      {% endfor %}
+    </nav>
+  </aside>
+
+  <main class="sc-main-content" id="sc-main-content">
+    <button type="button" class="sc-btn sc-btn--secondary sc-btn--sm sc-sidebar__open" id="sc-sidebar-open" aria-controls="sc-sidebar" aria-expanded="false">☰ Menu</button>
+    {% include 'includes/_messages.html' %}
+    {% block dashboard_content %}{% endblock %}
+  </main>
+
+</div>
+
+<script>
+  (function () {
+    var sidebar = document.getElementById('sc-sidebar');
+    var openBtn = document.getElementById('sc-sidebar-open');
+    var closeBtn = document.getElementById('sc-sidebar-close');
+
+    // Mark the active sidebar link for assistive tech
+    var active = sidebar.querySelector('.sc-sidebar__link--active');
+    if (active) { active.setAttribute('aria-current', 'page'); }
+
+    var mobileMQ = window.matchMedia('(max-width: 768px)');
+    function setCollapsed(collapsed) {
+      sidebar.classList.toggle('sc-sidebar--collapsed', collapsed);
+      if (openBtn) { openBtn.setAttribute('aria-expanded', String(!collapsed)); }
+    }
+    // On mobile the sidebar is a menu, not persistent chrome: collapsed
+    // on every page load, opened via the "Menu" button or bottom-nav "More".
+    if (mobileMQ.matches) { setCollapsed(true); }
+    if (mobileMQ.addEventListener) {
+      mobileMQ.addEventListener('change', function () {
+        if (mobileMQ.matches) { setCollapsed(true); }
+      });
+    }
+    if (closeBtn) {
+      closeBtn.addEventListener('click', function () { setCollapsed(true); });
+    }
+    if (openBtn) {
+      openBtn.addEventListener('click', function () { setCollapsed(false); });
+    }
+
+    // Sidebar group collapse/expand is handled globally in base.html
+    // (collapsed unless active, manual state persisted in sessionStorage).
+  })();
+</script>
+{% endblock %}
+
+{% block extra_scripts %}{% endblock %}

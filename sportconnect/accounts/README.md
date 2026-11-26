@@ -1,0 +1,1 @@
+Owns login, roles, verification codes and linked sign-in methods: User, EmailVerificationToken, PhoneVerificationCode, TwoFactorDevice and SocialLoginLink. Every other app references the person through settings.AUTH_USER_MODEL and reads public identity through profiles.Profile.

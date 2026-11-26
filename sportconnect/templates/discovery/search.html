@@ -1,0 +1,248 @@
+{% extends "layouts/dashboard.html" %}
+{% load core_tags %}
+{% block title %}Search – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <h1>🔍 Search</h1>
+  {% if user.is_authenticated %}
+    <a href="{% url 'discovery:savedsearch_list' %}" class="sc-btn sc-btn--secondary sc-btn--sm">🔖 Saved Searches</a>
+  {% endif %}
+</div>
+
+{# ── Search bar ── #}
+<div class="sc-card sc-mb-2" >
+  <div class="sc-card__body">
+    <form method="get" id="search-form">
+      <div class="sc-row-end-wrap">
+        <div class="sc-flex-1 sc-min-w-md">
+          {{ form.q }}
+        </div>
+        <div>
+          {{ form.category }}
+        </div>
+        <button type="submit" class="sc-btn sc-btn--primary">Search</button>
+        <button type="button" class="sc-btn sc-btn--text sc-btn--sm" id="toggle-filters">⚙️ Filters</button>
+      </div>
+
+      {# ── Filter panel ── #}
+      <div id="filter-panel" class="sc-filter-panel{% if not form.sport.value and not form.interest.value and not form.location.value and not form.metric_name.value %} sc-filter-panel--hidden{% endif %}">
+        <div class="sc-form__group sc-flex-1 sc-min-w-sm">
+          <label class="sc-label">{{ form.sport.label }}</label>
+          {{ form.sport }}
+        </div>
+        <div class="sc-form__group sc-form__group--min170">
+          <label class="sc-label">{{ form.interest.label }}</label>
+          {{ form.interest }}
+        </div>
+        <div class="sc-form__group sc-flex-1 sc-min-w-sm">
+          <label class="sc-label">{{ form.location.label }}</label>
+          {{ form.location }}
+        </div>
+        <div class="sc-form__group sc-flex-1 sc-min-w-sm">
+          <label class="sc-label">{{ form.metric_name.label }}</label>
+          {{ form.metric_name }}
+        </div>
+        <div class="sc-form__group sc-form__group--min60">
+          <label class="sc-label">&nbsp;</label>
+          {{ form.metric_op }}
+        </div>
+        <div class="sc-form__group sc-form__group--min100">
+          <label class="sc-label">{{ form.metric_value.label }}</label>
+          {{ form.metric_value }}
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% if request.GET.q %}
+
+  {% if not results %}
+    <div class="sc-empty-state">
+      <p class="sc-icon-lg">🔍</p>
+      <p>No results for <strong>"{{ request.GET.q }}"</strong>.</p>
+    </div>
+
+  {% else %}
+
+    {% if results.interests %}
+    <div class="sc-card sc-mb-2" >
+      <div class="sc-card__header"><span class="sc-text--bold">🏷️ Interests</span></div>
+      <div class="sc-card__body sc-row sc-flex--wrap">
+        {% for interest in results.interests %}
+          <a href="{% url 'discovery:search' %}?q={{ interest.name|urlencode }}&interest={{ interest.pk }}&category=interests" class="sc-btn sc-btn--secondary sc-btn--sm">
+            {{ interest.name }} · {{ interest.get_category_display }}
+          </a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if results.interest_posts or results.interest_events or results.interest_communities %}
+    <div class="sc-card sc-mb-2" >
+      <div class="sc-card__header"><span class="sc-text--bold">✨ Content matching these interests</span></div>
+      <div class="sc-card__body">
+        {% for post in results.interest_posts %}
+          <p><a href="{{ post.get_absolute_url }}">{{ post.body|truncatewords:18 }}</a></p>
+        {% endfor %}
+        {% for event in results.interest_events %}
+          <p><a href="{{ event.get_absolute_url }}">{{ event.title }}</a> · {{ event.starts_at|sc_date }}</p>
+        {% endfor %}
+        {% for community in results.interest_communities %}
+          <p><a href="{{ community.get_absolute_url }}">{{ community.name }}</a></p>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {# ── People ── #}
+    {% if results.users %}
+    <div class="sc-card sc-mb-2" >
+      <div class="sc-card__header">
+        <span class="sc-text--bold">👤 People</span>
+        <span class="sc-badge sc-badge--primary sc-text-xs">{{ results.users|length }}</span>
+        <a href="{% url 'profiles:profile_list' %}?q={{ request.GET.q|urlencode }}" class="sc-text--sm sc-link">View all athletes →</a>
+      </div>
+      <ul class="sc-list--plain">
+        {% for profile in results.users %}
+        <li class="sc-item-row">
+          <div class="sc-flex-1">
+            <a class="sc-link-strong" href="{{ profile.get_absolute_url }}">
+              {{ profile.user|display_name }}
+            </a>
+            {% if profile.location and profile.show_location %}
+              <span class="sc-text--muted sc-text--sm"> · {{ profile.location }}</span>
+            {% endif %}
+            {% if profile.bio %}
+              <p class="sc-text--sm sc-text--muted sc-m-01-0">{{ profile.bio|truncatewords:12 }}</p>
+            {% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    {# ── Communities ── #}
+    {% if results.communities %}
+    <div class="sc-card sc-mb-2" >
+      <div class="sc-card__header">
+        <span class="sc-text--bold">🏘️ Communities</span>
+        <span class="sc-badge sc-badge--primary sc-text-xs">{{ results.communities|length }}</span>
+        <a href="{% url 'communities:community_list' %}?q={{ request.GET.q|urlencode }}" class="sc-text--sm sc-link">View all communities →</a>
+      </div>
+      <ul class="sc-list--plain">
+        {% for community in results.communities %}
+        <li class="sc-item-row">
+          <div class="sc-flex-1">
+            <a class="sc-link-strong" href="{{ community.get_absolute_url }}">{{ community.name }}</a>
+            <span class="sc-text--muted sc-text--sm"> · {{ community.get_community_type_display }}</span>
+            {% if community.description %}
+              <p class="sc-text--sm sc-text--muted sc-m-01-0">{{ community.description|truncatewords:12 }}</p>
+            {% endif %}
+          </div>
+          <span class="sc-text--sm sc-text--muted">{{ community.member_count }} members</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    {# ── Events ── #}
+    {% if results.events %}
+    <div class="sc-card sc-mb-2" >
+      <div class="sc-card__header">
+        <span class="sc-text--bold">📅 Events & Competitions</span>
+        <span class="sc-badge sc-badge--primary sc-text-xs">{{ results.events|length }}</span>
+        <a href="{% url 'events:event_list' %}{% if request.GET.location %}?location={{ request.GET.location|urlencode }}{% endif %}" class="sc-text--sm sc-link">Browse events →</a>
+      </div>
+      <ul class="sc-list--plain">
+        {% for event in results.events %}
+        <li class="sc-item-row">
+          <div class="sc-flex-1">
+            <a class="sc-link-strong" href="{{ event.get_absolute_url }}">{{ event.title }}</a>
+            <span class="sc-text--muted sc-text--sm"> · {{ event.get_event_type_display }}</span>
+            {% if event.summary %}
+              <p class="sc-text--sm sc-text--muted sc-m-01-0">{{ event.summary|truncatewords:12 }}</p>
+            {% endif %}
+          </div>
+          <span class="sc-text--sm sc-text--muted">{{ event.starts_at|date:"d M Y" }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    {# ── Hashtags ── #}
+    {% if results.hashtags %}
+    <div class="sc-card sc-mb-2" >
+      <div class="sc-card__header">
+        <span class="sc-text--bold"># Hashtags & Topics</span>
+        <span class="sc-badge sc-badge--primary sc-text-xs">{{ results.hashtags|length }}</span>
+      </div>
+      <div class="sc-card__body sc-row sc-flex--wrap">
+        {% for tag in results.hashtags %}
+          <a href="{% url 'discovery:search' %}?q=%23{{ tag.name }}&category=hashtags"
+             class="sc-btn sc-btn--secondary sc-btn--sm">#{{ tag.name }}</a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {# ── Performance ── #}
+    {% if results.performance %}
+    <div class="sc-card sc-mb-2" >
+      <div class="sc-card__header">
+        <span class="sc-text--bold">📊 Performance</span>
+        <span class="sc-badge sc-badge--primary sc-text-xs">{{ results.performance|length }}</span>
+      </div>
+      <ul class="sc-list--plain">
+        {% for pr in results.performance %}
+        <li class="sc-item-row">
+          <div class="sc-flex-1">
+            <a class="sc-link-strong" href="{{ pr.profile.get_absolute_url }}">
+              {{ pr.profile.user|display_name }}
+            </a>
+            {% if pr.profile.location and pr.profile.show_location %}
+              <span class="sc-text--muted sc-text--sm"> · {{ pr.profile.location }}</span>
+            {% endif %}
+          </div>
+          <span class="sc-text--sm">{{ pr.metric_type.name }}: <strong>{{ pr.value }} {{ pr.unit }}</strong></span>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    {# ── Save search ── #}
+    {% if user.is_authenticated %}
+    <div class="sc-card">
+      <div class="sc-card__header"><span class="sc-text--bold">🔖 Save this search</span></div>
+      <div class="sc-card__body">
+        <form class="sc-row-end-wrap" method="post" action="{% url 'discovery:savedsearch_save' %}">
+          {% csrf_token %}
+          <input type="hidden" name="query" value="{{ request.GET.q }}">
+          <div>
+            <label for="id_save_name" class="sc-label">Name</label>
+            <input id="id_save_name" name="name" type="text" class="sc-input" placeholder="My search" required>
+          </div>
+          <label class="sc-row sc-flex">
+            <input type="checkbox" name="alert_enabled"> Enable alerts
+          </label>
+          <button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">Save</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+
+  {% endif %}
+{% endif %}
+
+<script>
+  document.getElementById('toggle-filters').addEventListener('click', function() {
+    var panel = document.getElementById('filter-panel');
+    panel.classList.toggle('sc-filter-panel--hidden');
+  });
+</script>
+{% endblock %}

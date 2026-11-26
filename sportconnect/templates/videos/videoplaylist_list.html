@@ -1,0 +1,29 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}My playlists - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'videos:playlist_create' as ph_url %}
+{% include "includes/_page_header.html" with title="My playlists" subtitle="Curate your own video playlists." action_url=ph_url action_label="New playlist" action_class="sc-btn--primary" %}
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search playlists…" %}
+
+{% if playlist_list %}
+<div class="sc-card-grid">
+  {% for p in playlist_list %}
+  <article class="sc-card">
+    <div class="sc-card__body">
+      <h2 class="sc-card__title"><a href="{% url 'videos:playlist_detail' pk=p.pk %}">{{ p.name }}</a></h2>
+      <p class="sc-card__meta">{{ p.get_visibility_display }}</p>
+    </div>
+    <div class="sc-card__footer">
+      <a href="{% url 'videos:playlist_detail' pk=p.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">View</a>
+      <a href="{% url 'videos:playlist_update' pk=p.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit</a>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+{% url 'videos:playlist_create' as cta_url %}
+{% include "includes/_empty_state.html" with icon="📑" headline="No playlists yet." message="Curate your favourite videos into playlists to watch later." cta_url=cta_url cta_label="Create your first playlist" %}
+{% endif %}
+{% endblock %}

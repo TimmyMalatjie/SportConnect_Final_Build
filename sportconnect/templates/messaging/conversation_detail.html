@@ -1,0 +1,368 @@
+{% extends "layouts/dashboard.html" %}
+{% load core_tags %}
+{% block title %}Conversation – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div class="sc-flex sc-row--spaced">
+    <a href="{% url 'messaging:conversation_list' %}" class="sc-btn sc-btn--text sc-btn--sm">←</a>
+    <div class="sc-avatar sc-avatar--sm sc-avatar--placeholder">
+      {% if conversation.kind == "group" %}#{% elif other_participant %}{{ other_participant.user.get_short_name|first|upper }}{% else %}?{% endif %}
+    </div>
+    <div>
+      <h1 class="sc-title-sm">
+        {% if conversation.kind == "group" and is_admin %}
+          {% include "includes/_inline_edit.html" with value=conversation.title|default:"Untitled group" raw_value=conversation.title edit_url=rename_url field_name="value" label="Group name" input_type="text" edit_label="Rename" save_label="Save" %}
+        {% elif conversation.kind == "group" and conversation.title %}{{ conversation.title }}
+        {% elif other_participant %}{{ other_participant.user|display_name }}
+        {% if conversation.kind == "direct" %}<span id="presence-status" class="sc-text--sm sc-text--muted" data-user-id="{{ other_participant.user.pk }}"></span>{% endif %}
+        {% else %}Conversation{% endif %}
+      </h1>
+      {% if conversation.kind == "group" %}
+        <p class="sc-text--sm sc-text--muted sc-m-0">
+          {{ all_participants|length }} member{{ all_participants|length|pluralize }}
+          {% if conversation.disappearing_duration %} · ⏱ Disappearing on{% endif %}
+        </p>
+      {% endif %}
+    </div>
+  </div>
+  <div class="sc-row">
+    {% if call_enabled %}
+    <a href="{% url 'messaging:conversation_call' conversation.public_id %}" class="sc-btn sc-btn--primary sc-btn--sm">📞 Call</a>
+    {% endif %}
+    {% if my_participant %}
+    <form method="post" action="{% url 'messaging:conversation_flag' conversation.public_id %}" class="sc-inline">
+      {% csrf_token %}
+      <input type="hidden" name="flag" value="is_pinned">
+      <input type="hidden" name="value" value="{% if my_participant.is_pinned %}0{% else %}1{% endif %}">
+      <button type="submit" class="sc-btn sc-btn--ghost sc-btn--sm">{% if my_participant.is_pinned %}📌 Pinned{% else %}Pin{% endif %}</button>
+    </form>
+    <form method="post" action="{% url 'messaging:conversation_flag' conversation.public_id %}" class="sc-inline">
+      {% csrf_token %}
+      <input type="hidden" name="flag" value="is_muted">
+      <input type="hidden" name="value" value="{% if my_participant.is_muted %}0{% else %}1{% endif %}">
+      <button type="submit" class="sc-btn sc-btn--ghost sc-btn--sm">{% if my_participant.is_muted %}🔇 Muted{% else %}Mute{% endif %}</button>
+    </form>
+    <form method="post" action="{% url 'messaging:conversation_flag' conversation.public_id %}" class="sc-inline">
+      {% csrf_token %}
+      <input type="hidden" name="flag" value="is_archived">
+      <input type="hidden" name="value" value="{% if my_participant.is_archived %}0{% else %}1{% endif %}">
+      <button type="submit" class="sc-btn sc-btn--ghost sc-btn--sm">{% if my_participant.is_archived %}Unarchive{% else %}Archive{% endif %}</button>
+    </form>
+    {% endif %}
+    {% if is_admin and conversation.kind == "group" %}
+    <a href="{% url 'messaging:conversation_update' conversation.public_id %}" class="sc-btn sc-btn--text sc-btn--sm">⚙ Manage</a>
+    {% endif %}
+    {% if is_admin %}
+    <button class="sc-btn sc-btn--text sc-btn--sm" onclick="document.getElementById('disappearing-panel').classList.toggle('sc-hidden')">⏱ Disappearing</button>
+    {% endif %}
+    <form method="post" action="{% url 'messaging:conversation_leave' conversation.public_id %}" onsubmit="return confirm('{% if conversation.kind == "group" %}Leave this group?{% else %}Delete this conversation for you?{% endif %}')">
+      {% csrf_token %}
+      <button type="submit" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger">{% if conversation.kind == "group" %}Leave{% else %}Delete chat{% endif %}</button>
+    </form>
+  </div>
+</div>
+
+{# ── Disappearing messages panel (admins only) ── #}
+{% if is_admin %}
+<div id="disappearing-panel" class="sc-card sc-hidden sc-mb-2" >
+  <div class="sc-card__body">
+    <form class="sc-row-end" method="post" action="{% url 'messaging:conversation_set_disappearing' conversation.public_id %}">
+      {% csrf_token %}
+      {{ disappearing_form.duration.label_tag }}
+      {{ disappearing_form.duration }}
+      <button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">Save</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{# ── Message thread ── #}
+<div class="sc-card sc-mb-2" >
+  <div class="sc-card__body sc-msg-thread" id="message-thread">
+    {% for msg in messages %}
+    <div class="sc-msg-row{% if msg.sender == request.user %} sc-msg-row--own{% else %} sc-msg-row--other{% endif %}" data-message-id="{{ msg.public_id }}">
+
+      {# Text message #}
+      {% if msg.kind == "text" or not msg.kind %}
+      <div class="sc-msg-bubble{% if msg.sender == request.user %} sc-msg-bubble--own{% else %} sc-msg-bubble--other{% endif %}">
+        {{ msg.body }}
+        {% for att in msg.attachments.all %}
+          {% with media=att.media %}
+            {% if media.is_image %}
+            <a href="{{ media.file.url }}" target="_blank" rel="noopener"><img src="{{ media.file.url }}" alt="{{ media.alt_text }}" class="sc-msg-attachment-img"></a>
+            {% elif media.is_audio %}
+            <audio class="sc-msg-audio" controls src="{{ media.file.url }}"></audio>
+            {% elif media.is_video %}
+            <video class="sc-msg-attachment-video" controls src="{{ media.file.url }}"></video>
+            {% else %}
+            <a href="{{ media.file.url }}" class="sc-msg-attachment-file" download>📎 {{ media.original_filename|default:"Attachment" }}</a>
+            {% endif %}
+          {% endwith %}
+        {% endfor %}
+      </div>
+
+      {# Voice note #}
+      {% elif msg.kind == "voice_note" and msg.voice_note %}
+      <div class="sc-msg-bubble sc-msg-bubble--voice">
+        <p class="sc-text--sm sc-text--muted sc-msg-note">🎙 Voice note</p>
+        <audio class="sc-msg-audio" controls>
+          <source src="{{ msg.voice_note.file.url }}" type="audio/mpeg">
+          Your browser does not support audio.
+        </audio>
+      </div>
+
+      {# Shared object #}
+      {% elif msg.kind == "shared_object" and msg.shared_object %}
+      <div class="sc-msg-bubble sc-msg-bubble--shared">
+        <p class="sc-text--sm sc-text--muted sc-msg-note--sm">📎 Shared</p>
+        <p class="sc-text--bold sc-m-0">{{ msg.shared_object }}</p>
+        {% if msg.body %}<p class="sc-text--sm sc-m-02-0">{{ msg.body }}</p>{% endif %}
+      </div>
+      {% endif %}
+
+      <div class="sc-row">
+        <p class="sc-text--sm sc-text--muted sc-msg-meta">
+          {% if msg.sender != request.user %}{{ msg.sender.get_short_name }} · {% endif %}
+          {{ msg.created_at|date:"H:i" }}
+          {% if msg.edited_at %} · <span class="sc-msg-edited">edited</span>{% endif %}
+          {% if msg.expires_at %} · ⏱ {{ msg.expires_at|timeuntil }}{% endif %}
+        </p>
+        {% if msg.sender == request.user %}
+        <span class="sc-row">
+          {% if msg.kind == "text" or not msg.kind %}
+          <a href="{% url 'messaging:message_edit' msg.public_id %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+          {% endif %}
+          <form method="post" action="{% url 'messaging:message_delete' msg.public_id %}" class="sc-inline-form" onsubmit="return confirm('Delete this message?')">
+            {% csrf_token %}
+            <button type="submit" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger">Delete</button>
+          </form>
+        </span>
+        {% endif %}
+      </div>
+
+      {# Reactions #}
+      {% if msg.reactions.all %}
+      <div class="sc-row sc-gap-1 sc-mt-1">
+        {% for reaction in msg.reactions.all %}
+        <form method="post" action="{% url 'messaging:message_react' msg.public_id %}" class="sc-inline">
+          {% csrf_token %}
+          <input type="hidden" name="emoji" value="{{ reaction.emoji }}">
+          <button type="submit" class="sc-btn sc-btn--ghost sc-btn--xs {% if reaction.user_id == request.user.pk %}sc-btn--primary{% endif %}">{{ reaction.emoji }}</button>
+        </form>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <details class="sc-collapse sc-collapse--details">
+        <summary class="sc-text--sm sc-text--muted">React</summary>
+        <div class="sc-row sc-gap-1 sc-mt-1">
+          {% for emoji in reaction_emojis %}
+          <form method="post" action="{% url 'messaging:message_react' msg.public_id %}" class="sc-inline">
+            {% csrf_token %}
+            <input type="hidden" name="emoji" value="{{ emoji }}">
+            <button type="submit" class="sc-btn sc-btn--ghost sc-btn--sm">{{ emoji }}</button>
+          </form>
+          {% endfor %}
+        </div>
+      </details>
+    </div>
+    {% empty %}
+    {% include "includes/_empty_state.html" with message="No messages yet. Say hello!" %}
+    {% endfor %}
+  </div>
+</div>
+
+{% if is_admin and conversation.kind == "group" %}
+<details class="sc-collapse sc-collapse--details sc-mb-2">
+  <summary><h2 class="sc-title-sm">Members ({{ all_participants|length }})</h2></summary>
+  <div class="sc-collapse__body">
+    <div class="sc-card">
+      {% for p in all_participants %}
+      <div class="sc-item-row sc-item-row--between">
+        <div>
+          <a class="sc-link-title" href="{% url 'profiles:profile_detail' p.user.profile.slug %}">{{ p.user|display_name }}</a>
+          {% if p.user_id == conversation.created_by_id %}<span class="sc-badge sc-badge--xs">Creator</span>{% endif %}
+        </div>
+        <div class="sc-row">
+          <form method="post" action="{% url 'messaging:conversation_member_role' conversation.public_id p.user.pk %}" class="sc-inline">
+            {% csrf_token %}
+            <select name="role" class="sc-input sc-input--sm" onchange="this.form.submit()">
+              <option value="member" {% if p.role == "member" %}selected{% endif %}>Member</option>
+              <option value="admin" {% if p.role == "admin" %}selected{% endif %}>Admin</option>
+            </select>
+          </form>
+          {% if p.user_id != request.user.pk %}
+          <form method="post" action="{% url 'messaging:conversation_member_remove' conversation.public_id p.user.pk %}" class="sc-inline" onsubmit="return confirm('Remove {{ p.user|display_name }}?')">
+            {% csrf_token %}
+            <button type="submit" class="sc-btn sc-btn--danger sc-btn--sm">Remove</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</details>
+{% endif %}
+
+{# ── Compose ── #}
+<div class="sc-card">
+  <div class="sc-card__body">
+    <form class="sc-row-end" method="post" enctype="multipart/form-data" id="compose-form">
+      {% csrf_token %}
+      <div class="sc-flex-1">{{ message_form.body }}<input type="file" name="attachments" multiple class="sc-hidden" id="attach-input"></div>
+      <button type="button" id="attach-btn" class="sc-btn sc-btn--secondary sc-btn--sm" title="Attach files">📎</button>
+      <button type="button" id="voice-btn" class="sc-btn sc-btn--secondary sc-btn--sm" title="Record voice note">🎙</button>
+      <button type="submit" class="sc-btn sc-btn--primary">Send</button>
+    </form>
+    <p id="typing-indicator" class="sc-text--sm sc-text--muted sc-m-02-0 sc-hidden"></p>
+    <p id="voice-status" class="sc-text--sm sc-text--muted sc-m-02-0 sc-hidden"></p>
+  </div>
+</div>
+
+<script>
+  // Auto-scroll to bottom of thread
+  var thread = document.getElementById('message-thread');
+  if (thread) thread.scrollTop = thread.scrollHeight;
+
+  // ── Realtime: receive new messages over WebSocket ──────────────────────
+  (function () {
+    var seen = {};
+    {% for msg in messages %}seen["{{ msg.public_id }}"] = true;{% endfor %}
+
+    function appendMessage(m) {
+      if (!m || !m.id || seen[m.id]) return;
+      seen[m.id] = true;
+      var row = document.createElement('div');
+      var own = {{ request.user.pk|default:"null" }} && m.sender_id === {{ request.user.pk }};
+      row.className = 'sc-msg-row ' + (own ? 'sc-msg-row--own' : 'sc-msg-row--other');
+      row.setAttribute('data-message-id', m.id);
+      var bubble = document.createElement('div');
+      bubble.className = 'sc-msg-bubble ' + (own ? 'sc-msg-bubble--own' : 'sc-msg-bubble--other');
+      bubble.textContent = m.body || (m.kind === 'voice_note' ? '🎙 Voice note' : '📎 Attachment');
+      row.appendChild(bubble);
+      var meta = document.createElement('p');
+      meta.className = 'sc-text--sm sc-text--muted sc-msg-meta';
+      meta.textContent = (m.sender_username ? m.sender_username + ' · ' : '') +
+        (m.created_at ? new Date(m.created_at).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) : '');
+      row.appendChild(meta);
+      thread.appendChild(row);
+      thread.scrollTop = thread.scrollHeight;
+    }
+
+    var typingTimer = null;
+    var activeWs = null;
+    var typingIndicator = document.getElementById('typing-indicator');
+    var presenceEl = document.getElementById('presence-status');
+    var myId = {{ request.user.pk|default:"null" }};
+
+    function showTyping(name) {
+      if (!typingIndicator) return;
+      typingIndicator.textContent = (name || 'Someone') + ' is typing…';
+      typingIndicator.classList.remove('sc-hidden');
+      clearTimeout(typingTimer);
+      typingTimer = setTimeout(function () {
+        typingIndicator.classList.add('sc-hidden');
+      }, 3000);
+    }
+
+    function connect() {
+      var proto = (location.protocol === 'https:') ? 'wss://' : 'ws://';
+      var url = proto + location.host + '/ws/conversations/{{ conversation.public_id }}/';
+      var ws;
+      try { ws = new WebSocket(url); } catch (e) { return; }
+      activeWs = ws;
+      ws.onmessage = function (evt) {
+        try {
+          var data = JSON.parse(evt.data);
+          if (data.type === 'message') appendMessage(data.message);
+          if (data.type === 'message_deleted' && data.message_id) {
+            var el = thread.querySelector('[data-message-id="' + data.message_id + '"]');
+            if (el) el.remove();
+          }
+          if (data.type === 'typing' && data.user_id !== myId) {
+            showTyping(data.username);
+          }
+          if (data.type === 'presence' && presenceEl &&
+              String(data.user_id) === presenceEl.getAttribute('data-user-id')) {
+            presenceEl.textContent = data.online ? '· online' : '';
+          }
+        } catch (e) {}
+      };
+      ws.onclose = function () { setTimeout(connect, 5000); };  // reconnect with backoff
+    }
+    connect();
+
+    // Send typing events (throttled) while composing.
+    var bodyInput = document.querySelector('#compose-form [name="body"]');
+    var lastTypingSent = 0;
+    if (bodyInput) {
+      bodyInput.addEventListener('input', function () {
+        var now = Date.now();
+        if (now - lastTypingSent < 3000) return;
+        lastTypingSent = now;
+        // Reuse the live socket if open; otherwise skip (send still works via POST).
+        if (activeWs && activeWs.readyState === 1) {
+          try { activeWs.send(JSON.stringify({ type: 'typing' })); } catch (e) {}
+        }
+      });
+    }
+  })();
+
+  // ── Attachments + voice notes ──────────────────────────────────────────
+  (function () {
+    var attachBtn = document.getElementById('attach-btn');
+    var attachInput = document.getElementById('attach-input');
+    if (attachBtn && attachInput) {
+      attachBtn.addEventListener('click', function () { attachInput.click(); });
+    }
+
+    var voiceBtn = document.getElementById('voice-btn');
+    var voiceStatus = document.getElementById('voice-status');
+    if (!voiceBtn || !navigator.mediaDevices || !window.MediaRecorder) return;
+
+    var recorder = null;
+    var chunks = [];
+    var stream = null;
+
+    function setStatus(text, recording) {
+      voiceStatus.textContent = text || '';
+      voiceStatus.classList.toggle('sc-hidden', !text);
+      voiceBtn.classList.toggle('sc-voice-rec', !!recording);
+    }
+
+    voiceBtn.addEventListener('click', function () {
+      if (recorder && recorder.state === 'recording') {
+        recorder.stop();
+        return;
+      }
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (mediaStream) {
+        stream = mediaStream;
+        chunks = [];
+        var mime = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '';
+        recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+        recorder.ondataavailable = function (e) { if (e.data.size) chunks.push(e.data); };
+        recorder.onstop = function () {
+          stream.getTracks().forEach(function (t) { t.stop(); });
+          setStatus('');
+          var blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+          if (blob.size < 1000) return;  // ignore accidental taps
+          var fd = new FormData();
+          fd.append('audio', blob, 'voice-note.webm');
+          var csrf = document.querySelector('#compose-form [name=csrfmiddlewaretoken]');
+          fetch('{% url "messaging:conversation_send_voice" conversation.public_id %}', {
+            method: 'POST',
+            headers: { 'X-CSRFToken': csrf ? csrf.value : '' },
+            body: fd,
+            credentials: 'same-origin',
+          }).then(function () { location.reload(); });
+        };
+        recorder.start();
+        setStatus('● Recording… tap 🎙 to send', true);
+      }).catch(function () {
+        setStatus('Microphone unavailable', false);
+      });
+    });
+  })();
+</script>
+{% endblock %}

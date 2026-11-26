@@ -1,0 +1,70 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+
+{% block title %}My Goals - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'athletes:goal_create' as ph_url %}
+{% include "includes/_page_header.html" with title="My goals" subtitle="Set targets and track your progress over time." action_url=ph_url action_label="Create goal" action_class="sc-btn--primary" %}
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search goals…" %}
+{% include "includes/_status_tabs.html" %}
+
+{% if goal_list %}
+<div class="sc-card-grid">
+  {% for goal in goal_list %}
+  <article class="sc-card">
+    <div class="sc-card__body">
+      <h2 class="sc-card__title">{{ goal.title }}</h2>
+      <p class="sc-card__meta">{{ goal.get_status_display }}</p>
+      {% if goal.description %}<p class="sc-card__text">{{ goal.description|linebreaksbr }}</p>{% endif %}
+      {% if goal.target_value %}
+      <p><strong>Target:</strong> {{ goal.target_value|floatformat:"-3" }}{% if goal.target_unit %} {{ goal.target_unit }}{% endif %}</p>
+      {% endif %}
+      {% if goal.ends_on %}<p><strong>Target date:</strong> {{ goal.ends_on|sc_date }}</p>{% endif %}
+
+      {% if goal.milestones.all %}
+      <div class="sc-mt-075">
+        <p class="sc-text--sm sc-text--muted sc-mb-035"><strong>Milestones</strong></p>
+        <ul class="sc-list--plain">
+          {% for m in goal.milestones.all %}
+          <li class="sc-milestone">
+            <form class="sc-inline" method="post" action="{% url 'athletes:goalmilestone_toggle' m.pk %}">
+              {% csrf_token %}
+              <button type="submit" class="sc-btn sc-btn--text sc-btn--sm sc-btn--tight" title="Toggle complete">
+                {% if m.completed_on %}✅{% else %}⬜{% endif %}
+              </button>
+            </form>
+            <span{% if m.completed_on %} class="sc-milestone__label--done"{% endif %}>
+              {{ m.title }}{% if m.target_value %} ({{ m.target_value|floatformat:"-3" }}){% endif %}
+            </span>
+            {% if m.completed_on %}<span class="sc-text--sm sc-text--muted">· {{ m.completed_on|sc_date }}</span>{% endif %}
+            <form method="post" action="{% url 'athletes:goalmilestone_delete' m.pk %}" class="sc-milestone__delete-form">
+              {% csrf_token %}
+              <button type="submit" class="sc-btn sc-btn--text sc-btn--sm sc-btn--tight sc-btn--text-danger" aria-label="Delete goal">✕</button>
+            </form>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+
+      <form method="post" action="{% url 'athletes:goalmilestone_create' goal.pk %}" class="sc-milestone__form">
+        {% csrf_token %}
+        <input type="text" name="title" placeholder="Add milestone…" required class="sc-input sc-input--flex1">
+        <input type="number" name="target_value" placeholder="Target" step="0.001" class="sc-input sc-input--w110">
+        <input type="date" name="completed_on" class="sc-input sc-input--w150" title="Completed on (optional)">
+        <button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">Add</button>
+      </form>
+    </div>
+    <div class="sc-card__footer">
+      <a href="{% url 'athletes:goal_update' pk=goal.pk %}" class="sc-btn sc-btn--secondary">Edit</a>
+      <a href="{% url 'athletes:goal_delete' pk=goal.pk %}" class="sc-btn sc-btn--danger">Delete</a>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% include "includes/_empty_state.html" with icon="🎯" headline="No goals yet." message="Set targets and track your progress with milestones." cta_url=ph_url cta_label="Create your first goal" %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Fixtures - {{ team.name }}{% endblock %}
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <a href="{{ team.get_absolute_url }}" class="sc-link--back">&larr; {{ team.name }}</a>
+    <h1>Fixtures</h1>
+    <p>Upcoming and completed fixtures for {{ team.name }}.</p>
+  </div>
+  {% if can_manage %}
+  <a href="{% url 'teams:fixture_create' slug=team.slug %}" class="sc-btn sc-btn--primary">New fixture</a>
+  {% endif %}
+</div>
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search fixtures…" %}
+{% include "includes/_status_tabs.html" %}
+{% if fixture_list %}
+<div class="sc-card-grid">
+  {% for fixture in fixture_list %}
+  <article class="sc-card">
+    <div class="sc-card__body">
+      <h2 class="sc-card__title">{{ fixture.home_team.name }} vs {{ fixture.away_team.name }}</h2>
+      <p class="sc-card__meta">{{ fixture.starts_at|sc_datetime }} · {{ fixture.get_status_display }}</p>
+      {% if fixture.venue %}<p class="sc-card__text">{{ fixture.venue }}</p>{% endif %}
+      {% if fixture.home_score != None %}<p><strong>Score:</strong> {{ fixture.home_score }}–{{ fixture.away_score }}</p>{% endif %}
+      {% if fixture.season %}<p class="sc-card__meta">{{ fixture.season.name }}</p>{% endif %}
+    </div>
+    {% if can_manage %}
+    <div class="sc-card__footer">
+      <a href="{% url 'teams:fixture_update' slug=team.slug pk=fixture.pk %}" class="sc-btn sc-btn--secondary">Edit</a>
+      <a href="{% url 'teams:fixture_delete' slug=team.slug pk=fixture.pk %}" class="sc-btn sc-btn--danger">Delete</a>
+    </div>
+    {% endif %}
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+{% if can_manage %}{% url 'teams:fixture_create' slug=team.slug as cta_url %}{% endif %}
+{% include "includes/_empty_state.html" with icon="⚽" headline="No fixtures scheduled." message="Plan upcoming matches and competitions for the team." cta_url=cta_url cta_label="Schedule a fixture" %}
+{% endif %}
+{% endblock %}

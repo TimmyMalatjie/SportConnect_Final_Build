@@ -1,0 +1,92 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Content Studio - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <h1>Content studio</h1>
+    <p>Manage drafts, scheduled posts, highlights and archived content.</p>
+  </div>
+  <div class="sc-row sc-flex--wrap">
+    <a href="{% url 'posts:post_calendar' %}" class="sc-btn sc-btn--secondary">Calendar</a>
+    <a href="{% url 'posts:post_create' %}" class="sc-btn sc-btn--primary">Create post</a>
+  </div>
+</div>
+
+<section class="sc-section">
+  <h2>Drafts</h2>
+  {% for post in drafts %}
+  <article class="sc-card">
+    <div class="sc-card__body">
+      <p>{{ post.body|default:"Untitled draft"|truncatechars:180 }}</p>
+      <p class="sc-card__meta">Updated {{ post.updated_at|sc_datetime }}</p>
+    </div>
+    <div class="sc-card__footer"><a href="{% url 'posts:post_update' post.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">Continue editing</a></div>
+  </article>
+  {% empty %}{% include "includes/_empty_state.html" with message="No drafts yet." %}{% endfor %}
+</section>
+
+<section class="sc-section">
+  <h2>Published posts</h2>
+  {% for post in published %}
+  <article class="sc-card">
+    <div class="sc-card__body">
+      <p>{{ post.body|truncatechars:180 }}</p>
+      <p class="sc-card__meta">{{ post.get_post_type_display }} · Published {{ post.published_at|sc_datetime }}</p>
+    </div>
+    <div class="sc-card__footer">
+      <a href="{% url 'posts:post_update' post.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit</a>
+      <form method="post" action="{% url 'posts:post_feature_toggle' post.pk %}">{% csrf_token %}<button class="sc-btn sc-btn--text sc-btn--sm" type="submit">{% if post.is_featured %}Remove highlight{% else %}Highlight{% endif %}</button></form>
+      <form method="post" action="{% url 'posts:post_archive_toggle' post.pk %}">{% csrf_token %}<button class="sc-btn sc-btn--text sc-btn--sm" type="submit">Archive</button></form>
+    </div>
+  </article>
+  {% empty %}{% include "includes/_empty_state.html" with message="No published posts yet." %}{% endfor %}
+</section>
+
+<section class="sc-section">
+  <h2>Scheduled posts</h2>
+  {% for post in scheduled %}
+  <article class="sc-card">
+    <div class="sc-card__body">
+      <p>{{ post.body|truncatechars:180 }}</p>
+      <p class="sc-card__meta">Publishes {{ post.publish_at|sc_datetime }} · {{ post.get_post_type_display }}</p>
+    </div>
+    <div class="sc-card__footer"><a href="{% url 'posts:post_update' post.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit schedule</a></div>
+  </article>
+  {% empty %}{% include "includes/_empty_state.html" with message="No scheduled posts." %}{% endfor %}
+  <p class="sc-text--sm sc-text--muted">Scheduled posts publish when the <code>publish_scheduled_posts</code> command is run by your deployment's scheduler.</p>
+</section>
+
+<section class="sc-section">
+  <h2>Profile highlights</h2>
+  {% for post in featured %}
+  <article class="sc-card">
+    <div class="sc-card__body">
+      <p>{{ post.body|truncatechars:180 }}</p>
+      <p class="sc-card__meta">{{ post.get_status_display }}</p>
+    </div>
+    <div class="sc-card__footer">
+      <a href="{% url 'posts:post_update' post.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit</a>
+      <form method="post" action="{% url 'posts:post_feature_toggle' post.pk %}">{% csrf_token %}<button class="sc-btn sc-btn--text sc-btn--sm" type="submit">Remove highlight</button></form>
+    </div>
+  </article>
+  {% empty %}{% include "includes/_empty_state.html" with message="No highlighted posts. Feature a post while editing it." %}{% endfor %}
+</section>
+
+<section class="sc-section">
+  <h2>Archive</h2>
+  {% for post in archived %}
+  <article class="sc-card">
+    <div class="sc-card__body">
+      <p>{{ post.body|truncatechars:180 }}</p>
+      <p class="sc-card__meta">Archived {{ post.updated_at|sc_date }}</p>
+    </div>
+    <div class="sc-card__footer">
+      <a href="{% url 'posts:post_update' post.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit</a>
+      <form method="post" action="{% url 'posts:post_archive_toggle' post.pk %}">{% csrf_token %}<button class="sc-btn sc-btn--text sc-btn--sm" type="submit">Restore to drafts</button></form>
+    </div>
+  </article>
+  {% empty %}{% include "includes/_empty_state.html" with message="No archived posts." %}{% endfor %}
+</section>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}My streaks - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <h1>My streaks</h1>
+  <p>Consistency rewards for regular activity.</p>
+</div>
+
+{% if userstreak_list %}
+<div class="sc-card-grid">
+  {% for streak in userstreak_list %}
+  <article class="sc-card">
+    <div class="sc-card__body sc-text--center" >
+      <div class="sc-stat__value">{{ streak.current_streak }}</div>
+      <div class="sc-stat__label">Current streak (days)</div>
+      <p class="sc-card__meta">Longest: {{ streak.longest_streak }} days</p>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+{% url 'discovery:feed' as cta_url %}
+{% include "includes/_empty_state.html" with icon="🔥" headline="No streaks yet." message="Keep active every day to build a streak and earn bonus points." cta_url=cta_url cta_label="Get active" %}
+{% endif %}
+{% endblock %}

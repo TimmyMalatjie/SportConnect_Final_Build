@@ -1,0 +1,10 @@
+{% extends 'generic/confirm_delete.html' %}
+
+{% block title %}Delete Training Plan - SportConnect{% endblock %}
+
+{% block heading %}Delete Training Plan{% endblock %}
+{% block back_url %}{% url 'training:trainingplan_detail' trainingplan.id %}{% endblock %}
+{% block back_label %}Back{% endblock %}
+{% block warning_body %}<p>Deleting <strong>{{ trainingplan.title }}</strong> cannot be undone.</p>{% endblock %}
+{% block confirm_label %}Delete{% endblock %}
+{% block cancel_url %}{% url 'training:trainingplan_detail' trainingplan.id %}{% endblock %}

@@ -1,0 +1,11 @@
+{% extends 'generic/confirm_delete.html' %}
+
+{% block title %}Delete entry - SportConnect{% endblock %}
+
+{% block heading %}Delete entry{% endblock %}
+{% block back_url %}{% url 'wearables:dashboard' %}{% endblock %}
+{% block back_label %}Wearables dashboard{% endblock %}
+{% block warning_body %}<p>Deleting this entry cannot be undone.</p>{% endblock %}
+{% block confirm_label %}Delete{% endblock %}
+{% block cancel_url %}{% url 'wearables:dashboard' %}{% endblock %}
+{% block cancel_label %}Back{% endblock %}

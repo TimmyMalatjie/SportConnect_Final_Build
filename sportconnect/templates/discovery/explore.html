@@ -1,0 +1,82 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Explore – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <h1>Explore</h1>
+    <p>Discover what's trending across SportConnect.</p>
+  </div>
+  <a href="{% url 'discovery:search' %}" class="sc-btn sc-btn--secondary">Search</a>
+</div>
+
+{% if trending_posts %}
+<h2>Trending posts</h2>
+<div class="sc-card-grid">
+  {% for post in trending_posts %}
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <p class="sc-card__meta">{{ post.author|display_name }} · {{ post.created_at|sc_datetime }}</p>
+      <p class="sc-card__text">{{ post.body|truncatewords:25|default:post.get_post_type_display }}</p>
+      <p class="sc-card__meta">{{ post.reaction_count }} likes · {{ post.comment_count }} comments</p>
+    </div>
+    <div class="sc-card__footer">
+      <a href="{{ post.get_absolute_url }}" class="sc-btn sc-btn--secondary sc-btn--sm">View post</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if upcoming_events %}
+<h2>Upcoming events</h2>
+<div class="sc-card-grid">
+  {% for event in upcoming_events %}
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <h3 class="sc-card__title"><a href="{{ event.get_absolute_url }}">{{ event.title }}</a></h3>
+      <p class="sc-card__meta">{{ event.starts_at|date:"j M Y H:i" }}{% if event.venue %} · {{ event.venue.name }}{% endif %}</p>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if communities %}
+<h2>Communities</h2>
+<div class="sc-card-grid">
+  {% for community in communities %}
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <h3 class="sc-card__title"><a href="{{ community.get_absolute_url }}">{{ community.name }}</a></h3>
+      <p class="sc-card__meta">{{ community.get_community_type_display|default:"Community" }}</p>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if trending_hashtags %}
+<h2>Trending hashtags</h2>
+<p>
+  {% for tag in trending_hashtags %}
+  <a href="{% url 'taxonomy:hashtag_detail' tag.pk %}" class="sc-badge sc-badge--info">#{{ tag.name }} <small>({{ tag.post_count }})</small></a>
+  {% endfor %}
+</p>
+{% endif %}
+
+{% if suggested_profiles %}
+<h2>People to follow</h2>
+<div class="sc-card-grid">
+  {% for profile in suggested_profiles %}
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <h3 class="sc-card__title"><a href="{{ profile.get_absolute_url }}">{{ profile.user|display_name }}</a></h3>
+      {% if profile.bio %}<p class="sc-card__text">{{ profile.bio|truncatewords:15 }}</p>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends 'generic/confirm_delete.html' %}
+
+{% block title %}Delete Media - SportConnect{% endblock %}
+
+{% block heading %}Delete Media{% endblock %}
+{% block back_url %}{% url 'media:mediaasset_detail' mediaasset.id %}{% endblock %}
+{% block back_label %}Back{% endblock %}
+{% block warning_body %}<p>Deleting <strong>{{ mediaasset.original_filename }}</strong> cannot be undone and may affect content that uses it.</p>{% endblock %}
+{% block confirm_label %}Delete{% endblock %}
+{% block cancel_url %}{% url 'media:mediaasset_detail' mediaasset.id %}{% endblock %}

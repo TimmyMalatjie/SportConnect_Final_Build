@@ -1,0 +1,30 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Payment webhook events - SportConnect{% endblock %}
+{% block dashboard_content %}
+
+{% include "includes/_page_header.html" with title="Payment webhook events" %}
+{% if user.is_staff %}
+{% if events %}
+<div class="sc-table-responsive">
+  <table class="sc-table">
+    <thead><tr><th>Received</th><th>Provider</th><th>Event</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for event in events %}
+      <tr>
+        <td>{{ event.created_at|sc_datetime }}</td>
+        <td>{{ event.provider }}</td>
+        <td>{{ event.event_type }}</td>
+        <td>{% if event.processed_at %}Processed{% else %}Pending{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="sc-empty-state"><p>No payment webhook events.</p></div>
+{% endif %}
+{% else %}
+<div class="sc-card sc-card--warning"><p>Staff access required.</p></div>
+{% endif %}
+{% endblock %}

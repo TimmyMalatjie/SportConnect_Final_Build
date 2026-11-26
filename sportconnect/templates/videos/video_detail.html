@@ -1,0 +1,155 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+
+{% block title %}{{ video.title }} - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-container">
+  <div class="sc-page-header">
+    <a href="{% url 'videos:video_list' %}" class="sc-link--back">&larr; Back</a>
+    <h1>{{ video.title }}</h1>
+    {% if user == video.uploader %}
+    <p>
+      <a href="{% url 'videos:video_update' video.id %}" class="sc-btn sc-btn--secondary">Edit</a>
+      <a href="{% url 'videos:video_delete' video.id %}" class="sc-btn sc-btn--danger">Delete</a>
+    </p>
+    {% endif %}
+  </div>
+  {% if video.embed_enabled %}
+  <div class="sc-card sc-mt-075">
+    <div class="sc-card__body">
+      <h3 class="sc-card__title">Embed</h3>
+      <textarea class="sc-input" rows="3" readonly>&lt;iframe src="{{ request.build_absolute_uri }}" title="{{ video.title }}" allowfullscreen&gt;&lt;/iframe&gt;</textarea>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="sc-row sc-flex--wrap sc-mb-075">
+    {% if user.is_authenticated %}
+    <form method="post" action="{% url 'videos:video_like' video.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">{% if is_liked %}Unlike{% else %}Like{% endif %}</button>
+    </form>
+    <form method="post" action="{% url 'videos:video_save' video.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">Save</button>
+    </form>
+    {% endif %}
+    <a href="https://www.facebook.com/sharer/sharer.php?u={{ request.build_absolute_uri|urlencode }}" target="_blank" rel="noopener" class="sc-btn sc-btn--text sc-btn--sm">Share</a>
+  </div>
+  <p class="sc-card__meta">{{ video.view_count }} views · {{ like_count }} likes · {{ playlist_count }} playlist saves{% if video.topic %} · {{ video.topic }}{% endif %}{% if video.sport %} · {{ video.sport.name }}{% endif %}</p>
+
+  <div class="sc-video-player">
+    {% if hls_url %}
+    <video id="learningVideo" controls></video>
+    {% elif video.video_asset %}<video id="learningVideo" src="{{ video.video_asset.file.url }}" controls></video>{% endif %}
+  </div>
+
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <h2>Description</h2>
+      <p>{{ video.description }}</p>
+
+      {% if video.chapters.all or user == video.uploader or user.is_staff %}
+      <h3>Chapters</h3>
+      <ul>
+        {% for chapter in video.chapters.all %}
+        <li>
+          <button type="button" class="sc-btn sc-btn--text sc-btn--sm" onclick="seekVideo({{ chapter.starts_at_seconds }})">{{ chapter.title }} ({{ chapter.starts_at_seconds }}s)</button>
+          {% if user == video.uploader or user.is_staff %}
+          <span class="sc-row sc-row--tight">
+            <form method="post" action="{% url 'videos:videochapter_move' chapter_id=chapter.pk direction='up' %}">{% csrf_token %}<button type="submit" class="sc-btn sc-btn--text sc-btn--sm" title="Move up">↑</button></form>
+            <form method="post" action="{% url 'videos:videochapter_move' chapter_id=chapter.pk direction='down' %}">{% csrf_token %}<button type="submit" class="sc-btn sc-btn--text sc-btn--sm" title="Move down">↓</button></form>
+            <a href="{% url 'videos:videochapter_update' chapter_id=chapter.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+            <form method="post" action="{% url 'videos:videochapter_delete' chapter_id=chapter.pk %}" onsubmit="return confirm('Delete this chapter?')">{% csrf_token %}<button type="submit" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger">Delete</button></form>
+          </span>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% if user == video.uploader or user.is_staff %}
+      <p><a href="{% url 'videos:videochapter_create' video_pk=video.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">+ Add chapter</a></p>
+      {% endif %}
+      {% endif %}
+    </div>
+    <section class="sc-section" id="learning-comments">
+      <h2>Questions and technique discussion</h2>
+      {% for comment in learning_comments %}
+      <div class="sc-card">
+        <div class="sc-card__body">
+          <p><strong>{{ comment.author|display_name }}</strong></p>
+          <p>{{ comment.body|linebreaksbr }}</p>
+          <p class="sc-card__meta">{{ comment.created_at|sc_datetime }}
+            · {% include "posts/partials/_comment_actions.html" with comment=comment %}
+          </p>
+          {% for reply in comment.replies.all %}
+          <p class="sc-text--sm"><strong>{{ reply.author|display_name }}:</strong> {{ reply.body|linebreaksbr }}
+            · {% include "posts/partials/_comment_actions.html" with comment=reply message="Delete this reply?" %}
+          </p>
+          {% endfor %}
+        </div>
+      </div>
+      {% empty %}{% include "includes/_empty_state.html" with message="No technique questions yet." %}{% endfor %}
+      {% if user.is_authenticated %}
+      <form method="post" action="{% url 'videos:video_comment' video.pk %}" class="sc-form">
+        {% csrf_token %}
+        <textarea name="body" class="sc-input" rows="3" placeholder="Ask about this technique" required></textarea>
+        <button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Post comment</button>
+      </form>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% if hls_url %}
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+<script>
+(function () {
+  const video = document.getElementById("learningVideo");
+  if (video && window.Hls && Hls.isSupported()) {
+    const hls = new Hls();
+    hls.loadSource("{{ hls_url }}");
+    hls.attachMedia(video);
+  } else if (video && video.canPlayType("application/vnd.apple.mpegurl")) {
+    video.src = "{{ hls_url }}";
+  }
+})();
+</script>
+{% endif %}
+<script>
+function seekVideo(seconds) {
+  const video = document.getElementById("learningVideo");
+  if (video) {
+    video.currentTime = seconds;
+    video.play();
+  }
+}
+{% if user.is_authenticated %}
+(function () {
+  const video = document.getElementById("learningVideo");
+  if (!video) return;
+  const progressUrl = "{{ progress_url }}";
+  const csrfToken = document.querySelector("[name=csrfmiddlewaretoken]")?.value
+    || document.cookie.match(/csrftoken=([^;]+)/)?.[1];
+  if ({{ resume_position }} > 0) {
+    video.addEventListener("loadedmetadata", function once() {
+      video.currentTime = {{ resume_position }};
+      video.removeEventListener("loadedmetadata", once);
+    });
+  }
+  let lastSent = 0;
+  function sendProgress() {
+    const now = Date.now();
+    if (now - lastSent < 10000) return;
+    lastSent = now;
+    fetch(progressUrl, {
+      method: "POST",
+      headers: {"Content-Type": "application/json", "X-CSRFToken": csrfToken},
+      body: JSON.stringify({position: Math.floor(video.currentTime), duration: Math.floor(video.duration) || null}),
+    }).catch(function () {});
+  }
+  video.addEventListener("timeupdate", sendProgress);
+  video.addEventListener("pause", sendProgress);
+})();
+{% endif %}
+</script>
+{% endblock %}

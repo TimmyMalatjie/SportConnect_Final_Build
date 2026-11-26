@@ -1,0 +1,10 @@
+{% extends 'generic/confirm_delete.html' %}
+
+{% block title %}Delete {{ collection.name }} - SportConnect{% endblock %}
+
+{% block heading %}Delete collection{% endblock %}
+{% block back_url %}{% url 'education:collection_detail' pk=collection.pk %}{% endblock %}
+{% block back_label %}Back to collection{% endblock %}
+{% block warning_body %}<p>Deleting <strong>{{ collection.name }}</strong> will also remove its saved items.</p>{% endblock %}
+{% block confirm_label %}Delete collection{% endblock %}
+{% block cancel_url %}{% url 'education:collection_detail' pk=collection.pk %}{% endblock %}

@@ -1,0 +1,105 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+
+{% block title %}Endpoint Directory - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% include "includes/_page_header.html" with title="🗺️ Endpoint Directory" subtitle="Every URL endpoint in SportConnect, generated live from the URL configuration. {{ counts.total }} endpoints: {{ counts.site }} pages, {{ counts.api_v1 }} API v1, {{ counts.webhooks }} inbound webhooks." %}
+
+<div class="sc-max-w-4xl sc-col">
+
+  <div class="sc-card">
+    <div class="sc-card__header"><span class="sc-text--bold">🔍 Filter endpoints</span></div>
+    <div class="sc-card__body">
+      <input type="search" id="endpoint-filter" class="sc-input" placeholder="Filter by path, name or view…" aria-label="Filter endpoints">
+      <p class="sc-text--sm sc-text--muted" id="endpoint-count"></p>
+    </div>
+  </div>
+
+  <div class="sc-card">
+    <div class="sc-card__header"><span class="sc-text--bold">🌐 Public API v1 <span class="sc-card__meta">{{ counts.api_v1 }} endpoints</span></span></div>
+    <div class="sc-card__body sc-table-wrap">
+      <table class="sc-table" data-endpoint-table>
+        <thead><tr><th>Method</th><th>Path</th><th>Name</th><th>View</th><th>Auth</th></tr></thead>
+        <tbody>
+          {% for e in api_v1 %}
+          <tr data-search="{{ e.route }} {{ e.url_name }} {{ e.view }}">
+            <td><code>{{ e.methods }}</code></td>
+            <td><code>/{{ e.route }}</code></td>
+            <td><code>{{ e.url_name }}</code></td>
+            <td>{{ e.view }}</td>
+            <td>{% if e.auth == 'login' %}<span class="sc-badge">API key / session</span>{% elif e.auth == 'public' %}<span class="sc-badge sc-badge--muted">Public</span>{% else %}<span class="sc-badge sc-badge--muted">Varies</span>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if webhooks %}
+  <div class="sc-card">
+    <div class="sc-card__header"><span class="sc-text--bold">📥 Inbound webhooks</span></div>
+    <div class="sc-card__body sc-table-wrap">
+      <table class="sc-table" data-endpoint-table>
+        <thead><tr><th>Method</th><th>Path</th><th>Name</th><th>View</th></tr></thead>
+        <tbody>
+          {% for e in webhooks %}
+          <tr data-search="{{ e.route }} {{ e.url_name }} {{ e.view }}">
+            <td><code>{{ e.methods }}</code></td>
+            <td><code>/{{ e.route }}</code></td>
+            <td><code>{{ e.url_name }}</code></td>
+            <td>{{ e.view }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  {% for group in site %}
+  <div class="sc-card">
+    <div class="sc-card__header"><span class="sc-text--bold">{{ group.namespace|default:"core" }} <span class="sc-card__meta">{{ group.endpoints|length }} endpoints</span></span></div>
+    <div class="sc-card__body sc-table-wrap">
+      <table class="sc-table" data-endpoint-table>
+        <thead><tr><th>Method</th><th>Path</th><th>Name</th><th>View</th><th>Auth</th></tr></thead>
+        <tbody>
+          {% for e in group.endpoints %}
+          <tr data-search="{{ e.route }} {{ e.url_name }} {{ e.view }} {{ group.namespace }}">
+            <td><code>{{ e.methods }}</code></td>
+            <td><code>/{{ e.route }}</code></td>
+            <td><code>{{ e.url_name }}</code></td>
+            <td>{{ e.view }}</td>
+            <td>{% if e.auth == 'login' %}<span class="sc-badge">Login</span>{% elif e.auth == 'staff' %}<span class="sc-badge">Staff</span>{% elif e.auth == 'public' %}<span class="sc-badge sc-badge--muted">Public</span>{% else %}<span class="sc-badge sc-badge--muted">Varies</span>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endfor %}
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+  var input = document.getElementById('endpoint-filter');
+  var rows = document.querySelectorAll('tr[data-search]');
+  var counter = document.getElementById('endpoint-count');
+  function apply() {
+    var q = (input.value || '').toLowerCase();
+    var shown = 0;
+    rows.forEach(function (row) {
+      var hit = !q || row.getAttribute('data-search').toLowerCase().indexOf(q) !== -1;
+      row.style.display = hit ? '' : 'none';
+      if (hit) shown += 1;
+    });
+    counter.textContent = q ? shown + ' of ' + rows.length + ' endpoints match.' : rows.length + ' endpoints.';
+  }
+  input.addEventListener('input', apply);
+  apply();
+})();
+</script>
+{% endblock %}

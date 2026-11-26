@@ -1,0 +1,10 @@
+{% extends 'generic/confirm_delete.html' %}
+
+{% block title %}Delete {{ recruitmentpost.title }} – SportConnect{% endblock %}
+
+{% block heading %}Delete recruitment post{% endblock %}
+{% block back_url %}{% url 'recruitment:recruitmentpost_detail' recruitmentpost.slug %}{% endblock %}
+{% block back_label %}Back to post{% endblock %}
+{% block warning_body %}<p>Deleting <strong>{{ recruitmentpost.title }}</strong> cannot be undone. Applications for this post will also be deleted.</p>{% endblock %}
+{% block confirm_label %}Delete post{% endblock %}
+{% block cancel_url %}{% url 'recruitment:recruitmentpost_detail' recruitmentpost.slug %}{% endblock %}

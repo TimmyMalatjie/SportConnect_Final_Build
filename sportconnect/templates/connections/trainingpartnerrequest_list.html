@@ -1,0 +1,40 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}Training Partner Requests – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+
+{% include "includes/_page_header.html" with title="Training Partner Requests" %}
+
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search by name…" %}
+
+{% include "includes/_status_tabs.html" %}
+
+{% for req in trainingpartnerrequest_list %}
+<div class="sc-card">
+  <div class="sc-card__body">
+    {% if req.requester == user %}
+    <p>To <strong>{{ req.recipient.username }}</strong></p>
+    {% else %}
+    <p>From <strong>{{ req.requester.username }}</strong></p>
+    {% endif %}
+    <p class="sc-card__meta">
+      <span class="sc-badge">{{ req.get_status_display }}</span>
+      {% if req.message %}&middot; {{ req.message }}{% endif %}
+    </p>
+  </div>
+  {% if req.recipient == user and req.status == "pending" %}
+  <div class="sc-card__footer">
+    <form class="sc-inline" method="post" action="{% url 'connections:trainingpartnerrequest_respond' req.pk 'accept' %}">
+      {% csrf_token %}<button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Accept</button>
+    </form>
+    <form class="sc-inline" method="post" action="{% url 'connections:trainingpartnerrequest_respond' req.pk 'decline' %}">
+      {% csrf_token %}<button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">Decline</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+{% empty %}
+{% url 'connections:purpose' as cta_url %}
+{% include "includes/_empty_state.html" with icon="🏃" headline="No training partner requests yet." message="Find athletes at your level and train together." cta_url=cta_url cta_label="Find a training partner" %}
+{% endfor %}
+{% endblock %}

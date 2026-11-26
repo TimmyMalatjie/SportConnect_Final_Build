@@ -1,0 +1,76 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+
+{% block title %}My applications - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'jobs:joblisting_list' as ph_url %}
+{% include "includes/_page_header.html" with title="My applications" subtitle="Track your job applications, interviews and deadlines." action_url=ph_url action_label="Browse jobs" action_class="sc-btn--primary" %}
+
+{% if upcoming_interviews %}
+<section class="sc-section">
+  <h2>Upcoming interviews</h2>
+  <div class="sc-card-grid">
+    {% for interview in upcoming_interviews %}
+    <article class="sc-card">
+      <div class="sc-card__body">
+        <h3 class="sc-card__title">{{ interview.application.listing.title }}</h3>
+        <p>{{ interview.starts_at|sc_datetime }}{% if interview.location_text %} · {{ interview.location_text }}{% endif %}</p>
+        {% if interview.meeting_url %}<a href="{{ interview.meeting_url }}" target="_blank" rel="noopener" class="sc-link">Join meeting</a>{% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if deadline_reminders %}
+<section class="sc-section">
+  <h2>Application deadlines</h2>
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <ul class="sc-list--plain">
+        {% for application in deadline_reminders %}
+        <li class="sc-py-035">
+          <a href="{{ application.listing.get_absolute_url }}">{{ application.listing.title }}</a>
+          — closes {{ application.listing.closes_on|sc_date }}
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="sc-section">
+  <h2>Applications</h2>
+  {% include "includes/_status_tabs.html" with items=items %}
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search applications…" %}
+  {% if jobapplication_list %}
+  <div class="sc-card-grid">
+    {% for jobapplication in jobapplication_list %}
+    <article class="sc-card">
+      <div class="sc-card__body">
+        <h3 class="sc-card__title"><a href="{{ jobapplication.listing.get_absolute_url }}">{{ jobapplication.listing.title }}</a></h3>
+        <p class="sc-card__meta">{{ jobapplication.get_status_display }} · Applied {{ jobapplication.created_at|sc_date }}</p>
+        {% if jobapplication.resume_asset and jobapplication.resume_asset.file %}
+          <p class="sc-text--sm"><a href="{{ jobapplication.resume_asset.file.url }}" class="sc-link">View resume</a></p>
+        {% endif %}
+      </div>
+      <div class="sc-card__footer">
+        {% if jobapplication.status == 'submitted' or jobapplication.status == 'in_review' or jobapplication.status == 'interview' or jobapplication.status == 'offered' %}
+        <form method="post" action="{% url 'jobs:application_withdraw' jobapplication.pk %}" onsubmit="return confirm('Withdraw this application?');">
+          {% csrf_token %}
+          <button type="submit" class="sc-btn sc-btn--danger sc-btn--sm">Withdraw</button>
+        </form>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% include 'includes/_pagination.html' %}
+  {% else %}
+  {% include "includes/_empty_state.html" with icon="📄" headline="No applications yet." message="Apply to coaching roles, gigs and sports industry jobs to track them here." cta_url=ph_url cta_label="Browse job listings" %}
+  {% endif %}
+</section>
+{% endblock %}

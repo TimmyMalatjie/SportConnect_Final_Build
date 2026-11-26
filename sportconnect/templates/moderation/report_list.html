@@ -1,0 +1,51 @@
+{% extends "layouts/dashboard.html" %}
+{% load core_tags %}
+{% block title %}My Reports – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'moderation:guidelines' as ph_url %}
+{% include "includes/_page_header.html" with title="🚩 My Reports" action_url=ph_url action_label="📋 Guidelines" action_class="sc-btn--text sc-btn--sm" %}
+
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search reports…" %}
+{% include "includes/_status_tabs.html" %}
+
+{% if report_list %}
+<div class="sc-table-responsive">
+  <table class="sc-table">
+    <thead>
+      <tr>
+        <th>Content</th>
+        <th>Reason</th>
+        <th>Status</th>
+        <th>Submitted</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for report in report_list %}
+      <tr>
+        <td class="sc-text--sm">{{ report.target|default:"(deleted)" }}</td>
+        <td class="sc-text--sm">{{ report.get_reason_display }}</td>
+        <td>
+          <span class="sc-status sc-status--{{ report.status }}">{{ report.get_status_display }}</span>
+          {% if report.moderation_case %}
+          <div class="sc-text--sm sc-text--muted">Case #{{ report.moderation_case.pk }}: {{ report.moderation_case.get_status_display }}</div>
+          {% endif %}
+        </td>
+        <td class="sc-text--sm sc-text--muted">{{ report.created_at|sc_date }}</td>
+        <td>
+          {% if report.moderation_case and report.moderation_case.subject_user_id == user.pk %}
+            <a href="{% url 'moderation:appeal_create' case_id=report.moderation_case.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Appeal</a>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "includes/_pagination.html" %}
+{% else %}
+{% url 'moderation:report_create' as cta_url %}
+{% include "includes/_empty_state.html" with icon="✅" headline="No reports yet." message="Help keep the community safe — report content you believe breaks the rules." cta_url=cta_url cta_label="Report content" %}
+{% endif %}
+{% endblock %}

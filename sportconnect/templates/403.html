@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Access Denied - SportConnect{% endblock %}
+
+{% block content %}
+<div class="sc-container sc-error-page">
+  <div class="sc-error">
+    <div class="sc-error__code">403</div>
+    <h1 class="sc-error__title">Access Denied</h1>
+    <p class="sc-error__message">You don't have permission to access this resource.</p>
+    <a href="{% url 'core:home' %}" class="sc-btn sc-btn--primary">Go Home</a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends 'generic/confirm_delete.html' %}
+
+{% block title %}Delete Challenge - SportConnect{% endblock %}
+
+{% block heading %}Delete Challenge{% endblock %}
+{% block back_url %}{% url 'challenges:challenge_detail' challenge.slug %}{% endblock %}
+{% block back_label %}Back to challenge{% endblock %}
+{% block warning_body %}<p>Deleting <strong>{{ challenge.title }}</strong> cannot be undone. Participant progress and related challenge records will also be deleted.</p>{% endblock %}
+{% block confirm_label %}Delete challenge{% endblock %}
+{% block cancel_url %}{% url 'challenges:challenge_detail' challenge.slug %}{% endblock %}

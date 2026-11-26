@@ -1,0 +1,80 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% load core_tags %}
+
+{% block title %}{{ article.meta_title|default:article.title }} - SportConnect{% endblock %}
+{% block meta_description %}{{ article.meta_description|default:article.excerpt|default:article.title|striptags|truncatechars:300 }}{% endblock %}
+{% block og_type %}article{% endblock %}
+{% block og_title %}{{ article.meta_title|default:article.title }}{% endblock %}
+{% block og_description %}{{ article.meta_description|default:article.excerpt|default:article.title|striptags|truncatechars:300 }}{% endblock %}
+{% block og_url %}{{ request.build_absolute_uri }}{% endblock %}
+{% block twitter_title %}{{ article.meta_title|default:article.title }}{% endblock %}
+{% block twitter_description %}{{ article.meta_description|default:article.excerpt|default:article.title|striptags|truncatechars:300 }}{% endblock %}
+{% block twitter_card %}{% if social_image_url %}summary_large_image{% else %}summary{% endif %}{% endblock %}
+{% block extra_head %}
+{% if structured_data %}<script type="application/ld+json">{% json_ld structured_data %}</script>{% endif %}
+{% if article.visibility != "public" or article.status != "published" %}<meta name="robots" content="noindex,nofollow">{% endif %}
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-container">
+  {% url 'education:article_list' as ph_url %}
+{% include "includes/_page_header.html" with back_url=ph_url back_label="Back" title=article.title %}
+  
+  <article class="sc-article">
+    {% if article.topic or article.skill_level or article.expert_verified %}
+    <p class="sc-card__meta">
+      {% if article.topic %}{{ article.topic }} · {% endif %}{{ article.get_skill_level_display }}
+      {% if article.expert_verified %} · {% include "includes/_verification_badge.html" with kind="expert" label="Expert verified" %}{% endif %}
+    </p>
+    {% endif %}
+    {% if user.is_authenticated %}
+    <form method="post" action="{% url 'education:bookmark_toggle' %}" class="sc-form sc-mb-075">
+      {% csrf_token %}
+      <input type="hidden" name="target" value="education.article">
+      <input type="hidden" name="object_id" value="{{ article.pk }}">
+      <input type="hidden" name="next" value="{{ request.path }}">
+      <button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">Bookmark / save for later</button>
+    </form>
+    {% endif %}
+    {% if article.cover_asset %}<img src="{{ article.cover_asset.file.url }}" alt="{{ article.cover_asset.alt_text|default:article.title }}" class="sc-article__img" loading="lazy">{% endif %}
+    <div class="sc-article__body">
+      {{ article.body|safe }}
+    </div>
+  </article>
+  {% if article.visibility == "public" and article.status == "published" %}
+  <section class="sc-card sc-mt-2" >
+    <div class="sc-card__body">
+      <h2 class="sc-card__title">Share this article</h2>
+      {% include "includes/_share_buttons.html" with share_title=article.meta_title|default:article.title share_text=article.excerpt|default:article.title|truncatechars:160 %}
+    </div>
+  </section>
+  {% endif %}
+  <section class="sc-section" id="learning-comments">
+    <h2>Questions and discussion</h2>
+    {% for comment in learning_comments %}
+    <div class="sc-card">
+      <div class="sc-card__body">
+        <p><strong>{{ comment.author|display_name }}</strong></p>
+        <p>{{ comment.body|linebreaksbr }}</p>
+        <p class="sc-card__meta">{{ comment.created_at|sc_datetime }}
+          · {% include "posts/partials/_comment_actions.html" with comment=comment %}
+        </p>
+        {% for reply in comment.replies.all %}
+        <p class="sc-text--sm"><strong>{{ reply.author|display_name }}:</strong> {{ reply.body|linebreaksbr }}
+          · {% include "posts/partials/_comment_actions.html" with comment=reply message="Delete this reply?" %}
+        </p>
+        {% endfor %}
+      </div>
+    </div>
+    {% empty %}{% include "includes/_empty_state.html" with message="No questions or comments yet." %}{% endfor %}
+    {% if user.is_authenticated %}
+    <form method="post" action="{% url 'education:article_comment' article.slug %}" class="sc-form">
+      {% csrf_token %}
+      <textarea name="body" class="sc-input" rows="3" placeholder="Ask a question or add insight" required></textarea>
+      <button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Post comment</button>
+    </form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

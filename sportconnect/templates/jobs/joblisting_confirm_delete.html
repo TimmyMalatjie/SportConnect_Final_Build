@@ -1,0 +1,10 @@
+{% extends 'generic/confirm_delete.html' %}
+
+{% block title %}Delete Job - SportConnect{% endblock %}
+
+{% block heading %}Delete job listing{% endblock %}
+{% block back_url %}{% url 'jobs:joblisting_detail' joblisting.slug %}{% endblock %}
+{% block back_label %}Back to listing{% endblock %}
+{% block warning_body %}<p>Deleting <strong>{{ joblisting.title }}</strong> cannot be undone. Applications for this listing will also be deleted.</p>{% endblock %}
+{% block confirm_label %}Delete listing{% endblock %}
+{% block cancel_url %}{% url 'jobs:joblisting_detail' joblisting.slug %}{% endblock %}

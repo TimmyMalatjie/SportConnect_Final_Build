@@ -1,0 +1,22 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}Request account deletion - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'privacy:datadeletionrequest_list' as ph_url %}
+{% include "includes/_page_header.html" with back_url=ph_url back_label="Back" title="Request account deletion" %}
+
+<div class="sc-card sc-card--warning">
+  <div class="sc-card__body">
+    <p>This submits a POPIA deletion request. Your data is reviewed before removal.</p>
+    <form method="post" class="sc-form">
+      {% csrf_token %}
+      {% include "includes/_form_fields.html" %}
+      <div class="sc-form__actions">
+        <button type="submit" class="sc-btn sc-btn--danger">Submit request</button>
+        <a href="{% url 'privacy:datadeletionrequest_list' %}" class="sc-btn sc-btn--secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

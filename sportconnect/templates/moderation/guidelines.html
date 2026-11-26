@@ -1,0 +1,137 @@
+{% extends "layouts/dashboard.html" %}
+{% block title %}Community Guidelines – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <h1>📋 Community Guidelines</h1>
+  <div>
+    <a href="{% url 'moderation:safety_center' %}" class="sc-btn sc-btn--secondary sc-btn--sm">🛡️ Safety centre</a>
+    <a href="{% url 'moderation:report_create' %}" class="sc-btn sc-btn--secondary sc-btn--sm">🚩 Report content</a>
+  </div>
+</div>
+
+<div  class="sc-max-w-lg sc-col sc-col--2xl">
+
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <p>SportConnect is built for athletes, coaches, enthusiasts and sports communities across South Africa and beyond. These guidelines exist to keep this space safe, respectful and genuinely useful for everyone — from elite competitors to weekend warriors.</p>
+      <p class="sc-mt-075">Violations are reviewed by our moderation team. Serious or repeated violations result in content removal, account suspension or a permanent ban.</p>
+    </div>
+  </div>
+
+  {# ── 1. Reporting ── #}
+  <div class="sc-card">
+    <div class="sc-card__header">
+      <span class="sc-text--bold">🚩 1. Reporting Inappropriate Content</span>
+    </div>
+    <div class="sc-card__body sc-col">
+      <p class="sc-text--sm">Use the Report button on any post, comment, profile or message to flag content that violates these guidelines. You can report:</p>
+      <ul class="sc-reply-col">
+        <li class="sc-text--sm"><strong>Spam</strong> — repetitive, irrelevant or commercial content posted without permission.</li>
+        <li class="sc-text--sm"><strong>Harassment or bullying</strong> — targeted, repeated negative behaviour directed at a person.</li>
+        <li class="sc-text--sm"><strong>Hate speech</strong> — content that attacks a person based on race, gender, religion, disability, sexual orientation or nationality.</li>
+        <li class="sc-text--sm"><strong>Inappropriate content</strong> — graphic, sexual or otherwise unsuitable material.</li>
+        <li class="sc-text--sm"><strong>Impersonation</strong> — pretending to be another athlete, coach or public figure.</li>
+        <li class="sc-text--sm"><strong>Body shaming</strong> — mocking or criticising someone's physical appearance or body composition.</li>
+        <li class="sc-text--sm"><strong>PED promotion</strong> — encouraging or facilitating the use of banned performance-enhancing substances.</li>
+        <li class="sc-text--sm"><strong>Community guidelines violation</strong> — any other breach of these rules.</li>
+      </ul>
+      <p class="sc-text--sm sc-text--muted">Reports with three or more submissions for bullying, body shaming, hate speech or PED promotion are automatically escalated to a priority case. False reports are themselves a violation.</p>
+    </div>
+  </div>
+
+  {# ── 2. Block & Mute ── #}
+  <div class="sc-card">
+    <div class="sc-card__header">
+      <span class="sc-text--bold">🔇 2. Block and Mute</span>
+    </div>
+    <div class="sc-card__body sc-col">
+      <p class="sc-text--sm">You are always in control of who can interact with you.</p>
+      <div class="sc-col sc-col--tight">
+        <div class="sc-text--sm">
+          <strong>Block</strong> — the blocked user cannot view your profile, follow you, send you messages or see your content in their feed. The block is mutual and silent. Manage your blocked list from
+          <a href="{% url 'connections:user_blocked_list' %}">Account → Blocked users</a>.
+        </div>
+        <div class="sc-text--sm">
+          <strong>Mute</strong> — you stop seeing a user's posts in your feed without notifying them. They can still interact with you. Manage your muted list from
+          <a href="{% url 'connections:user_muted_list' %}">Account → Muted users</a>.
+        </div>
+      </div>
+      <p class="sc-text--sm sc-text--muted">Blocking or muting someone does not automatically submit a report. If the behaviour violates these guidelines, please also report it.</p>
+    </div>
+  </div>
+
+  {# ── 3. Community guidelines enforcement ── #}
+  <div class="sc-card">
+    <div class="sc-card__header">
+      <span class="sc-text--bold">⚖️ 3. Enforcement</span>
+    </div>
+    <div class="sc-card__body sc-col">
+      <p class="sc-text--sm">Our moderation team reviews every report. Possible outcomes include:</p>
+      <ul class="sc-reply-col">
+        <li class="sc-text--sm"><strong>Warning</strong> — a formal notice sent to the account.</li>
+        <li class="sc-text--sm"><strong>Content removal</strong> — the offending post, comment or media is removed.</li>
+        <li class="sc-text--sm"><strong>Content hidden</strong> — content is hidden pending review.</li>
+        <li class="sc-text--sm"><strong>Temporary suspension</strong> — account access is restricted for a set period.</li>
+        <li class="sc-text--sm"><strong>Permanent ban</strong> — the account is permanently removed from SportConnect.</li>
+      </ul>
+      <p class="sc-text--sm sc-text--muted">If you believe a moderation decision was incorrect, you may submit an appeal from your Reports page. Appeals are reviewed by a senior moderator within 5 business days.</p>
+    </div>
+  </div>
+
+  {# ── 4. Body positivity & anti-bullying ── #}
+  <div class="sc-card">
+    <div class="sc-card__header">
+      <span class="sc-text--bold">💪 4. Body Positivity &amp; Anti-Bullying</span>
+    </div>
+    <div class="sc-card__body sc-col">
+      <p class="sc-text--sm">Sport is for every body. SportConnect has a zero-tolerance policy for content that:</p>
+      <ul class="sc-reply-col">
+        <li class="sc-text--sm">Mocks, shames or demeans a person's body size, shape, weight or physical appearance.</li>
+        <li class="sc-text--sm">Promotes unhealthy weight-loss methods, extreme dieting or disordered eating as aspirational.</li>
+        <li class="sc-text--sm">Targets an individual with repeated negative comments, messages or reactions intended to intimidate or distress.</li>
+        <li class="sc-text--sm">Encourages others to pile on or harass a specific person.</li>
+        <li class="sc-text--sm">Uses sport performance as a basis to demean someone's worth as a person.</li>
+      </ul>
+      <p class="sc-text--sm">Constructive coaching feedback, honest race recaps and performance analysis are welcome — the line is intent and impact. If your content could make someone feel unsafe or worthless, don't post it.</p>
+    </div>
+  </div>
+
+  {# ── 5. PED policy ── #}
+  <div class="sc-card">
+    <div class="sc-card__header">
+      <span class="sc-text--bold">🚫 5. Performance-Enhancing Drug (PED) Policy</span>
+    </div>
+    <div class="sc-card__body sc-col">
+      <p class="sc-text--sm">SportConnect supports clean sport. The following is <strong>not permitted</strong>:</p>
+      <ul class="sc-reply-col">
+        <li class="sc-text--sm">Promoting, selling, sourcing or recommending substances on the World Anti-Doping Agency (WADA) prohibited list.</li>
+        <li class="sc-text--sm">Sharing dosing protocols, cycling guides or procurement advice for banned substances.</li>
+        <li class="sc-text--sm">Glorifying or normalising PED use as a path to athletic success.</li>
+        <li class="sc-text--sm">Directing users to third-party platforms for the purpose of obtaining prohibited substances.</li>
+      </ul>
+      <p class="sc-text--sm">The following <strong>is permitted</strong>:</p>
+      <ul class="sc-reply-col">
+        <li class="sc-text--sm">Educational discussion of anti-doping rules, testing procedures and athlete rights.</li>
+        <li class="sc-text--sm">Sharing news about doping cases in sport (factual, not promotional).</li>
+        <li class="sc-text--sm">Discussing legal supplements, nutrition and recovery methods.</li>
+        <li class="sc-text--sm">Advocating for clean sport and supporting athletes who speak out.</li>
+      </ul>
+      <p class="sc-text--sm sc-text--muted">PED promotion reports are treated as high-priority and reviewed within 24 hours. Accounts found to be actively facilitating PED procurement are permanently banned and reported to relevant sporting bodies where appropriate.</p>
+    </div>
+  </div>
+
+  {# ── Footer actions ── #}
+  <div class="sc-card">
+    <div class="sc-card__body sc-d-flex sc-gap-075 sc-flex--wrap">
+      <a href="{% url 'moderation:report_create' %}" class="sc-btn sc-btn--primary sc-btn--sm">🚩 Report content</a>
+      <a href="{% url 'connections:user_blocked_list' %}" class="sc-btn sc-btn--secondary sc-btn--sm">🔒 Manage blocked users</a>
+      <a href="{% url 'connections:user_muted_list' %}" class="sc-btn sc-btn--secondary sc-btn--sm">🔇 Manage muted users</a>
+      {% if request.user.is_authenticated %}
+      <a href="{% url 'moderation:report_list' %}" class="sc-btn sc-btn--text sc-btn--sm">My reports</a>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+{% endblock %}

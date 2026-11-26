@@ -1,0 +1,11 @@
+{% extends 'generic/confirm_delete.html' %}
+
+{% block title %}Delete testimonial - SportConnect{% endblock %}
+
+{% block heading %}Delete testimonial{% endblock %}
+{% block back_url %}{% url 'reputation:testimonial_list' %}{% endblock %}
+{% block back_label %}Testimonials{% endblock %}
+{% block warning_body %}<p>Deleting this testimonial cannot be undone.</p>{% endblock %}
+{% block card_class %} sc-max-w-sm{% endblock %}
+{% block confirm_label %}Delete{% endblock %}
+{% block cancel_url %}{% url 'reputation:testimonial_list' %}{% endblock %}

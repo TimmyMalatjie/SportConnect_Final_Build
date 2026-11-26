@@ -1,0 +1,285 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+
+{% block title %}Medical Profile - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <a href="{% url 'health:medicalprofile_list' %}" class="sc-link--back">&larr; Medical profile</a>
+    <h1>Medical profile</h1>
+    <p class="sc-text--muted">Private health information is only visible to you and people you explicitly authorize.</p>
+  </div>
+  <div class="sc-flex sc-gap-075">
+    <a href="{% url 'health:access_log' %}" class="sc-btn sc-btn--secondary">Access log</a>
+    <a href="{% url 'health:medical_profile' %}" class="sc-btn sc-btn--secondary">Edit profile</a>
+  </div>
+</div>
+
+<div class="sc-card sc-mb-3" >
+  <div class="sc-card__body">
+    <dl class="sc-grid-fit">
+      <div><dt class="sc-text--sm sc-text--muted">Blood type</dt><dd>{{ medicalprofile.blood_type|default:"Not provided" }}</dd></div>
+      <div><dt class="sc-text--sm sc-text--muted">Last updated</dt><dd>{{ medicalprofile.updated_at|sc_datetime }}</dd></div>
+    </dl>
+    {% if medicalprofile.notes %}<p class="sc-mt-075"><strong>Notes:</strong> {{ medicalprofile.notes|linebreaksbr }}</p>{% endif %}
+  </div>
+</div>
+
+{# ── Allergies ── #}
+<section class="sc-section">
+  <div class="sc-page-header sc-mb-075">
+    <h2>⚠️ Allergies</h2>
+    <a href="{% url 'health:health_record_create' 'allergy' %}" class="sc-btn sc-btn--secondary sc-btn--sm">+ Add</a>
+  </div>
+  {% with items=medicalprofile.allergies.all %}
+  {% if items %}
+  <div class="sc-card"><div class="sc-card__body"><ul class="sc-list--plain">
+    {% for a in items %}
+    <li class="sc-row-item">
+      <span class="sc-flex-1 sc-min-w-md"><strong>{{ a.substance }}</strong> — {{ a.get_severity_display }}{% if a.notes %} · {{ a.notes }}{% endif %}</span>
+      <a href="{% url 'health:health_record_update' 'allergy' a.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+      <a href="{% url 'health:health_record_delete' 'allergy' a.pk %}" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger" >Delete</a>
+    </li>
+    {% endfor %}
+  </ul></div></div>
+  {% else %}<p class="sc-text--muted">No allergies recorded.</p>{% endif %}
+  {% endwith %}
+</section>
+
+{# ── Medications ── #}
+<section class="sc-section">
+  <div class="sc-page-header sc-mb-075">
+    <h2>💊 Medications</h2>
+    <a href="{% url 'health:health_record_create' 'medication' %}" class="sc-btn sc-btn--secondary sc-btn--sm">+ Add</a>
+  </div>
+  {% with items=medicalprofile.medications.all %}
+  {% if items %}
+  <div class="sc-card"><div class="sc-card__body"><ul class="sc-list--plain">
+    {% for m in items %}
+    <li class="sc-row-item">
+      <span class="sc-flex-1 sc-min-w-md"><strong>{{ m.name }}</strong>{% if m.dosage %} {{ m.dosage }}{% endif %}{% if m.frequency %} · {{ m.frequency }}{% endif %}{% if not m.is_current %} <span class="sc-status sc-status--cancelled">ended</span>{% endif %}</span>
+      <a href="{% url 'health:health_record_update' 'medication' m.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+      <a href="{% url 'health:health_record_delete' 'medication' m.pk %}" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger" >Delete</a>
+    </li>
+    {% endfor %}
+  </ul></div></div>
+  {% else %}<p class="sc-text--muted">No medications recorded.</p>{% endif %}
+  {% endwith %}
+</section>
+
+{# ── Injuries ── #}
+<section class="sc-section">
+  <div class="sc-page-header sc-mb-075">
+    <h2>🩹 Injury history</h2>
+    <a href="{% url 'health:injury_create' %}" class="sc-btn sc-btn--secondary sc-btn--sm">+ Add</a>
+  </div>
+  {% if injuries %}
+  <div class="sc-card"><div class="sc-card__body"><ul class="sc-list--plain">
+    {% for injury in injuries %}
+    <li class="sc-row-item">
+      <span class="sc-flex-1 sc-min-w-md"><strong>{{ injury.title }}</strong>{% if injury.body_part %} — {{ injury.body_part }}{% endif %} · {{ injury.get_severity_display }}{% if injury.occurred_on %} · {{ injury.occurred_on|sc_date }}{% endif %}{% if injury.recovered_on %} → recovered {{ injury.recovered_on|sc_date }}{% endif %}</span>
+      <a href="{% url 'health:injury_update' injury.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+      <form class="sc-inline" method="post" action="{% url 'health:injury_delete' injury.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger" >Delete</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul></div></div>
+  {% else %}<p class="sc-text--muted">No injury records yet.</p>{% endif %}
+</section>
+
+{# ── Vaccinations ── #}
+<section class="sc-section">
+  <div class="sc-page-header sc-mb-075">
+    <h2>💉 Vaccinations</h2>
+    <a href="{% url 'health:health_record_create' 'vaccination' %}" class="sc-btn sc-btn--secondary sc-btn--sm">+ Add</a>
+  </div>
+  {% with items=medicalprofile.vaccinations.all %}
+  {% if items %}
+  <div class="sc-card"><div class="sc-card__body"><ul class="sc-list--plain">
+    {% for v in items %}
+    <li class="sc-row-item">
+      <span class="sc-flex-1 sc-min-w-md"><strong>{{ v.name }}</strong> · {{ v.administered_on|sc_date }}{% if v.next_due_on %} · next due {{ v.next_due_on|sc_date }}{% endif %}</span>
+      <a href="{% url 'health:health_record_update' 'vaccination' v.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+      <a href="{% url 'health:health_record_delete' 'vaccination' v.pk %}" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger" >Delete</a>
+    </li>
+    {% endfor %}
+  </ul></div></div>
+  {% else %}<p class="sc-text--muted">No vaccinations recorded.</p>{% endif %}
+  {% endwith %}
+</section>
+
+{# ── Emergency contacts ── #}
+<section class="sc-section">
+  <div class="sc-page-header sc-mb-075">
+    <h2>📞 Emergency contacts</h2>
+    <a href="{% url 'health:health_record_create' 'emergency-contact' %}" class="sc-btn sc-btn--secondary sc-btn--sm">+ Add</a>
+  </div>
+  {% with items=medicalprofile.emergency_contacts.all %}
+  {% if items %}
+  <div class="sc-card"><div class="sc-card__body"><ul class="sc-list--plain">
+    {% for c in items %}
+    <li class="sc-row-item">
+      <span class="sc-flex-1 sc-min-w-md"><strong>{{ c.name }}</strong>{% if c.relationship %} — {{ c.relationship }}{% endif %} · {{ c.phone }}</span>
+      <a href="{% url 'health:health_record_update' 'emergency-contact' c.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+      <a href="{% url 'health:health_record_delete' 'emergency-contact' c.pk %}" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger" >Delete</a>
+    </li>
+    {% endfor %}
+  </ul></div></div>
+  {% else %}<p class="sc-text--muted">No emergency contacts recorded.</p>{% endif %}
+  {% endwith %}
+</section>
+
+{# ── Insurance ── #}
+<section class="sc-section">
+  <div class="sc-page-header sc-mb-075">
+    <h2>🛡 Insurance</h2>
+    <a href="{% url 'health:health_record_create' 'insurance' %}" class="sc-btn sc-btn--secondary sc-btn--sm">+ Add</a>
+  </div>
+  {% with items=medicalprofile.insurance_details.all %}
+  {% if items %}
+  <div class="sc-card"><div class="sc-card__body"><ul class="sc-list--plain">
+    {% for i in items %}
+    <li class="sc-row-item">
+      <span class="sc-flex-1 sc-min-w-md"><strong>{{ i.provider_name }}</strong>{% if i.medical_scheme %} — {{ i.medical_scheme }}{% endif %}{% if i.policy_number %} · Policy {{ i.policy_number }}{% endif %}{% if i.member_number %} · Member {{ i.member_number }}{% endif %}</span>
+      <a href="{% url 'health:health_record_update' 'insurance' i.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+      <a href="{% url 'health:health_record_delete' 'insurance' i.pk %}" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger" >Delete</a>
+    </li>
+    {% endfor %}
+  </ul></div></div>
+  {% else %}<p class="sc-text--muted">No insurance details recorded.</p>{% endif %}
+  {% endwith %}
+</section>
+
+{# ── Medical clearances ── #}
+<section class="sc-section">
+  <div class="sc-page-header sc-mb-075">
+    <h2>✅ Medical clearances</h2>
+    <a href="{% url 'health:health_record_create' 'clearance' %}" class="sc-btn sc-btn--secondary sc-btn--sm">+ Add</a>
+  </div>
+  {% with items=medicalprofile.medical_clearances.all %}
+  {% if items %}
+  <div class="sc-card"><div class="sc-card__body"><ul class="sc-list--plain">
+    {% for c in items %}
+    <li class="sc-row-item">
+      <span class="sc-flex-1 sc-min-w-md"><strong>{{ c.cleared_for }}</strong> · issued {{ c.issued_on|sc_date }}{% if c.expires_on %} · expires {{ c.expires_on|sc_date }}{% endif %}{% if c.practitioner %} · {{ c.practitioner|display_name }}{% endif %}</span>
+      <a href="{% url 'health:health_record_update' 'clearance' c.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+      <a href="{% url 'health:health_record_delete' 'clearance' c.pk %}" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger" >Delete</a>
+    </li>
+    {% endfor %}
+  </ul></div></div>
+  {% else %}<p class="sc-text--muted">No medical clearances recorded.</p>{% endif %}
+  {% endwith %}
+</section>
+
+{# ── Physio notes ── #}
+<section class="sc-section">
+  <div class="sc-page-header sc-mb-075">
+    <h2>🧑‍⚕️ Physio session notes</h2>
+    <a href="{% url 'health:health_record_create' 'physio-note' %}" class="sc-btn sc-btn--secondary sc-btn--sm">+ Add</a>
+  </div>
+  {% with items=medicalprofile.physio_session_notes.all %}
+  {% if items %}
+  <div class="sc-card"><div class="sc-card__body"><ul class="sc-list--plain">
+    {% for n in items %}
+    <li class="sc-list-item">
+      <div class="sc-flex sc-row sc-flex--wrap">
+        <strong>{{ n.session_on|sc_date }}</strong>
+        <span class="sc-text--sm sc-text--muted">by {{ n.author|display_name }}</span>
+        <span class="sc-ml-auto">
+          <a href="{% url 'health:health_record_update' 'physio-note' n.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+          <a href="{% url 'health:health_record_delete' 'physio-note' n.pk %}" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger" >Delete</a>
+        </span>
+      </div>
+      <p class="sc-card__text sc-m-025-0">{{ n.notes|linebreaksbr }}</p>
+    </li>
+    {% endfor %}
+  </ul></div></div>
+  {% else %}<p class="sc-text--muted">No physio notes recorded.</p>{% endif %}
+  {% endwith %}
+</section>
+
+{# ── Rehabilitation ── #}
+<section class="sc-section">
+  <div class="sc-page-header sc-mb-075">
+    <h2>🏋️ Rehabilitation</h2>
+    <a href="{% url 'health:health_record_create' 'rehab-program' %}" class="sc-btn sc-btn--secondary sc-btn--sm">+ Add program</a>
+  </div>
+  {% with programs=medicalprofile.rehabilitation_programs.all %}
+  {% if programs %}
+    {% for p in programs %}
+    <div class="sc-card sc-mb-075">
+      <div class="sc-card__body">
+        <div class="sc-flex sc-row sc-flex--wrap">
+          <h3 class="sc-card__title sc-m-0">{{ p.name }}</h3>
+          <span class="sc-status sc-status--active">{{ p.get_status_display }}</span>
+          <span class="sc-ml-auto">
+            <a href="{% url 'health:health_record_update' 'rehab-program' p.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+            <a href="{% url 'health:health_record_delete' 'rehab-program' p.pk %}" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger" >Delete</a>
+            <a href="{% url 'health:health_record_create' 'rehab-log' %}?program={{ p.pk }}" class="sc-btn sc-btn--secondary sc-btn--sm">+ Log session</a>
+          </span>
+        </div>
+        {% if p.goal %}<p class="sc-card__text">{{ p.goal|linebreaksbr }}</p>{% endif %}
+        <p class="sc-card__meta">
+          {% if p.starts_on %}{{ p.starts_on|sc_date }}{% endif %}{% if p.ends_on %} → {{ p.ends_on|sc_date }}{% endif %}
+        </p>
+        {% with logs=p.logs.all %}
+        {% if logs %}
+        <ul class="sc-list--plain sc-pt-05">
+          {% for log in logs %}
+          <li class="sc-py-035 sc-list-item--top-border sc-text--sm">
+            <strong>{{ log.logged_on|sc_date }}</strong>
+            {% if log.exercises_done %} — {{ log.exercises_done|truncatewords:20 }}{% endif %}
+            <span class="sc-ml-auto">
+              <a href="{% url 'health:health_record_update' 'rehab-log' log.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+              <a href="{% url 'health:health_record_delete' 'rehab-log' log.pk %}" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger" >Delete</a>
+            </span>
+          </li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+        {% endwith %}
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}<p class="sc-text--muted">No rehabilitation programs yet.</p>{% endif %}
+  {% endwith %}
+</section>
+
+{# ── Data shares ── #}
+<section class="sc-section">
+  <div class="sc-page-header sc-mb-075">
+    <h2>🔓 Shared access</h2>
+    <a href="{% url 'health:medical_profile' %}" class="sc-btn sc-btn--secondary sc-btn--sm">Manage shares</a>
+  </div>
+  {% with shares=medicalprofile.data_shares.all %}
+  {% if shares %}
+  <div class="sc-card"><div class="sc-card__body"><ul class="sc-list--plain">
+    {% for share in shares %}
+    <li class="sc-row-item">
+      <span class="sc-flex-1 sc-min-w-md">
+        Shared with <strong>{{ share.recipient|display_name }}</strong>
+        · {{ share.purpose }} · since {{ share.granted_on|sc_date }}
+        {% if share.expires_on %} · expires {{ share.expires_on|sc_date }}{% endif %}
+        {% if share.emergency_access %} · emergency access enabled{% endif %}
+        {% if not share.is_active %}<span class="sc-status sc-status--cancelled">revoked</span>{% endif %}
+      </span>
+      {% if share.is_active %}
+      <form class="sc-inline" method="post" action="{% url 'health:health_share_revoke' share.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger" >Revoke</button>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul></div></div>
+  {% else %}<p class="sc-text--muted">No one has been given access to your health data.</p>{% endif %}
+  {% endwith %}
+</section>
+
+<div class="sc-card__footer sc-mt-2" >
+  <a href="{% url 'health:medicalprofile_delete' %}" class="sc-btn sc-btn--danger">Delete profile</a>
+</div>
+{% endblock %}

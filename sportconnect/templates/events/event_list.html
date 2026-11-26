@@ -1,0 +1,92 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Events – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <h1>Events</h1>
+  <div class="sc-flex sc-row">
+    <div class="sc-tabs sc-d-flex sc-gap-025" role="tablist" aria-label="Event date filter">
+      <a href="{% url 'events:event_list' %}{% if request.GET.scope %}?scope={{ request.GET.scope }}{% endif %}" class="sc-tab {% if not request.GET.filter and not request.GET.scope %}sc-tab--active{% endif %}" role="tab" aria-selected="{% if not request.GET.filter and not request.GET.scope %}true{% else %}false{% endif %}">All</a>
+      <a href="{% url 'events:event_list' %}?filter=upcoming{% if request.GET.scope %}&scope={{ request.GET.scope }}{% endif %}" class="sc-tab {% if request.GET.filter == 'upcoming' %}sc-tab--active{% endif %}" role="tab" aria-selected="{% if request.GET.filter == 'upcoming' %}true{% else %}false{% endif %}">Upcoming</a>
+      <a href="{% url 'events:event_list' %}?filter=past{% if request.GET.scope %}&scope={{ request.GET.scope }}{% endif %}" class="sc-tab {% if request.GET.filter == 'past' %}sc-tab--active{% endif %}" role="tab" aria-selected="{% if request.GET.filter == 'past' %}true{% else %}false{% endif %}">Past</a>
+      {% if user.is_authenticated %}
+      <a href="{% url 'events:event_list' %}?scope=organized" class="sc-tab {% if request.GET.scope == 'organized' %}sc-tab--active{% endif %}" role="tab" aria-selected="{% if request.GET.scope == 'organized' %}true{% else %}false{% endif %}">Organized</a>
+      {% endif %}
+    </div>
+
+    <details class="sc-collapse sc-collapse--details sc-filter-disclosure"{% if request.GET %} open{% endif %}>
+      <summary class="sc-filter-disclosure__toggle">Filters</summary>
+      <div class="sc-collapse__body">
+    <form method="get" class="sc-form sc-form--filters sc-mb-2" >
+      {% if request.GET.filter %}<input type="hidden" name="filter" value="{{ request.GET.filter }}">{% endif %}
+      <div class="sc-form__group">
+        <select name="event_type" class="sc-input">
+          <option value="">All event types</option>
+          {% for value,label in event_type_choices|default:'' %}
+          <option value="{{ value }}" {% if request.GET.event_type == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="sc-form__group">
+        <select name="interest" class="sc-input">
+          <option value="">All interests</option>
+          {% for interest in interest_choices %}
+          <option value="{{ interest.pk }}" {% if request.GET.interest == interest.pk|stringformat:"s" %}selected{% endif %}>{{ interest.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="sc-form__group"><input name="location" value="{{ request.GET.location }}" class="sc-input" placeholder="City or venue"></div>
+      <div class="sc-form__group"><input name="q" value="{{ request.GET.q }}" class="sc-input" placeholder="Search events…"></div>
+      {% if request.GET.scope %}<input type="hidden" name="scope" value="{{ request.GET.scope }}">{% endif %}
+      <button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">Filter</button>
+    </form>
+      </div>
+    </details>
+    {% if user.is_authenticated %}
+    <a href="{% url 'events:event_create' %}" class="sc-btn sc-btn--primary">+ Create Event</a>
+    {% endif %}
+  </div>
+</div>
+
+{% if event_list %}
+<div class="sc-card-grid">
+  {% for event in event_list %}
+  <div class="sc-card sc-card--col">
+    {% if event.cover_image %}
+    <a href="{% url 'events:event_detail' event.slug %}">
+      <img class="sc-card__media" src="{{ event.cover_image.file.url }}" alt="{{ event.cover_image.alt_text|default:event.title }}">
+    </a>
+    {% endif %}
+    <div class="sc-card__body sc-flex-1">
+      <div class="sc-row sc-flex--between">
+        <span class="sc-status sc-status--{{ event.status }}">{{ event.get_event_type_display }}</span>
+        <span class="sc-text--sm sc-text--muted">{{ event.get_status_display }}</span>
+      </div>
+      <h3 class="sc-card__title sc-mt-1" >
+        <a href="{% url 'events:event_detail' event.slug %}" class="sc-link">{{ event.title }}</a>
+        {% include "includes/_whats_new_badge.html" with item=event %}
+      </h3>
+      {% if event.summary %}<p class="sc-card__text">{{ event.summary|truncatewords:20 }}</p>{% endif %}
+      <dl class="sc-dl sc-mt-075">
+        <dt>When</dt><dd>{{ event.starts_at|date:"D j M Y" }} &middot; {{ event.starts_at|date:"H:i" }}</dd>
+        {% if event.place_name %}<dt>Where</dt><dd>{{ event.place_name }}</dd>{% endif %}
+        {% if event.organizer %}<dt>By</dt><dd>{{ event.organizer|display_name }}</dd>{% endif %}
+      </dl>
+      <p class="sc-card__meta">👥 {{ event.going_count }} going{% if event.capacity %} / {{ event.capacity }} spots{% endif %}</p>
+    </div>
+    <div class="sc-card__footer">
+      <a href="{% url 'events:event_detail' event.slug %}" class="sc-btn sc-btn--primary sc-btn--sm">View Event</a>
+      {% if event.latitude and event.longitude %}
+      <a href="https://www.google.com/maps/search/?api=1&query={{ event.latitude }},{{ event.longitude }}" target="_blank" rel="noopener" class="sc-btn sc-btn--secondary sc-btn--sm">Map</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% url 'events:event_create' as cta_url %}
+{% include "includes/_empty_state.html" with icon="📅" headline="No events found." message="Browse upcoming races, competitions, training camps and community meetups." cta_url=cta_url cta_label="Create an event" %}
+{% endif %}
+{% endblock %}

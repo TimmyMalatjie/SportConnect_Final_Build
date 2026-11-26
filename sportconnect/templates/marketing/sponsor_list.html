@@ -1,0 +1,45 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}Sponsors – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <h1>Our Sponsors</h1>
+  <div>
+    {% if user.is_authenticated %}
+    <a href="{% url 'marketing:adplacement_mine' %}" class="sc-btn sc-btn--secondary">My ad placements</a>
+    <a href="{% url 'marketing:adplacement_submit' %}" class="sc-btn sc-btn--secondary">Advertise with us</a>
+    <a href="{% url 'marketing:revenue_share_mine' %}" class="sc-btn sc-btn--secondary">My earnings</a>
+    {% endif %}
+    {% if user.is_staff %}<a href="{% url 'marketing:sponsor_create' %}" class="sc-btn sc-btn--primary">+ New sponsor</a>{% endif %}
+  </div>
+</div>
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search sponsors…" %}
+
+{% if sponsor_list %}
+<div class="sc-card-grid">
+  {% for sponsor in sponsor_list %}
+  <div class="sc-card">
+    <div class="sc-card__body sc-text--center" >
+      {% if sponsor.logo_asset %}
+      <img src="{{ sponsor.logo_asset.file.url }}" alt="{{ sponsor.name }}" class="sc-sponsor-logo">
+      {% endif %}
+      <h3 class="sc-card__title">{{ sponsor.name }}</h3>
+      {% if sponsor.website_url %}
+      <a href="{{ sponsor.website_url }}" target="_blank" class="sc-btn sc-btn--text sc-btn--sm">Visit website</a>
+      {% endif %}
+      {% if user.is_staff %}
+      <div class="sc-mt-1" >
+        <a href="{% url 'marketing:sponsor_update' sponsor.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+        <a href="{% url 'marketing:sponsor_delete' sponsor.pk %}" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger" >Delete</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% if user.is_staff %}{% url 'marketing:sponsor_create' as cta_url %}{% endif %}
+{% include "includes/_empty_state.html" with icon="🤝" headline="No sponsors yet." message="Brands sponsoring athletes, events and clubs will appear here." cta_url=cta_url cta_label="Add a sponsor" %}
+{% endif %}
+{% endblock %}

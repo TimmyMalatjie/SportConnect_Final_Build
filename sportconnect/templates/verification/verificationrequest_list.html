@@ -1,0 +1,43 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+
+{% block title %}Verifications - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <h1>Verification requests</h1>
+    <p>Submit and track requests to verify your identity, qualifications or achievements.</p>
+  </div>
+  <div class="sc-page-header__actions">
+    {% if user.is_staff %}<a href="{% url 'verification:verification_queue' %}" class="sc-btn sc-btn--secondary">Review queue</a>{% endif %}
+    <a href="{% url 'verification:verificationrequest_create' %}" class="sc-btn sc-btn--primary">New request</a>
+  </div>
+</div>
+
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search requests…" %}
+{% include "includes/_status_tabs.html" %}
+
+{% if verificationrequest_list %}
+<div class="sc-table-responsive">
+  <table class="sc-table">
+    <thead><tr><th>Request</th><th>Status</th><th>Documents</th><th>Submitted</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for req in verificationrequest_list %}
+      <tr>
+        <td>{{ req.get_kind_display }}</td>
+        <td><span class="sc-badge sc-badge--{{ req.status }}">{{ req.get_status_display }}</span></td>
+        <td>{{ req.documents.count }}</td>
+        <td>{{ req.created_at|sc_date }}</td>
+        <td><a href="{% url 'verification:verificationrequest_detail' public_id=req.public_id %}" class="sc-btn sc-btn--secondary sc-btn--sm">View details</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% url 'verification:verificationrequest_create' as cta_url %}
+{% include "includes/_empty_state.html" with icon="✅" headline="No verification requests." message="Get verified to unlock badges, trust signals and coaching features." cta_url=cta_url cta_label="Start a request" %}
+{% endif %}
+{% endblock %}

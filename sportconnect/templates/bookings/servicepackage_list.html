@@ -1,0 +1,61 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}Service Packages - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-tabs sc-mb-1">
+  <a href="{% url 'bookings:servicepackage_list' %}" class="sc-tab {% if scope != 'browse' %}sc-tab--active{% endif %}">My packages</a>
+  <a href="{% url 'bookings:servicepackage_list' %}?scope=browse" class="sc-tab {% if scope == 'browse' %}sc-tab--active{% endif %}">Browse packages</a>
+  <a href="{% url 'bookings:packagepurchase_list' %}" class="sc-tab">My purchases</a>
+</div>
+
+{% if scope == 'browse' %}
+{% include "includes/_page_header.html" with title="Service packages" subtitle="Session bundles offered by professionals." %}
+{% else %}
+{% url 'bookings:servicepackage_create' as ph_url %}
+{% include "includes/_page_header.html" with title="Service packages" subtitle="Session bundles and pricing for your services." action_url=ph_url action_label="New package" action_class="sc-btn--primary" %}
+{% endif %}
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search packages…" %}
+{% if scope != 'browse' %}{% include "includes/_status_tabs.html" %}{% endif %}
+
+{% if servicepackage_list %}
+<div class="sc-table-responsive">
+  <table class="sc-table">
+    <thead><tr><th>Package</th><th>Service</th><th>Sessions</th><th>Price</th><th>Valid</th>{% if scope != 'browse' %}<th>Active</th>{% endif %}<th>Actions</th></tr></thead>
+    <tbody>
+      {% for pkg in servicepackage_list %}
+      <tr>
+        <td>{{ pkg.name }}</td>
+        <td>{{ pkg.service.name }}</td>
+        <td>{{ pkg.session_count }}</td>
+        <td>{{ pkg.price_amount }} {{ pkg.currency_code }}</td>
+        <td>{{ pkg.validity_days }}d</td>
+        {% if scope != 'browse' %}<td>{% if pkg.is_active %}Yes{% else %}No{% endif %}</td>{% endif %}
+        <td>
+          {% if scope == 'browse' %}
+            {% if pkg.service.owner_id == user.pk %}
+            <a href="{% url 'bookings:servicepackage_update' pkg.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+            {% else %}
+            <form method="post" action="{% url 'bookings:servicepackage_purchase' pkg.pk %}" class="sc-inline">
+              {% csrf_token %}
+              <button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Buy</button>
+            </form>
+            {% endif %}
+          {% else %}
+          <a href="{% url 'bookings:servicepackage_update' pkg.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+          <a href="{% url 'bookings:servicepackage_delete' pkg.pk %}" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger" >Delete</a>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% if scope == 'browse' %}
+{% include "includes/_empty_state.html" with icon="📦" headline="No packages available." message="Professionals haven't published any session packages yet." %}
+{% else %}
+{% include "includes/_empty_state.html" with icon="📦" headline="No packages yet." message="Bundle sessions into packages with pricing clients can book." cta_url=ph_url cta_label="Create your first package" %}
+{% endif %}
+{% endif %}
+{% endblock %}

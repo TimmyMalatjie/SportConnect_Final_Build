@@ -1,0 +1,29 @@
+{% comment %}
+Collapsible GET filter bar. Wraps a Django filter form (all widgets should
+carry class="sc-input") in a zero-JS <details> disclosure. Opens automatically
+when any GET param is present so applied filters stay visible.
+
+Usage:
+  {% include "includes/_collapsible_filters.html" with form=filter_form %}
+  {% include "includes/_collapsible_filters.html" with form=filter_form summary="Filter members" clear_url=object.get_absolute_url %}
+{% endcomment %}
+<details class="sc-collapse sc-collapse--details sc-filter-disclosure"{% if request.GET %} open{% endif %}>
+  <summary class="sc-filter-disclosure__toggle">{{ summary|default:"Filters" }}</summary>
+  <div class="sc-collapse__body">
+    <form method="get" class="sc-form sc-form--filters">
+      {% for field in form %}
+      {% if not field.is_hidden %}
+      <div class="sc-form__group">{% if show_labels %}{{ field.label_tag }}{% endif %}{{ field }}</div>
+      {% endif %}
+      {% endfor %}
+      <div class="sc-form__actions">
+        <button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">{{ submit_label|default:"Filter" }}</button>
+        {% if clear_url %}
+        <a href="{{ clear_url }}" class="sc-btn sc-btn--ghost sc-btn--sm">Clear</a>
+        {% elif request.GET %}
+        <a href="?" class="sc-btn sc-btn--ghost sc-btn--sm">Clear</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</details>

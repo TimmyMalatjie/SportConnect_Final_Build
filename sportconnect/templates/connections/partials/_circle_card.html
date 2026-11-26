@@ -1,0 +1,72 @@
+{% load core_tags %}
+<article class="sc-circle-card">
+  {% if circle.cover_image %}
+  <div class="sc-circle-card__cover">
+    <img src="{{ circle.cover_image.file.url }}" alt="{{ circle.name }} cover photo">
+  </div>
+  {% endif %}
+  <div class="sc-circle-card__body">
+    <div class="sc-between-top">
+      <div class="sc-row sc-flex">
+        {% if circle.avatar %}
+        <img class="sc-circle-card__avatar" src="{{ circle.avatar.file.url }}" alt="{{ circle.name }} avatar">
+        {% else %}
+        <div class="sc-circle-card__avatar sc-avatar--placeholder">{{ circle.name|first|upper }}</div>
+        {% endif %}
+        <div>
+          <h3 class="sc-card__title sc-m-0"><a class="sc-text-main" href="{{ circle.get_absolute_url }}">{{ circle.name }}</a></h3>
+          <p class="sc-card__meta sc-m-0">
+            {% if circle.sport %}🏅 {{ circle.sport.name }}{% endif %}
+            <span class="sc-status sc-status--{{ circle.visibility }}">{{ circle.get_visibility_display }}</span>
+          </p>
+        </div>
+      </div>
+    </div>
+    {% if circle.focus_area or circle.target_goal %}
+    <p class="sc-card__text">
+      {% if circle.focus_area %}<strong>Focus:</strong> {{ circle.focus_area }}{% endif %}
+      {% if circle.focus_area and circle.target_goal %} · {% endif %}
+      {% if circle.target_goal %}<strong>Goal:</strong> {{ circle.target_goal }}{% endif %}
+    </p>
+    {% elif circle.description %}
+    <p class="sc-card__text">{{ circle.description|truncatewords:20 }}</p>
+    {% endif %}
+    <div class="sc-between-top">
+      <p class="sc-card__meta sc-m-0">
+        👥 {{ circle.member_count }} member{{ circle.member_count|pluralize }}
+        · Owner: {{ circle.owner|display_name }}
+        {% if circle.pk in my_circle_ids %}· <strong>You</strong>{% endif %}
+      </p>
+      {% if circle.active_member_rows %}
+      <div class="sc-circle-card__facepile" aria-label="Members">
+        {% for m in circle.active_member_rows|slice:":5" %}
+        {% if m.user.profile.avatar %}
+        <img class="sc-circle-card__face" src="{{ m.user.profile.avatar.file.url }}" alt="{{ m.user|display_name }}">
+        {% else %}
+        <span class="sc-circle-card__face sc-avatar--placeholder">{{ m.user.get_short_name|first|upper }}</span>
+        {% endif %}
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="sc-card__footer">
+    <a href="{{ circle.get_absolute_url }}" class="sc-btn sc-btn--primary sc-btn--sm">View</a>
+    {% if circle.pk in my_pending_circle_ids %}
+    <span class="sc-badge">Request sent</span>
+    {% elif circle.pk not in my_circle_ids and user != circle.owner and circle.join_policy != 'invite_only' %}
+    <form class="sc-inline" method="post" action="{% url 'connections:trainingcircle_join' circle.slug %}">
+      {% csrf_token %}
+      <button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">{% if circle.join_policy == 'request' %}Request to join{% else %}Join{% endif %}</button>
+    </form>
+    {% elif circle.pk in my_circle_ids and user != circle.owner %}
+    <form class="sc-inline" method="post" action="{% url 'connections:trainingcircle_leave' circle.slug %}">
+      {% csrf_token %}
+      <button type="submit" class="sc-btn sc-btn--text sc-btn--sm">Leave</button>
+    </form>
+    {% endif %}
+    {% if request.user == circle.owner or request.user.is_staff %}
+    <a href="{% url 'connections:trainingcircle_update' circle.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit</a>
+    {% endif %}
+  </div>
+</article>

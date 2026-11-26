@@ -1,0 +1,104 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% load static %}
+{% block title %}Scorecard – {{ application.applicant|display_name }} – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <a href="{% url 'recruitment:recruitmentapplication_detail' application.pk %}" class="sc-link--back">&larr; Application</a>
+    <h1>Evaluation scorecard</h1>
+    <p class="sc-card__meta">{{ application.applicant|display_name }} · {{ post.title }}</p>
+  </div>
+</div>
+
+{% if evaluation_results %}
+<div class="sc-card sc-mb-2">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Previous assessments</h2>
+    {% for result in evaluation_results %}
+    <p class="sc-card__meta">
+      {{ result.get_outcome_display }}
+      {% if result.overall_score %}· {{ result.overall_score }}{% endif %}
+      · {{ result.created_at|sc_datetime }}
+    </p>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<form method="post" class="sc-form" id="scorecard-form">
+  {% csrf_token %}
+
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <h2 class="sc-card__title">Evaluation form</h2>
+      {% if evaluation_forms %}
+      <label for="eval-form">Form</label>
+      <select id="eval-form" name="form" class="sc-input js-eval-form">
+        <option value="">— General assessment (no criteria) —</option>
+        {% for form_obj in evaluation_forms %}
+        <option value="{{ form_obj.pk }}">{{ form_obj.name }}</option>
+        {% endfor %}
+      </select>
+      {% else %}
+      <p class="sc-text--muted">No evaluation forms defined for this post — record a general assessment below.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  {% for form_obj in evaluation_forms %}
+  <div class="sc-card sc-mt-2 js-criteria-block" data-eval-form="{{ form_obj.pk }}" hidden>
+    <div class="sc-card__body">
+      <h2 class="sc-card__title">{{ form_obj.name }}</h2>
+      {% if form_obj.instructions %}<p class="sc-text--sm">{{ form_obj.instructions }}</p>{% endif %}
+      {% for criterion in form_obj.criteria.all %}
+      <div class="sc-form__group">
+        <label for="score-{{ criterion.pk }}">{{ criterion.name }} <span class="sc-card__meta">(weight {{ criterion.weight }})</span></label>
+        <input id="score-{{ criterion.pk }}" name="score_{{ criterion.pk }}" type="number" step="0.5" min="0" max="10" class="sc-input" disabled>
+        {% if criterion.description %}<p class="sc-card__meta">{{ criterion.description }}</p>{% endif %}
+      </div>
+      {% empty %}
+      <p class="sc-text--muted">This form has no criteria yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+
+  <div class="sc-card sc-mt-2">
+    <div class="sc-card__body">
+      <h2 class="sc-card__title">Result</h2>
+      <div class="sc-form__group">
+        <label for="overall_score">Overall score</label>
+        <input id="overall_score" name="overall_score" type="number" step="0.01" min="0" max="100" class="sc-input" placeholder="Auto-calculated from criteria if left blank">
+      </div>
+      <div class="sc-form__group">
+        <label for="outcome">Outcome</label>
+        <select id="outcome" name="outcome" class="sc-input">
+          {% for value, label in outcome_choices %}
+          <option value="{{ value }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="sc-form__group">
+        <label for="notes">Notes</label>
+        <textarea id="notes" name="notes" class="sc-input" rows="4"></textarea>
+      </div>
+      <button type="submit" class="sc-btn sc-btn--primary">Record assessment</button>
+    </div>
+  </div>
+</form>
+
+<script>
+window.EVAL_FORMS = {
+  {% for form_obj in evaluation_forms %}
+  "{{ form_obj.pk }}": [
+    {% for criterion in form_obj.criteria.all %}
+    {"pk": {{ criterion.pk }}, "name": "{{ criterion.name|escapejs }}", "weight": {{ criterion.weight }}},
+    {% endfor %}
+  ],
+  {% endfor %}
+};
+</script>
+<script src="{% static 'recruitment/js/evaluation_scorecard.js' %}" defer></script>
+{% endblock %}

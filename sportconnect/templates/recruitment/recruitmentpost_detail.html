@@ -1,0 +1,241 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% load static %}
+
+{% block title %}{{ recruitmentpost.title }} - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <a href="{% url 'recruitment:recruitmentpost_list' %}" class="sc-link--back">&larr; Back to recruitment</a>
+    <h1>{{ recruitmentpost.title }}</h1>
+  </div>
+</div>
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <p class="sc-card__meta">{{ recruitmentpost.get_post_kind_display }} · {{ recruitmentpost.get_status_display }}</p>
+    {% if user.is_authenticated and match_score %}
+    <p class="sc-status sc-status--active">Match score: {{ match_score }}%</p>
+    {% endif %}
+    {% if recruitmentpost.description %}<p>{{ recruitmentpost.description|linebreaksbr }}</p>{% endif %}
+    {% if recruitmentpost.requirements %}
+    <h2>Requirements</h2>
+    <p>{{ recruitmentpost.requirements|linebreaksbr }}</p>
+    {% endif %}
+    <dl>
+      <dt>Team</dt><dd>{{ recruitmentpost.team.name }}</dd>
+      {% if recruitmentpost.positions %}<dt>Positions</dt><dd>{{ recruitmentpost.positions }}</dd>{% endif %}
+      {% if recruitmentpost.age_min or recruitmentpost.age_max %}
+      <dt>Age range</dt>
+      <dd>{% if recruitmentpost.age_min %}{{ recruitmentpost.age_min }}{% else %}Any{% endif %} – {% if recruitmentpost.age_max %}{{ recruitmentpost.age_max }}{% else %}Any{% endif %}</dd>
+      {% endif %}
+      {% if recruitmentpost.deadline_on %}<dt>Apply by</dt><dd>{{ recruitmentpost.deadline_on|sc_date }}</dd>{% endif %}
+      {% if recruitmentpost.trial_on %}<dt>Trial</dt><dd>{{ recruitmentpost.trial_on|sc_datetime }}</dd>{% endif %}
+      {% if recruitmentpost.trial_venue %}<dt>Venue</dt><dd>{{ recruitmentpost.trial_venue.name }}</dd>{% endif %}
+    </dl>
+  </div>
+  <div class="sc-card__footer">
+    {% if can_manage %}
+    <a href="{% url 'recruitment:recruitmentpost_update' recruitmentpost.slug %}" class="sc-btn sc-btn--secondary">Edit post</a>
+    <a href="{% url 'recruitment:recruitmentpost_delete' recruitmentpost.slug %}" class="sc-btn sc-btn--danger">Delete post</a>
+    {% elif user.is_authenticated and not has_applied and recruitmentpost.status == "active" %}
+    <form method="post" action="{% url 'recruitment:recruitmentpost_apply' recruitmentpost.slug %}" class="sc-form">
+      {% csrf_token %}
+      {% for field in application_form %}
+      <div class="sc-form__group">
+        {{ field.label_tag }}
+        {{ field }}
+        {% if field.errors %}<ul class="sc-form__errors">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+      {% endfor %}
+      <button type="submit" class="sc-btn sc-btn--primary">Submit application</button>
+    </form>
+    {% elif has_applied %}
+    <span class="sc-card__meta">Your application status: {{ application.get_status_display }}</span>
+    {% include "includes/_status_stepper.html" with steps=application_steps %}
+    <a href="{% url 'recruitment:recruitmentapplication_detail' application.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">Track application</a>
+    {% elif recruitmentpost.status != "active" %}
+    <span class="sc-card__meta">This post is no longer accepting applications.</span>
+    {% endif %}
+  </div>
+</div>
+
+{% if my_invitations %}
+<section class="sc-section">
+  <h2>Trial invitations</h2>
+  {% for invitation in my_invitations %}
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <h3 class="sc-card__title">{{ invitation.trial_session.title }}</h3>
+      <p class="sc-card__meta">{{ invitation.trial_session.starts_at|sc_datetime }} · {{ invitation.get_status_display }}</p>
+      {% if invitation.trial_session.venue %}<p class="sc-text--sm">{{ invitation.trial_session.venue.name }}</p>{% endif %}
+    </div>
+    {% if invitation.status == "invited" %}
+    <div class="sc-card__footer">
+      <form method="post" action="{% url 'recruitment:trialinvitation_respond' invitation.pk %}" class="sc-form">
+        {% csrf_token %}
+        <button type="submit" name="status" value="accepted" class="sc-btn sc-btn--primary">Accept</button>
+        <button type="submit" name="status" value="declined" class="sc-btn sc-btn--secondary">Decline</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if can_manage %}
+<section class="sc-section">
+  <h2>Trial sessions <a href="{% url 'recruitment:trialsession_create' recruitmentpost.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">+ Schedule</a>
+    <a href="{% url 'recruitment:trialinvitation_create' recruitmentpost.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">+ Invite</a></h2>
+  {% for session in trial_sessions %}
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <h3 class="sc-card__title">{{ session.title }} — {{ session.get_status_display }}</h3>
+      <p class="sc-card__meta">{{ session.starts_at|sc_datetime }}{% if session.ends_at %} – {{ session.ends_at|date:"H:i" }}{% endif %}{% if session.venue %} · {{ session.venue.name }}{% endif %}{% if session.capacity %} · capacity {{ session.capacity }}{% endif %}</p>
+      {% if session.invitations.all %}
+      <ul class="sc-text--sm">
+        {% for invite in session.invitations.all %}
+        <li>{{ invite.application.applicant|display_name }} — {{ invite.get_status_display }}
+          {% if invite.status == "accepted" %}
+          <form class="sc-inline" method="post" action="{% url 'recruitment:trialinvitation_update' invite.pk %}">{% csrf_token %}
+            <button type="submit" name="status" value="attended" class="sc-btn sc-btn--text sc-btn--sm">Mark attended</button>
+            <button type="submit" name="status" value="no_show" class="sc-btn sc-btn--text sc-btn--sm">No-show</button>
+          </form>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+    <div class="sc-card__footer">
+      <a href="{% url 'recruitment:trialsession_update' session.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit</a>
+      <a href="{% url 'recruitment:trialsession_delete' session.pk %}" class="sc-btn sc-btn--danger sc-btn--sm">Delete</a>
+    </div>
+  </div>
+  {% empty %}
+  <div class="sc-empty-state">
+    {% include "includes/_empty_state.html" with message="No trial sessions scheduled yet." %}
+    <a href="{% url 'recruitment:trialsession_create' recruitmentpost.slug %}" class="sc-btn sc-btn--primary sc-btn--sm">Schedule a trial</a>
+  </div>
+  {% endfor %}
+</section>
+
+<section class="sc-section">
+  <h2>Evaluation forms <a href="{% url 'recruitment:evaluationform_create' recruitmentpost.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">+ New form</a></h2>
+  {% for form_obj in evaluation_forms %}
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <h3 class="sc-card__title">{{ form_obj.name }}</h3>
+      {% if form_obj.instructions %}<p class="sc-text--sm">{{ form_obj.instructions|truncatewords:30 }}</p>{% endif %}
+      {% if form_obj.criteria.all %}
+      <ul class="sc-text--sm">
+        {% for criterion in form_obj.criteria.all %}
+        <li>{{ criterion.name }} (weight {{ criterion.weight }})</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+    <div class="sc-card__footer">
+      <a href="{% url 'recruitment:evaluationform_update' form_obj.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit</a>
+      <a href="{% url 'recruitment:evaluationform_delete' form_obj.pk %}" class="sc-btn sc-btn--danger sc-btn--sm">Delete</a>
+    </div>
+  </div>
+  {% empty %}
+  <div class="sc-empty-state">
+    {% include "includes/_empty_state.html" with message="No evaluation forms yet." %}
+    <a href="{% url 'recruitment:evaluationform_create' recruitmentpost.slug %}" class="sc-btn sc-btn--primary sc-btn--sm">Create a form</a>
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if can_manage %}
+<section class="sc-section">
+  <h2>Applications ({{ applications|length }})</h2>
+  {% if applications %}
+  <div class="sc-card-grid">
+    {% for application in applications %}
+    <article class="sc-card">
+      <div class="sc-card__body">
+        <h3 class="sc-card__title">{{ application.applicant|display_name }}</h3>
+        <p class="sc-card__meta">{{ application.get_status_display }}{% if application.position %} · {{ application.position }}{% endif %}</p>
+        {% if application.message %}<p>{{ application.message|linebreaksbr }}</p>{% endif %}
+        {% if application.evaluation_results.all %}
+        <ul class="sc-text--sm">
+          {% for result in application.evaluation_results.all %}
+          <li>{{ result.get_outcome_display }}{% if result.overall_score %} · {{ result.overall_score }}{% endif %} — {{ result.created_at|date:"j M Y" }}</li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </div>
+      <div class="sc-card__footer">
+        <a href="{% url 'recruitment:recruitmentapplication_detail' application.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">View application</a>
+        <a href="{% url 'recruitment:evaluation_scorecard' application.pk %}" class="sc-btn sc-btn--primary sc-btn--sm">Score</a>
+        <form method="post" action="{% url 'recruitment:recruitmentapplication_review' application.pk %}" class="sc-form">
+          {% csrf_token %}
+          <label for="status-{{ application.pk }}">Update application status</label>
+          <select id="status-{{ application.pk }}" name="status" class="sc-input">
+            {% for value, label in application_statuses %}
+            <option value="{{ value }}"{% if application.status == value %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="sc-btn sc-btn--secondary">Save status</button>
+        </form>
+        <form method="post" action="{% url 'recruitment:evaluation_create' application.pk %}" class="sc-form sc-mt-075">
+          {% csrf_token %}
+          {% if evaluation_forms %}
+          <label for="form-{{ application.pk }}">Evaluation form</label>
+          <select id="form-{{ application.pk }}" name="form" class="sc-input js-eval-form">
+            <option value="">— none —</option>
+            {% for form_obj in evaluation_forms %}
+            <option value="{{ form_obj.pk }}">{{ form_obj.name }}</option>
+            {% endfor %}
+          </select>
+          {% for form_obj in evaluation_forms %}
+          <div class="js-criteria-block" data-eval-form="{{ form_obj.pk }}" hidden>
+            {% for criterion in form_obj.criteria.all %}
+            <label for="score-{{ application.pk }}-{{ criterion.pk }}">{{ criterion.name }} <span class="sc-card__meta">(weight {{ criterion.weight }})</span></label>
+            <input id="score-{{ application.pk }}-{{ criterion.pk }}" name="score_{{ criterion.pk }}" type="number" step="0.5" min="0" max="10" class="sc-input" disabled>
+            {% endfor %}
+          </div>
+          {% endfor %}
+          {% endif %}
+          <label for="score-{{ application.pk }}">Assessment score</label>
+          <input id="score-{{ application.pk }}" name="overall_score" type="number" step="0.01" min="0" max="100" class="sc-input" placeholder="Auto-calculated from criteria if left blank">
+          <label for="outcome-{{ application.pk }}">Outcome</label>
+          <select id="outcome-{{ application.pk }}" name="outcome" class="sc-input">
+            <option value="trial">Further trial</option>
+            <option value="offer">Offer</option>
+            <option value="waitlist">Waitlist</option>
+            <option value="rejected">Rejected</option>
+          </select>
+          <textarea name="notes" class="sc-input" rows="3" placeholder="Assessment notes"></textarea>
+          <button type="submit" class="sc-btn sc-btn--primary">Record assessment</button>
+        </form>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="sc-empty-state"><p>No applications yet — share this post to attract candidates.</p></div>
+  {% endif %}
+</section>
+{% if evaluation_forms %}
+<script>
+window.EVAL_FORMS = {
+  {% for form_obj in evaluation_forms %}
+  "{{ form_obj.pk }}": [
+    {% for criterion in form_obj.criteria.all %}
+    {"pk": {{ criterion.pk }}, "weight": {{ criterion.weight }}},
+    {% endfor %}
+  ],
+  {% endfor %}
+};
+</script>
+{% load static %}
+<script src="{% static 'recruitment/js/evaluation_scorecard.js' %}" defer></script>
+{% endif %}
+{% endif %}
+{% endblock %}

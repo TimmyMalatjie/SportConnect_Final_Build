@@ -1,0 +1,90 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}{{ leaderboard.name }} - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <a href="{% url 'gamification:leaderboard_list' %}" class="sc-link--back">&larr; Leaderboards</a>
+  <div>
+    <h1>{{ leaderboard.name }}</h1>
+    <p>{{ leaderboard.get_scope_display }} · {{ leaderboard.get_period_display }}</p>
+  </div>
+  {% if user.is_staff %}
+  <div class="sc-page-header__actions">
+    <a href="{% url 'gamification:leaderboard_update' slug=leaderboard.slug %}" class="sc-btn sc-btn--secondary">Edit</a>
+    <a href="{% url 'gamification:leaderboard_delete' slug=leaderboard.slug %}" class="sc-btn sc-btn--danger">Delete</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="sc-card sc-mb-2">
+  <div class="sc-card__body">
+    <form method="get" class="sc-form sc-form--filters">
+      <div class="sc-form__group">
+        <label for="filter-sport" class="sc-label">Sport</label>
+        <select id="filter-sport" name="sport" class="sc-input">
+          <option value="">All sports</option>
+          {% for sport in sport_choices %}
+          <option value="{{ sport.pk }}" {% if filter_sport == sport.pk|stringformat:"i" %}selected{% endif %}>{{ sport.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="sc-form__group">
+        <label for="filter-region" class="sc-label">Region</label>
+        <input id="filter-region" type="text" name="region" value="{{ filter_region }}" class="sc-input" placeholder="e.g. Cape Town">
+      </div>
+      <div class="sc-form__group">
+        <label for="filter-age" class="sc-label">Age group</label>
+        <select id="filter-age" name="age_bracket" class="sc-input">
+          <option value="">All ages</option>
+          <option value="u18" {% if filter_age_bracket == "u18" %}selected{% endif %}>Under 18</option>
+          <option value="18-24" {% if filter_age_bracket == "18-24" %}selected{% endif %}>18–24</option>
+          <option value="25-34" {% if filter_age_bracket == "25-34" %}selected{% endif %}>25–34</option>
+          <option value="35-44" {% if filter_age_bracket == "35-44" %}selected{% endif %}>35–44</option>
+          <option value="45plus" {% if filter_age_bracket == "45plus" %}selected{% endif %}>45+</option>
+        </select>
+      </div>
+      <div class="sc-form__group">
+        <label for="filter-q" class="sc-label">Search</label>
+        <input id="filter-q" type="search" name="q" value="{{ filter_q }}" class="sc-input" placeholder="Name or username">
+      </div>
+      <button type="submit" class="sc-btn sc-btn--primary">Filter</button>
+      <a href="{% url 'gamification:leaderboard_detail' slug=leaderboard.slug %}" class="sc-btn sc-btn--secondary">Reset</a>
+    </form>
+  </div>
+</div>
+
+{% if my_entry %}
+<div class="sc-card sc-mb-2">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Your standing</h2>
+    <p>You are ranked <strong>#{{ my_entry.rank|default:"—" }}</strong> with <strong>{{ my_entry.score|floatformat:2 }}</strong> points on this leaderboard.</p>
+  </div>
+</div>
+{% endif %}
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <p>{{ entry_count }} ranked member{{ entry_count|pluralize }}</p>
+    {% if leaderboard_entries %}
+    <div class="sc-table-responsive">
+      <table class="sc-table">
+        <thead><tr><th>Rank</th><th>Member</th><th>Score</th></tr></thead>
+        <tbody>
+          {% for entry in leaderboard_entries %}
+          <tr {% if entry.user_id == user.pk %}class="sc-table__row--highlight"{% endif %}>
+            <td>{% if entry.rank %}{{ entry.rank }}{% else %}{{ forloop.counter }}{% endif %}</td>
+            <td>{{ entry.user|display_name }}{% if entry.user_id == user.pk %} <span class="sc-status sc-status--active">you</span>{% endif %}</td>
+            <td>{{ entry.score|floatformat:2 }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="sc-empty-state"><p>No ranked members match these filters.</p></div>
+    {% endif %}
+  </div>
+</div>
+{% include 'includes/_pagination.html' %}
+{% endblock %}

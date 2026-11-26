@@ -1,0 +1,72 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Learning hub – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <h1>Learning hub</h1>
+    <p>Articles, learning paths and quizzes to level up your game.</p>
+  </div>
+  <div class="sc-page-header__actions">
+    <a href="{% url 'education:article_list' %}" class="sc-btn sc-btn--secondary">All articles</a>
+    <a href="{% url 'education:learningpath_list' %}" class="sc-btn sc-btn--secondary">Learning paths</a>
+    <a href="{% url 'education:quiz_list' %}" class="sc-btn sc-btn--secondary">Quizzes</a>
+  </div>
+</div>
+
+{% if categories %}
+<p>
+  {% for cat in categories %}
+  <a href="{% url 'education:article_list' %}?category={{ cat.slug }}" class="sc-badge sc-badge--info">{{ cat.name }}</a>
+  {% endfor %}
+</p>
+{% endif %}
+
+{% if latest_articles %}
+<h2>Latest articles</h2>
+<div class="sc-card-grid">
+  {% for article in latest_articles %}
+  <div class="sc-card">
+    {% if article.cover_asset %}<img class="sc-card__media" src="{{ article.cover_asset.file.url }}" alt="{{ article.title }}" loading="lazy">{% endif %}
+    <div class="sc-card__body">
+      <p class="sc-text--sm sc-text--muted">{{ article.category.name|default:"Article" }}{% if article.skill_level %} · {{ article.get_skill_level_display }}{% endif %}</p>
+      <h3 class="sc-card__title"><a href="{{ article.get_absolute_url }}">{{ article.title }}</a></h3>
+      {% if article.excerpt %}<p class="sc-card__text">{{ article.excerpt|truncatewords:20 }}</p>{% endif %}
+      <p class="sc-card__meta">{{ article.author|display_name }} · {{ article.published_at|default:article.created_at|sc_datetime }}</p>
+    </div>
+    <div class="sc-card__footer">
+      <a href="{{ article.get_absolute_url }}" class="sc-btn sc-btn--secondary sc-btn--sm">Read</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="sc-row sc-flex--wrap">
+  {% if learning_paths %}
+  <div class="sc-card" style="flex:1;min-width:280px">
+    <div class="sc-card__body">
+      <h3 class="sc-card__title">Learning paths</h3>
+      <ul>
+        {% for path in learning_paths %}
+        <li><a href="{{ path.get_absolute_url }}">{{ path.title }}</a></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  {% endif %}
+  {% if quizzes %}
+  <div class="sc-card" style="flex:1;min-width:280px">
+    <div class="sc-card__body">
+      <h3 class="sc-card__title">Quizzes</h3>
+      <ul>
+        {% for quiz in quizzes %}
+        <li><a href="{% url 'education:quiz_detail' quiz.slug %}">{{ quiz.title }}</a></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

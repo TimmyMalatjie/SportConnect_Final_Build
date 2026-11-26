@@ -1,0 +1,38 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}Content Calendar - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div><h1>Content calendar</h1><p>Scheduled posts for {{ month_label }}.</p></div>
+  <a href="{% url 'posts:content_studio' %}" class="sc-btn sc-btn--secondary">Content studio</a>
+</div>
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <div class="sc-calendar__header">
+      <a href="?month=previous_month" class="sc-btn sc-btn--secondary sc-btn--sm" aria-label="Previous month">Previous</a>
+      <h2>{{ month_label }}</h2>
+      <a href="?month=next_month" class="sc-btn sc-btn--secondary sc-btn--sm" aria-label="Next month">Next</a>
+    </div>
+    <div class="sc-calendar__grid">
+      <strong class="sc-p-04">Mon</strong>
+      <strong class="sc-p-04">Tue</strong>
+      <strong class="sc-p-04">Wed</strong>
+      <strong class="sc-p-04">Thu</strong>
+      <strong class="sc-p-04">Fri</strong>
+      <strong class="sc-p-04">Sat</strong>
+      <strong class="sc-p-04">Sun</strong>
+      {% for week in weeks %}
+        {% for day in week %}
+        <div class="sc-card sc-calendar__day{% if not day.in_month %} sc-calendar__day--outside{% endif %}">
+          <strong>{{ day.date|date:"j" }}</strong>
+          {% for post in day.posts %}
+          <p class="sc-text--sm"><a href="{% url 'posts:post_update' post.pk %}">{{ post.publish_at|date:"H:i" }} · {{ post.body|truncatechars:38 }}</a></p>
+          {% endfor %}
+        </div>
+        {% endfor %}
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

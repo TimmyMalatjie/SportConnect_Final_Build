@@ -1,0 +1,31 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}{{ badge.name }} - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <a href="{% url 'gamification:badge_list' %}" class="sc-link--back">&larr; Badges</a>
+  <h1>{{ badge.name }}</h1>
+  {% if user.is_staff %}
+  <div class="sc-page-header__actions">
+    <a href="{% url 'gamification:badge_update' slug=badge.slug %}" class="sc-btn sc-btn--secondary">Edit</a>
+    <a href="{% url 'gamification:badge_delete' slug=badge.slug %}" class="sc-btn sc-btn--danger">Delete</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    {% if badge.icon_asset and badge.icon_asset.is_image %}
+    <img src="{{ badge.icon_asset.file.url }}" alt="{{ badge.icon_asset.alt_text|default:badge.name }}" class="sc-avatar sc-avatar--lg">
+    {% else %}
+    <div class="sc-badge-card__icon" aria-hidden="true">🏅</div>
+    {% endif %}
+    <p>{{ badge.description|default:"No description provided." }}</p>
+    <dl class="sc-dl">
+      <dt>Points</dt><dd>{{ badge.points_value }}</dd>
+      <dt>Award criterion</dt><dd>{{ badge.criterion|default:"Not specified" }}</dd>
+      <dt>Members awarded</dt><dd>{{ badge.award_count }}</dd>
+    </dl>
+  </div>
+</div>
+{% endblock %}

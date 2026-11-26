@@ -1,0 +1,31 @@
+{% comment %}
+Row action menu ("⋯" dropdown). Zero-JS <details> disclosure.
+
+Params:
+  label     accessible label (default "Actions")
+  actions   list of dicts: {label, url, method (GET|POST, default GET),
+            confirm (optional JS confirm text), danger (bool → danger styling)}
+
+Example in a view or template:
+  {% url 'app:thing_archive' pk=obj.pk as archive_url %}
+  actions = [{"label": "Archive", "url": archive_url, "method": "POST", "confirm": "Archive this item?"}]
+
+Build the list in the view and pass it as ``menu_actions``.
+{% endcomment %}
+<details class="sc-action-menu">
+  <summary class="sc-btn sc-btn--ghost sc-btn--sm" aria-label="{{ label|default:'Actions' }}">⋯</summary>
+  <ul class="sc-action-menu__list">
+    {% for action in actions %}
+    <li>
+      {% if action.method == 'POST' %}
+      <form method="post" action="{{ action.url }}" {% if action.confirm %}onsubmit="return confirm('{{ action.confirm|escapejs }}');"{% endif %}>
+        {% csrf_token %}
+        <button type="submit" class="sc-action-menu__item{% if action.danger %} sc-action-menu__item--danger{% endif %}">{{ action.label }}</button>
+      </form>
+      {% else %}
+      <a href="{{ action.url }}" class="sc-action-menu__item{% if action.danger %} sc-action-menu__item--danger{% endif %}">{{ action.label }}</a>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</details>

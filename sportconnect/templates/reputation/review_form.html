@@ -1,0 +1,31 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}{% if object %}Edit{% else %}Write{% endif %} review - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  {% if object %}
+  <a href="{% url 'reputation:review_detail' pk=object.pk %}" class="sc-link--back">&larr; Back to review</a>
+  {% else %}
+  <a href="{% url 'reputation:review_list' %}" class="sc-link--back">&larr; Reviews</a>
+  {% endif %}
+  <h1>{% if object %}Edit review{% else %}Write a review{% endif %}</h1>
+</div>
+
+<div class="sc-card sc-card--form sc-max-w-md" >
+  <div class="sc-card__body">
+    <p>Share specific, respectful feedback. Ratings are from 1 to 5 stars.</p>
+    <form method="post" class="sc-form">
+      {% csrf_token %}
+      {% include "includes/_form_fields.html" %}
+      <div class="sc-form__actions">
+        <button type="submit" class="sc-btn sc-btn--primary">{% if object %}Save changes{% else %}Submit review{% endif %}</button>
+        {% if object %}
+        <a href="{% url 'reputation:review_detail' pk=object.pk %}" class="sc-btn sc-btn--secondary">Cancel</a>
+        {% else %}
+        <a href="{% url 'reputation:review_list' %}" class="sc-btn sc-btn--secondary">Cancel</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}{% if object %}Edit {{ object.name }}{% else %}Create Organization{% endif %} – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  {% if object %}
+  <a href="{% url 'organizations:organization_detail' object.slug %}" class="sc-link--back">&larr; Back to organization</a>
+  <h1>Edit organization</h1>
+  {% else %}
+  <a href="{% url 'organizations:organization_list' %}" class="sc-link--back">&larr; Organizations</a>
+  <h1>Create an organization</h1>
+  {% endif %}
+</div>
+
+<div class="sc-card sc-card--form sc-max-w-md" >
+  <form method="post" enctype="multipart/form-data" class="sc-form">
+    {% csrf_token %}
+    {% include "includes/_form_fields.html" %}
+    <div class="sc-form__actions">
+      <button type="submit" class="sc-btn sc-btn--primary">{% if object %}Save changes{% else %}Create organization{% endif %}</button>
+      {% if object %}
+      <a href="{% url 'organizations:organization_detail' object.slug %}" class="sc-btn sc-btn--secondary">Cancel</a>
+      {% else %}
+      <a href="{% url 'organizations:organization_list' %}" class="sc-btn sc-btn--secondary">Cancel</a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+{% endblock %}

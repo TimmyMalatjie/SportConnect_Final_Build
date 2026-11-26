@@ -1,0 +1,20 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}Edit reply – {{ community.name }} – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <a href="{% url 'communities:discussionthread_detail' community.slug thread.pk %}" class="sc-link--back">&larr; {{ thread.title }}</a>
+  <h1>Edit reply</h1>
+</div>
+
+<div class="sc-card sc-card--form">
+  <form method="post" class="sc-form">
+    {% csrf_token %}
+    {% include "includes/_form_fields.html" %}
+    <div class="sc-form__actions">
+      <button type="submit" class="sc-btn sc-btn--primary">Save reply</button>
+      <a href="{% url 'communities:discussionthread_detail' community.slug thread.pk %}" class="sc-btn sc-btn--secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

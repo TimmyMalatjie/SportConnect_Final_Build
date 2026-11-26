@@ -1,0 +1,11 @@
+{% extends 'generic/confirm_delete.html' %}
+{% load core_tags %}
+
+{% block title %}Delete document - {{ team.name }}{% endblock %}
+
+{% block heading %}Delete document{% endblock %}
+{% block back_url %}{{ team.get_absolute_url }}{% endblock %}
+{% block back_label %}{{ team.name }}{% endblock %}
+{% block warning_body %}<p>Delete the document <strong>{{ document.title }}</strong>?</p>{% endblock %}
+{% block confirm_label %}Delete document{% endblock %}
+{% block cancel_url %}{{ team.get_absolute_url }}{% endblock %}

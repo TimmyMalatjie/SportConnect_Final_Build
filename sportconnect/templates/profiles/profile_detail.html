@@ -1,0 +1,683 @@
+{% extends "layouts/dashboard.html" %}
+{% load core_tags %}
+{% load core_tags %}
+{% block title %}{% if profile_is_public %}{% firstof profile.meta_title profile.user.display_name %}{% else %}SportConnect Member Profile{% endif %}{% endblock %}
+{% block meta_description %}{% if profile_is_public %}{{ profile.meta_description|default:profile.bio|striptags|truncatechars:300 }}{% else %}Member profile on SportConnect.{% endif %}{% endblock %}
+{% block og_type %}profile{% endblock %}
+{% block og_title %}{% if profile_is_public %}{% firstof profile.meta_title profile.user.display_name %}{% else %}SportConnect Member Profile{% endif %}{% endblock %}
+{% block og_description %}{% if profile_is_public %}{{ profile.meta_description|default:profile.bio|striptags|truncatechars:300 }}{% else %}Member profile on SportConnect.{% endif %}{% endblock %}
+{% block og_url %}{{ request.build_absolute_uri }}{% endblock %}
+{% block twitter_card %}{% if profile_is_public and profile.avatar %}summary_large_image{% else %}summary{% endif %}{% endblock %}
+{% block twitter_title %}{% if profile_is_public %}{% firstof profile.meta_title profile.user.display_name %}{% else %}SportConnect Member Profile{% endif %}{% endblock %}
+{% block twitter_description %}{% if profile_is_public %}{{ profile.meta_description|default:profile.bio|striptags|truncatechars:300 }}{% else %}Member profile on SportConnect.{% endif %}{% endblock %}
+{% block extra_head %}
+{% if not profile_is_public %}<meta name="robots" content="noindex,nofollow">{% endif %}
+{% if profile_is_public and structured_data %}<script type="application/ld+json">{% json_ld structured_data %}</script>{% endif %}
+{% endblock %}
+
+{% block dashboard_content %}
+
+<div class="sc-page-header">
+  <a href="{% url 'profiles:profile_list' %}" class="sc-link--back">&larr; Members</a>
+  {% if user == profile.user %}
+  <a href="{% url 'profiles:profile_update' %}" class="sc-btn sc-btn--primary">Edit profile</a>
+  {% endif %}
+
+</div>
+
+<div class="sc-profile-header sc-mb-3" >
+  <div class="sc-profile-hero">
+    {% if profile.cover_image %}
+      <img class="sc-profile-hero__img" src="{{ profile.cover_image.file.url }}" alt="{{ profile.user|display_name }} cover">
+    {% endif %}
+  </div>
+  <div class="sc-profile-info">
+    {% if profile.avatar %}
+      <img src="{{ profile.avatar.file.url }}" alt="{{ profile.user|display_name }}" class="sc-profile-avatar sc-avatar-xl">
+    {% else %}
+      <div class="sc-profile-avatar sc-avatar--placeholder sc-avatar-xl">
+        {{ profile.user|display_name|first|upper  }}
+      </div>
+    {% endif %}
+
+    <div class="sc-profile-details sc-flex-1">
+      <h1>{{ profile.user|display_name }}</h1>
+      <p class="sc-text--sm sc-text--muted">@{{ profile.user.username }}</p>
+      {% if profile.location and show_profile_location %}<p class="sc-text--sm sc-text--muted sc-mt-02">📍 {{ profile.location }}</p>{% endif %}
+      {% if profile.gender and profile_is_public %}<p class="sc-text--sm sc-text--muted sc-mt-02">{{ profile.get_gender_display }}</p>{% endif %}
+      {% if profile.bio %}<p class="sc-profile-bio">{{ profile.bio|linebreaksbr }}</p>{% endif %}
+
+      {% if user_interests %}
+      <div class="sc-tag-row" aria-label="Interests">
+        {% for user_interest in user_interests %}
+          <span class="sc-status sc-status--active sc-text-xs2">{{ user_interest.interest.name }}</span>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% if user == profile.user %}
+        <a href="{% url 'taxonomy:my_interests' %}" class="sc-btn sc-btn--text sc-btn--sm">Manage interests</a>
+      {% endif %}
+
+      {% with specs=profile.specializations.all %}
+        {% if specs %}
+        <div class="sc-tag-row">
+          {% for s in specs %}
+            <span class="sc-status sc-status--active sc-text-xs2">{{ s.name }}</span>
+          {% endfor %}
+        </div>
+        {% endif %}
+      {% endwith %}
+
+      <div class="sc-row sc-flex--wrap sc-mt-075" aria-label="Profile actions">
+        {% if user.is_authenticated and user != profile.user %}
+          {% if not is_blocked %}
+            {% if is_following %}
+              <form method="post" action="{% url 'connections:user_unfollow' profile.user.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">Unfollow</button>
+              </form>
+            {% else %}
+              <form method="post" action="{% url 'connections:user_follow' profile.user.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Follow</button>
+              </form>
+            {% endif %}
+            {% if not pending_request %}
+              <form method="post" action="{% url 'connections:connectionrequest_create' profile.user.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">Connect</button>
+              </form>
+            {% else %}
+              <span class="sc-status sc-status--pending sc-self-center">Request sent</span>
+            {% endif %}
+            <a href="{% url 'messaging:conversation_create' %}?user={{ profile.user.pk }}" class="sc-btn sc-btn--secondary sc-btn--sm">💬 Message</a>
+            <form method="post" action="{% url 'connections:user_block' profile.user.pk %}">
+              {% csrf_token %}
+              <button type="submit" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger" >Block</button>
+            </form>
+          {% else %}
+            <span class="sc-status sc-status--cancelled sc-self-center">Blocked</span>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if user == profile.user and not profile.bio and not profile.location and not profile.avatar %}
+<div class="sc-alert sc-alert--info sc-mt-2" >
+  Your profile is incomplete. <a href="{% url 'profiles:profile_update' %}">Add a photo, bio and location</a>
+</div>
+{% endif %}
+
+{% if user == profile.user %}
+<section class="sc-card sc-mb-2" aria-labelledby="profile-seo-title" >
+  <div class="sc-card__body">
+    <h2 class="sc-card__title" id="profile-seo-title">Profile search optimization</h2>
+    {% if profile_seo_tips %}
+    <p class="sc-text--sm">{{ profile_seo_tips|join:" " }}</p>
+    {% else %}
+    <p class="sc-text--sm">Your public profile has a title, description, biography, and searchable specializations.</p>
+    {% endif %}
+    <a href="{% url 'profiles:profile_update' %}" class="sc-link">Update profile metadata</a>
+  </div>
+</section>
+{% endif %}
+
+{# ── Stats row ── #}
+<div class="sc-card sc-mb-3" >
+  <div class="sc-card__body sc-card__body--stats">
+    <div class="sc-stat">
+      <span class="sc-stat__number">{{ profile.achievements.count }}</span>
+      <span class="sc-stat__label">Achievements</span>
+    </div>
+    <div class="sc-stat">
+      <span class="sc-stat__number">{{ profile.qualifications.count }}</span>
+      <span class="sc-stat__label">Qualifications</span>
+    </div>
+    <div class="sc-stat">
+      <span class="sc-stat__number">{{ profile.specializations.count }}</span>
+      <span class="sc-stat__label">Specializations</span>
+    </div>
+    {% if athlete_profile %}
+    <div class="sc-stat">
+      <span class="sc-stat__number">{{ profile.personal_records.count }}</span>
+      <span class="sc-stat__label">Personal Records</span>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{# ── Athlete stats ── #}
+{% if athlete_profile and 'training_stats' not in hidden_profile_sections %}
+<section class="sc-section">
+  <div class="sc-page-header sc-mb-075">
+    <h2>🏃 Athlete profile</h2>
+    {% if user == profile.user %}
+    <a href="{% url 'profiles:athlete_profile_update' %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit stats</a>
+    {% endif %}
+  </div>
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <dl class="sc-grid-auto-140">
+        {% if athlete_profile.sport %}<div><dt class="sc-text--sm sc-text--muted">Sport</dt><dd>{{ athlete_profile.sport.name }}</dd></div>{% endif %}
+        {% if athlete_profile.height_cm %}<div><dt class="sc-text--sm sc-text--muted">Height</dt><dd>{{ athlete_profile.height_cm }} cm</dd></div>{% endif %}
+        {% if athlete_profile.weight_kg %}<div><dt class="sc-text--sm sc-text--muted">Weight</dt><dd>{{ athlete_profile.weight_kg }} kg</dd></div>{% endif %}
+        {% if athlete_profile.body_fat_percent %}<div><dt class="sc-text--sm sc-text--muted">Body fat</dt><dd>{{ athlete_profile.body_fat_percent }}%</dd></div>{% endif %}
+        {% if athlete_profile.reach_cm %}<div><dt class="sc-text--sm sc-text--muted">Reach</dt><dd>{{ athlete_profile.reach_cm }} cm</dd></div>{% endif %}
+        {% if athlete_profile.wingspan_cm %}<div><dt class="sc-text--sm sc-text--muted">Wingspan</dt><dd>{{ athlete_profile.wingspan_cm }} cm</dd></div>{% endif %}
+        {% if athlete_profile.dominant_side %}<div><dt class="sc-text--sm sc-text--muted">Dominant side</dt><dd>{{ athlete_profile.get_dominant_side_display }}</dd></div>{% endif %}
+      </dl>
+      {% if athlete_profile.training_focus %}
+      <p class="sc-text--sm sc-mt-075"><strong>Training focus:</strong> {{ athlete_profile.training_focus|linebreaksbr }}</p>
+      {% endif %}
+      {% if not athlete_profile.sport and not athlete_profile.height_cm and not athlete_profile.weight_kg %}
+      <p class="sc-text--sm sc-text--muted">No stats recorded yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% elif user == profile.user %}
+<section class="sc-section">
+  <div class="sc-card">
+    <div class="sc-card__body sc-flex sc-flex--between sc-flex--wrap sc-gap-2">
+      <div>
+        <h2 class="sc-m-0">🏃 Athlete profile</h2>
+        <p class="sc-text--sm sc-text--muted sc-m-025-0">Add your physical stats, sport and training focus.</p>
+      </div>
+      <a href="{% url 'profiles:athlete_profile_update' %}" class="sc-btn sc-btn--primary sc-btn--sm">Set up athlete profile</a>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{# ── Achievements ── #}
+{% if 'achievements' not in hidden_profile_sections %}
+<section class="sc-section">
+  <div class="sc-page-header sc-mb-075">
+    <h2>🏅 Achievements</h2>
+    {% if user == profile.user %}
+    <a href="{% url 'profiles:achievement_create' %}" class="sc-btn sc-btn--secondary sc-btn--sm">+ Add</a>
+    {% endif %}
+  </div>
+  {% with achievements=profile.achievements.all %}
+  {% if achievements %}
+  <div class="sc-card-grid">
+    {% for a in achievements %}
+    <div class="sc-card">
+      <div class="sc-card__body">
+        <p class="sc-card__title">{{ a.title }}</p>
+        {% if a.description %}<p class="sc-card__text">{{ a.description }}</p>{% endif %}
+        {% if a.achieved_on %}<p class="sc-card__meta">📅 {{ a.achieved_on|sc_date }}</p>{% endif %}
+      </div>
+      {% if user == profile.user %}
+      <div class="sc-card__footer">
+        <a href="{% url 'profiles:achievement_update' a.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit</a>
+        <a href="{% url 'profiles:achievement_delete' a.pk %}" class="sc-btn sc-btn--danger sc-btn--sm">Delete</a>
+      </div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% elif user == profile.user %}
+  <div class="sc-empty-state"><p>No achievements yet.</p></div>
+  {% endif %}
+  {% endwith %}
+</section>
+{% endif %}
+
+{# ── Personal highlight reel ── #}
+{% if featured_achievements %}
+<section class="sc-section">
+  <h2>⭐ Highlight Reel</h2>
+  <div class="sc-card-grid">
+    {% for achievement in featured_achievements %}
+    <article class="sc-card">
+      {% if achievement.highlight_media and achievement.highlight_media.is_image %}
+      <img class="sc-media-cover sc-media-h-220" src="{{ achievement.highlight_media.file.url }}" alt="{{ achievement.title }}">
+      {% endif %}
+      <div class="sc-card__body">
+        <p class="sc-card__title">{{ achievement.title }}</p>
+        {% if achievement.description %}<p>{{ achievement.description }}</p>{% endif %}
+        <p class="sc-card__meta">{{ achievement.achieved_on|sc_date }}</p>
+        {% if achievement.external_video_url %}
+        <a href="{{ achievement.external_video_url }}" target="_blank" rel="noopener" class="sc-btn sc-btn--secondary sc-btn--sm">Watch highlight</a>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if personal_records or user == profile.user %}
+<section class="sc-section">
+  <div class="sc-page-header sc-mb-075">
+    <h2>📈 Personal Best Progression</h2>
+    {% if user == profile.user %}
+    <a href="{% url 'athletes:personalrecord_create' %}" class="sc-btn sc-btn--secondary sc-btn--sm">+ Add</a>
+    {% endif %}
+  </div>
+  {% if personal_records %}
+  <div class="sc-card-grid">
+    {% for record in personal_records %}
+    {% url 'athletes:personalrecord_update' record.pk as edit_url %}
+    {% url 'athletes:personalrecord_delete' record.pk as delete_url %}
+    {% if user == profile.user %}
+    {% include "includes/_metric_card.html" with meta=record.metric_type.name value=record.value|floatformat:"-3" unit=record.unit date=record.achieved_on verified=record.is_verified url=edit_url link_label="Edit" url_danger=delete_url link_label_danger="Delete" external_url=record.official_result_url external_label="Official result" %}
+    {% else %}
+    {% include "includes/_metric_card.html" with meta=record.metric_type.name value=record.value|floatformat:"-3" unit=record.unit date=record.achieved_on verified=record.is_verified external_url=record.official_result_url external_label="Official result" %}
+    {% endif %}
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="sc-text--muted">No personal records yet.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+{# ── Qualifications ── #}
+<section class="sc-section">
+  <div class="sc-page-header sc-mb-075">
+    <h2>🎓 Qualifications</h2>
+    {% if user == profile.user %}
+    <a href="{% url 'profiles:qualification_create' %}" class="sc-btn sc-btn--secondary sc-btn--sm">+ Add</a>
+    {% endif %}
+  </div>
+  {% with qualifications=profile.qualifications.all %}
+  {% if qualifications %}
+  <div class="sc-card-grid">
+    {% for q in qualifications %}
+    <div class="sc-card">
+      <div class="sc-card__body">
+        <p class="sc-card__title">{{ q.name }}</p>
+        {% if q.issuer %}<p class="sc-card__text">{{ q.issuer }}</p>{% endif %}
+        {% if q.year_obtained %}<p class="sc-card__meta">{{ q.year_obtained }}</p>{% endif %}
+        {% if q.certificate_asset %}
+        <a href="{{ q.certificate_asset.file.url }}" target="_blank" rel="noopener" class="sc-btn sc-btn--text sc-btn--sm">View certificate</a>
+        {% endif %}
+      </div>
+      {% if user == profile.user %}
+      <div class="sc-card__footer">
+        <a href="{% url 'profiles:qualification_update' q.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit</a>
+        <a href="{% url 'profiles:qualification_delete' q.pk %}" class="sc-btn sc-btn--danger sc-btn--sm">Delete</a>
+      </div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% elif user == profile.user %}
+  <div class="sc-empty-state"><p>No qualifications yet.</p></div>
+  {% endif %}
+  {% endwith %}
+</section>
+
+{# ── Specializations ── #}
+<section class="sc-section">
+  <div class="sc-page-header sc-mb-075">
+    <h2>⚡ Specializations</h2>
+    {% if user == profile.user %}
+    <a href="{% url 'profiles:specialization_create' %}" class="sc-btn sc-btn--secondary sc-btn--sm">+ Add</a>
+    {% endif %}
+  </div>
+  {% with specializations=profile.specializations.all %}
+  {% if specializations %}
+  <div class="sc-card-grid">
+    {% for s in specializations %}
+    <div class="sc-card">
+      <div class="sc-card__body">
+        <p class="sc-card__title">{{ s.name }}</p>
+        {% if s.description %}<p class="sc-card__text">{{ s.description }}</p>{% endif %}
+      </div>
+      {% if user == profile.user %}
+      <div class="sc-card__footer">
+        <a href="{% url 'profiles:specialization_update' s.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit</a>
+        <a href="{% url 'profiles:specialization_delete' s.pk %}" class="sc-btn sc-btn--danger sc-btn--sm">Delete</a>
+      </div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% elif user == profile.user %}
+  <div class="sc-empty-state"><p>No specializations yet.</p></div>
+  {% endif %}
+  {% endwith %}
+</section>
+
+{% if user == profile.user %}
+<p class="sc-text--sm"><a href="{% url 'gamification:progress' %}">View your level and points progress →</a></p>
+{% endif %}
+
+{# ── Badges ── #}
+{% if badge_awards %}
+<section class="sc-section">
+  <h2>🏅 Badges</h2>
+  <div class="sc-row sc-row--spaced sc-flex--wrap">
+    {% for award in badge_awards %}
+    <a href="{% url 'gamification:badge_detail' award.badge.slug %}" class="sc-card sc-card--link">
+      <div class="sc-card__body sc-card__body--pad-sm">
+        {% if award.badge.icon_asset %}
+          <img src="{{ award.badge.icon_asset.file.url }}" alt="{{ award.badge.name }}" class="sc-avatar sc-avatar--lg sc-m-auto-04">
+        {% else %}
+          <div class="sc-avatar sc-avatar--lg sc-avatar--placeholder sc-m-auto-04">🏅</div>
+        {% endif %}
+        <p class="sc-card__title sc-text--sm" >{{ award.badge.name }}</p>
+        <p class="sc-card__meta">{{ award.awarded_at|sc_date }}</p>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{# ── Training facilities ── #}
+{% with facilities=profile.training_facilities.all %}
+{% if facilities %}
+<section class="sc-section">
+  <h2>📍 Training facilities</h2>
+  <div class="sc-row sc-flex--wrap">
+    {% for venue in facilities %}
+      <a href="{{ venue.get_absolute_url }}" class="sc-status sc-status--active sc-status--link">{{ venue.name }}</a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endwith %}
+
+{% if music_playlists %}
+<section class="sc-section">
+  <div class="sc-page-header">
+    <h2>🎵 My Workout Playlists</h2>
+    {% if user == profile.user %}
+    <a href="{% url 'music:musicplaylist_list' %}" class="sc-btn sc-btn--secondary sc-btn--sm">Manage playlists</a>
+    {% endif %}
+  </div>
+  <div class="sc-card-grid">
+    {% for playlist in music_playlists %}
+    <article class="sc-card">
+      {% if playlist.cover_art_url %}
+      <img class="sc-media-cover sc-media-h-180" src="{{ playlist.cover_art_url }}" alt="{{ playlist.name }} cover art" loading="lazy">
+      {% endif %}
+      <div class="sc-card__body">
+        <h3 class="sc-card__title">{{ playlist.name }}</h3>
+        <p class="sc-card__meta">{{ playlist.get_category_display }}{% if playlist.bpm %} · {{ playlist.bpm }} BPM{% endif %}</p>
+        {% if playlist.embed_url %}
+        <div class="sc-ratio-16x9">
+          <iframe class="sc-embed" src="{{ playlist.embed_url }}" title="Preview {{ playlist.name }}" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        </div>
+        {% endif %}
+        {% if playlist.external_playlist_url %}
+        <a href="{{ playlist.external_playlist_url }}" target="_blank" rel="noopener noreferrer" class="sc-btn sc-btn--secondary sc-btn--sm">Open playlist</a>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{# ── Professional profile ── #}
+{% if professional_profile %}
+<section class="sc-section">
+  <div class="sc-page-header sc-mb-075">
+    <h2>💼 Professional</h2>
+    <div class="sc-row">
+      {% if user == profile.user %}
+      <a href="{% url 'profiles:professional_profile_update' %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit</a>
+      {% endif %}
+      <a href="{% url 'bookings:availability_calendar' profile.user.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">📅 Availability</a>
+      {% if user != profile.user and user.is_authenticated and professional_profile.is_bookable %}
+      <a href="{% url 'bookings:booking_create' %}?service_owner={{ profile.user.pk }}" class="sc-btn sc-btn--primary sc-btn--sm">Book session</a>
+      {% endif %}
+    </div>
+  </div>
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <dl class="sc-grid-fit">
+        <div><dt class="sc-text--sm sc-text--muted">Role</dt><dd>{{ professional_profile.get_professional_type_display }}</dd></div>
+        {% if professional_profile.headline %}<div><dt class="sc-text--sm sc-text--muted">Headline</dt><dd>{{ professional_profile.headline }}</dd></div>{% endif %}
+        {% if professional_profile.years_experience %}<div><dt class="sc-text--sm sc-text--muted">Experience</dt><dd>{{ professional_profile.years_experience }} yrs</dd></div>{% endif %}
+        {% if professional_profile.languages %}<div><dt class="sc-text--sm sc-text--muted">Languages</dt><dd>{{ professional_profile.languages }}</dd></div>{% endif %}
+        {% if professional_profile.consultation_modes %}<div><dt class="sc-text--sm sc-text--muted">Consultation</dt><dd>{{ professional_profile.consultation_modes|join:", " }}</dd></div>{% endif %}
+        {% if professional_profile.clinic_name %}<div><dt class="sc-text--sm sc-text--muted">Clinic</dt><dd>{{ professional_profile.clinic_name }}</dd></div>{% endif %}
+        {% if professional_profile.clinic_address %}<div><dt class="sc-text--sm sc-text--muted">Clinic address</dt><dd>{{ professional_profile.clinic_address }}</dd></div>{% endif %}
+        {% if professional_profile.clinic_phone %}<div><dt class="sc-text--sm sc-text--muted">Phone</dt><dd>{{ professional_profile.clinic_phone }}</dd></div>{% endif %}
+        {% if professional_profile.clinic_email %}<div><dt class="sc-text--sm sc-text--muted">Email</dt><dd>{{ professional_profile.clinic_email }}</dd></div>{% endif %}
+      </dl>
+      {% if professional_profile.service_specializations %}
+      <p class="sc-text--sm sc-mt-075"><strong>Specialization areas:</strong> {{ professional_profile.service_specializations|join:", " }}</p>
+      {% endif %}
+      {% if professional_profile.treatment_modalities %}
+      <p class="sc-text--sm"><strong>Treatment modalities:</strong> {{ professional_profile.treatment_modalities|join:", " }}</p>
+      {% endif %}
+      {% if professional_profile.dietary_specializations %}
+      <p class="sc-text--sm"><strong>Nutrition specializations:</strong> {{ professional_profile.dietary_specializations|join:", " }}</p>
+      {% endif %}
+      {% if professional_profile.nutrition_offerings %}
+      <p class="sc-text--sm"><strong>Nutrition offerings:</strong> {{ professional_profile.nutrition_offerings|join:", " }}</p>
+      {% endif %}
+      {% if professional_profile.insurance_information %}
+      <p class="sc-text--sm"><strong>Insurance and billing:</strong> {{ professional_profile.insurance_information|linebreaksbr }}</p>
+      {% endif %}
+      {% if health_provider %}
+      <p class="sc-text--sm"><strong>Provider:</strong> {{ health_provider.get_provider_type_display }}{% if health_provider.practice_name %} · {{ health_provider.practice_name }}{% endif %}{% if health_provider.is_verified %} · {% include "includes/_verification_badge.html" with kind="medical" label="Verified" %}{% endif %}</p>
+      {% if health_provider.treatment_modalities %}
+      <p class="sc-text--sm"><strong>Treatment modalities:</strong> {{ health_provider.treatment_modalities|join:", " }}</p>
+      {% endif %}
+      {% if health_provider.telemedicine_available %}
+      <p class="sc-text--sm"><strong>Telemedicine:</strong> Available</p>
+      {% endif %}
+      {% if health_provider.insurance_information %}
+      <p class="sc-text--sm"><strong>Insurance and billing:</strong> {{ health_provider.insurance_information|linebreaksbr }}</p>
+      {% endif %}
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+{# ── Services & packages ── #}
+{% if pro_services %}
+<section class="sc-section">
+  <h2>🛎 Services &amp; packages</h2>
+  <div class="sc-card-grid">
+    {% for service in pro_services %}
+    <div class="sc-card">
+      <div class="sc-card__body">
+        <p class="sc-card__title">{{ service.name }}</p>
+        {% if service.description %}<p class="sc-card__text">{{ service.description|truncatewords:20 }}</p>{% endif %}
+        <p class="sc-card__meta">{{ service.duration_minutes }} min{% if service.rate_amount %} · {{ service.rate_amount }} {{ service.rate_currency_code }}{% endif %}</p>
+        {% for pkg in service.packages.all %}
+          {% if pkg.is_active %}
+          <p class="sc-card__meta sc-mt-025">📦 {{ pkg.name }} — {{ pkg.session_count }} sessions · {{ pkg.price_amount }} {{ pkg.currency_code }} ({{ pkg.validity_days }}d)</p>
+          {% endif %}
+        {% endfor %}
+      </div>
+      {% if user != profile.user and user.is_authenticated %}
+      <div class="sc-card__footer">
+        <a href="{% url 'bookings:booking_create' %}?service={{ service.pk }}" class="sc-btn sc-btn--primary sc-btn--sm">Book</a>
+      </div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endif %}
+
+{# ── Professional knowledge sharing ── #}
+{% if pro_articles or pro_videos or pro_livestreams %}
+<section class="sc-section">
+  <h2>📚 Guides and knowledge sharing</h2>
+  {% if pro_articles %}
+  <div class="sc-card-grid">
+    {% for article in pro_articles %}
+    <div class="sc-card">
+      <div class="sc-card__body">
+        <h3 class="sc-card__title">{{ article.title }}</h3>
+        {% if article.excerpt %}<p>{{ article.excerpt|truncatewords:24 }}</p>{% endif %}
+        <p class="sc-card__meta">{{ article.published_at|sc_date }}</p>
+      </div>
+      <div class="sc-card__footer"><a href="{% url 'education:article_detail' article.slug %}" class="sc-btn sc-btn--text sc-btn--sm">Read</a></div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% if pro_videos %}
+  <div class="sc-card-grid sc-mt-075">
+    {% for video in pro_videos %}
+    <div class="sc-card">
+      <div class="sc-card__body">
+        <h3 class="sc-card__title">{{ video.title }}</h3>
+        {% if video.description %}<p>{{ video.description|truncatewords:20 }}</p>{% endif %}
+      </div>
+      <div class="sc-card__footer"><a href="{% url 'videos:video_detail' video.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Watch</a></div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% if pro_livestreams %}
+  <div class="sc-mt-075">
+    {% for livestream in pro_livestreams %}
+    <p><strong>{{ livestream.title }}</strong> · {{ livestream.get_stream_type_display }}{% if livestream.scheduled_at %} · {{ livestream.scheduled_at|sc_datetime }}{% endif %}
+      <a href="{% url 'videos:livestream_detail' livestream.slug %}" class="sc-link sc-text--sm">View session</a>
+    </p>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+
+{# ── Testimonials (client success stories) ── #}
+{% if pro_testimonials %}
+<section class="sc-section">
+  <h2>💬 Client stories</h2>
+  <div class="sc-card-grid">
+    {% for t in pro_testimonials %}
+    <div class="sc-card">
+      <div class="sc-card__body">
+        <p class="sc-card__text">"{{ t.body|truncatewords:40 }}"</p>
+        <p class="sc-card__meta">— {{ t.author|display_name }}</p>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{# ── Endorsements ── #}
+{% if pro_endorsements %}
+<section class="sc-section">
+  <h2>🤝 Endorsements{% if pro_review_count %} · ⭐ {{ pro_review_count }} reviews{% endif %}</h2>
+  <div class="sc-row sc-flex--wrap">
+    {% for e in pro_endorsements %}
+    <span class="sc-status sc-status--active" title="{{ e.comment }}">{{ e.endorser|display_name }} · {{ e.get_skill_display }}</span>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{# ── Reviews ── #}
+{% if pro_reviews %}
+<section class="sc-section">
+  <h2>⭐ Reviews</h2>
+  <div class="sc-card-grid">
+    {% for r in pro_reviews %}
+    <div class="sc-card">
+      <div class="sc-card__body">
+        <p class="sc-card__meta">{{ "⭐"|ljust:r.rating }} — {{ r.reviewer|display_name }}</p>
+        {% if r.title %}<p class="sc-card__title">{{ r.title }}</p>{% endif %}
+        <p class="sc-card__text">{{ r.body|truncatewords:40 }}</p>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{# ── Reputation and endorsements ── #}
+<section class="sc-section">
+  <h2>🛡 Reputation and endorsements</h2>
+  <div class="sc-card">
+    <div class="sc-card__body">
+      {% if reputation_score %}
+      <p><strong>Reputation score:</strong> {{ reputation_score.score|floatformat:"-1" }}</p>
+      <p class="sc-card__meta">{{ reputation_score.endorsement_count }} endorsements · {{ reputation_score.review_count }} reviews</p>
+      {% endif %}
+      {% if most_endorsed_skills %}
+      <p><strong>Most endorsed:</strong>
+        {% for item in most_endorsed_skills %}
+        <span class="sc-status sc-status--active sc-tag-inline">{{ item.skill|cut:"_"|title }} ({{ item.count }})</span>
+        {% endfor %}
+      </p>
+      {% endif %}
+      {% if endorsements %}
+      <p class="sc-card__meta sc-mt-1" >Recent endorsements:</p>
+      {% for endorsement in endorsements|slice:":6" %}
+      <p class="sc-text--sm">{{ endorsement.endorser|display_name }} · {{ endorsement.get_skill_display }}{% if endorsement.comment %}: {{ endorsement.comment|truncatewords:12 }}{% endif %}</p>
+      {% endfor %}
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+{# ── Activity history ── #}
+{% if featured_posts %}
+<section class="sc-section">
+  <h2>Featured posts</h2>
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <ul class="sc-list--plain">
+        {% for post in featured_posts %}
+        <li class="sc-list-row">
+          <a class="sc-fw-600" href="{{ post.get_absolute_url }}">{{ post.body|truncatewords:20 }}</a>
+          <p class="sc-card__meta">{{ post.get_post_type_display }} · {{ post.published_at|default:post.created_at|sc_date }}</p>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</section>
+{% endif %}
+{% if recent_posts %}
+<section class="sc-section">
+  <div class="sc-page-header sc-mb-075">
+    <h2>📝 Recent activity</h2>
+    <a href="{% url 'posts:post_list' %}" class="sc-btn sc-btn--secondary sc-btn--sm">View all posts</a>
+  </div>
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <ul class="sc-list--plain">
+        {% for post in recent_posts %}
+        <li class="sc-list-row">
+          <a class="sc-fw-600" href="{{ post.get_absolute_url }}">{{ post.body|truncatewords:20 }}</a>
+          <p class="sc-card__meta">{{ post.get_post_type_display }} · {{ post.published_at|default:post.created_at|sc_date }} · {{ post.reaction_count }} reactions · {{ post.comment_count }} comments</p>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if profile_is_public %}
+<section class="sc-card sc-mb-3" >
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Share this profile</h2>
+    <p class="sc-text--sm sc-text--muted">Share a link to this public profile.</p>
+    {% include "includes/_share_buttons.html" with share_title=profile.meta_title|default:profile.user.display_name share_text=profile.meta_description|default:profile.bio|striptags|truncatechars:160 %}
+  </div>
+</section>
+{% endif %}
+
+{% if user == profile.user and profile_is_public %}
+<section class="sc-card sc-mb-3" >
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Embed this profile</h2>
+    <p class="sc-text--sm sc-text--muted">Paste this code on another website to show a live profile card that links back here.</p>
+    <pre class="sc-code-block"><code>&lt;iframe src="{{ request.scheme }}://{{ request.get_host }}{% url 'profiles:profile_embed' profile.slug %}" width="320" height="180" frameborder="0" class="sc-embed-profile" loading="lazy" title="{{ profile.user|display_name }} on SportConnect"&gt;&lt;/iframe&gt;</code></pre>
+    <a href="{% url 'profiles:profile_embed' profile.slug %}" target="_blank" rel="noopener" class="sc-btn sc-btn--secondary sc-btn--sm">Preview widget</a>
+  </div>
+</section>
+{% endif %}
+
+{% endblock %}

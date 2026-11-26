@@ -1,0 +1,80 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+
+{% block title %}Verification Request - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <a href="{% url 'verification:verificationrequest_list' %}" class="sc-link--back">&larr; Your requests</a>
+  <h1>{{ verificationrequest.get_kind_display }} verification</h1>
+</div>
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <dl class="sc-dl">
+      <dt>Status</dt><dd><span class="sc-status sc-status--{{ verificationrequest.status }}">{{ verificationrequest.get_status_display }}</span></dd>
+      <dt>Submitted</dt><dd>{{ verificationrequest.created_at|sc_datetime }}</dd>
+      {% if verificationrequest.reviewed_at %}<dt>Reviewed</dt><dd>{{ verificationrequest.reviewed_at|sc_datetime }}</dd>{% endif %}
+      {% if verificationrequest.review_note %}<dt>Review note</dt><dd>{{ verificationrequest.review_note|linebreaksbr }}</dd>{% endif %}
+      {% if verificationrequest.official_result_url %}<dt>Official result</dt><dd><a href="{{ verificationrequest.official_result_url }}" target="_blank" rel="noopener" class="sc-link">Open official result</a></dd>{% endif %}
+      {% if verificationrequest.witness %}<dt>Witness</dt><dd>{{ verificationrequest.witness|display_name }}</dd>{% endif %}
+      {% if verificationrequest.timing_chip_data %}<dt>Timing chip data</dt><dd><pre>{{ verificationrequest.timing_chip_data|pprint }}</pre></dd>{% endif %}
+      <dt>Organizer confirmation</dt><dd>{% if verificationrequest.organizer_confirmed %}Confirmed{% else %}Pending{% endif %}</dd>
+    </dl>
+  </div>
+  {% if verificationrequest.status == 'pending' %}
+  <div class="sc-card__footer">
+    <a href="{% url 'verification:verificationrequest_update' public_id=verificationrequest.public_id %}" class="sc-btn sc-btn--secondary">Edit request</a>
+    <a href="{% url 'verification:verificationrequest_delete' public_id=verificationrequest.public_id %}" class="sc-btn sc-btn--danger">Delete request</a>
+  </div>
+  {% endif %}
+</div>
+
+<section class="sc-card">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Supporting documents</h2>
+    {% if verificationrequest.documents.all %}
+    <div class="sc-table-responsive">
+      <table class="sc-table">
+        <thead><tr><th>Document type</th><th>Uploaded</th><th>File</th></tr></thead>
+        <tbody>
+          {% for document in verificationrequest.documents.all %}
+          <tr>
+            <td>{{ document.document_type|default:"Evidence" }}</td>
+            <td>{{ document.created_at|sc_datetime }}</td>
+            <td><a href="{% url 'verification:verificationdocument_download' public_id=document.public_id %}" class="sc-btn sc-btn--text">Download</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="sc-empty-state">No supporting documents uploaded yet.</p>
+    {% endif %}
+  </div>
+</section>
+
+{% if document_form %}
+<section class="sc-card sc-card--form">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Add supporting document</h2>
+    <form method="post" enctype="multipart/form-data" class="sc-form">
+      {% csrf_token %}
+      {{ document_form.non_field_errors }}
+      {% for field in document_form %}
+      <div class="sc-form__group">
+        {{ field.label_tag }}
+        {{ field }}
+        {% if field.errors %}<ul class="sc-form__errors">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+      {% endfor %}
+      <button type="submit" class="sc-btn sc-btn--primary">Upload document</button>
+    </form>
+  </div>
+</section>
+{% endif %}
+
+{% if user.is_staff %}
+<p><a href="{% url 'verification:verification_queue' %}" class="sc-btn sc-btn--secondary">Back to review queue</a></p>
+{% endif %}
+{% endblock %}

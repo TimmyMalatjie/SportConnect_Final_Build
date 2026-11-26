@@ -1,0 +1,32 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}My Certificates – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% include "includes/_page_header.html" with title="My Certificates" subtitle="Certificates issued for your event results and achievements." %}
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search certificates…" %}
+
+{% if certificates %}
+<div class="sc-card">
+  <div class="sc-card__body">
+    <table class="sc-table">
+      <thead><tr><th>Certificate</th><th>Event</th><th>Issued</th><th></th></tr></thead>
+      <tbody>
+        {% for cert in certificates %}
+        <tr>
+          <td>{{ cert.certificate_number }}</td>
+          <td><a href="{{ cert.event.get_absolute_url }}">{{ cert.event.title }}</a></td>
+          <td>{{ cert.issued_on|date:"j M Y" }}</td>
+          <td>
+            {% if cert.file %}<a href="{{ cert.file.file.url }}" target="_blank" rel="noopener" class="sc-btn sc-btn--secondary sc-btn--sm">View</a>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% include "includes/_empty_state.html" with icon="🏅" headline="No certificates yet." message="Certificates issued for events you take part in will appear here." %}
+{% endif %}
+{% endblock %}

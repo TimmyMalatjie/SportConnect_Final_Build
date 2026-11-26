@@ -1,0 +1,50 @@
+{% extends 'layouts/dashboard.html' %}
+{% load static %}
+
+{% block title %}Interests - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <h1>Interests</h1>
+  {% if perms.taxonomy.add_interest %}
+  <a href="{% url 'taxonomy:interest_create' %}" class="sc-btn sc-btn--primary">Add Interest</a>
+  {% endif %}
+</div>
+
+<form method="get" class="sc-form sc-form--filters sc-mb-2" >
+  {{ filter_form.search }}
+  {{ filter_form.category }}
+  <button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">Filter</button>
+</form>
+
+{% if interest_list %}
+<div class="sc-table-responsive">
+  <table class="sc-table">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Category</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for interest in interest_list %}
+      <tr>
+        <td><strong>{{ interest.name }}</strong></td>
+        <td>{{ interest.get_category_display }}</td>
+        <td>
+          <a href="{% url 'taxonomy:interest_detail' interest.id %}" class="sc-btn sc-btn--text sc-btn--sm">View</a>
+          {% if perms.taxonomy.change_interest %}<a href="{% url 'taxonomy:interest_update' interest.id %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>{% endif %}
+          {% if perms.taxonomy.delete_interest %}<a href="{% url 'taxonomy:interest_delete' interest.id %}" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger">Delete</a>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% include "includes/_empty_state.html" with icon="❤️" headline="No interests found." message="Interests connect you with like-minded athletes — try clearing your filters." %}
+{% if request.GET %}<p><a href="{% url 'taxonomy:interest_list' %}" class="sc-btn sc-btn--secondary">Clear filters</a></p>{% endif %}
+{% endif %}
+{% endblock %}

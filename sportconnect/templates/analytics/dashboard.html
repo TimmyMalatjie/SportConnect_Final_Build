@@ -1,0 +1,351 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags static %}
+{% block title %}Analytics - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <h1>Analytics &amp; Insights</h1>
+    <p>Track profile discovery, content engagement, training progress and team activity.</p>
+  </div>
+  {% if user.is_staff %}<a href="{% url 'analytics:dailymetric_list' %}" class="sc-btn sc-btn--secondary">Daily metrics</a>{% endif %}
+</div>
+
+<div class="sc-filter-bar">
+  <form method="get" class="sc-form sc-form--inline">
+    <div class="sc-form__group">
+      <label for="analytics-start-date">From</label>
+      <input id="analytics-start-date" type="date" name="start_date" value="{{ filter_form.start_date.value|default:'' }}">
+    </div>
+    <div class="sc-form__group">
+      <label for="analytics-end-date">To</label>
+      <input id="analytics-end-date" type="date" name="end_date" value="{{ filter_form.end_date.value|default:'' }}">
+    </div>
+    <div class="sc-form__group">
+      <label for="analytics-range">Quick range</label>
+      <select id="analytics-range" name="range">
+        {% for value, label in filter_form.fields.range.choices %}
+        <option value="{{ value }}"{% if filter_form.range.value == value %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="sc-form__group">
+      <label for="analytics-metric-type">Activity</label>
+      <select id="analytics-metric-type" name="metric_type">
+        <option value="">All activity</option>
+        <option value="views" {% if filter_form.metric_type.value == 'views' %}selected{% endif %}>Profile views</option>
+        <option value="impressions" {% if filter_form.metric_type.value == 'impressions' %}selected{% endif %}>Content impressions</option>
+        <option value="conversions" {% if filter_form.metric_type.value == 'conversions' %}selected{% endif %}>Conversions</option>
+      </select>
+    </div>
+    <button type="submit" class="sc-btn sc-btn--primary">Apply filters</button>
+    {% if request.GET %}
+    <a href="{% url 'analytics:dashboard' %}" class="sc-btn sc-btn--secondary">Clear</a>
+    {% endif %}
+  </form>
+  {% if filter_form.errors %}
+  <div class="sc-form__errors" role="alert">Enter a valid date range with the start date on or before the end date.</div>
+  {% endif %}
+</div>
+
+<div class="sc-card-grid">
+  {% include "includes/_stat_card.html" with meta="Profile views" value=analytics_counts.profile_views sparkline_values=profile_views_spark %}
+  {% include "includes/_stat_card.html" with meta="Content impressions" value=analytics_counts.impressions %}
+  {% include "includes/_stat_card.html" with meta="Inquiries and conversions" value=analytics_counts.conversions %}
+  <article class="sc-card"><div class="sc-card__body">
+    <p class="sc-card__meta">Followers</p>
+    <h2 class="sc-card__title">{{ follower_count }}</h2>
+    <p class="sc-text--sm">{{ new_followers }} new in this period</p>
+  </div></article>
+</div>
+
+{% if show_profile_views %}
+<section class="sc-card">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Profile discovery</h2>
+    {% if profile_views %}
+    <canvas id="profileViewsChart" height="90"></canvas>
+    <div class="sc-table-responsive">
+      <table class="sc-table">
+        <thead><tr><th>Date</th><th>Profile views</th></tr></thead>
+        <tbody>
+          {% for day in profile_views %}
+          <tr><td>{{ day.day|sc_date }}</td><td>{{ day.views }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="sc-empty-state">No profile views in this period.</p>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
+<section class="sc-card">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Follower growth</h2>
+    {% if follower_growth %}
+    <canvas id="followerGrowthChart" height="90"></canvas>
+    <div class="sc-table-responsive">
+      <table class="sc-table">
+        <thead><tr><th>Date</th><th>New followers</th></tr></thead>
+        <tbody>
+          {% for day in follower_growth %}
+          <tr><td>{{ day.day|sc_date }}</td><td>{{ day.followers }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="sc-empty-state">No new followers in this period.</p>
+    {% endif %}
+  </div>
+</section>
+
+{% if show_impressions %}
+<section class="sc-card">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Post engagement</h2>
+    <p>{{ post_engagement.post_count }} posts · {{ post_engagement.reaction_count }} reactions · {{ post_engagement.comment_count }} comments · {{ post_engagement.impression_count }} impressions</p>
+    <div class="sc-card-grid sc-mt-2">
+      <div><h3>Impressions over time</h3><canvas id="impressionsChart" height="80"></canvas></div>
+      <div><h3>Engagement over time</h3><canvas id="engagementChart" height="80"></canvas></div>
+      <div><h3>Reaction types</h3><canvas id="reactionChart" height="80"></canvas></div>
+      <div><h3>Top posts by engagement</h3><canvas id="topPostsChart" height="80"></canvas></div>
+    </div>
+    <h3>Most popular content</h3>
+    {% if post_engagement.popular_content %}
+    <div class="sc-table-responsive">
+      <table class="sc-table">
+        <thead><tr><th>Post</th><th>Reactions</th><th>Comments</th><th>Impressions</th></tr></thead>
+        <tbody>
+          {% for item in post_engagement.popular_content %}
+          <tr>
+            <td><a href="{{ item.post.get_absolute_url }}">{{ item.post.body|truncatechars:120 }}</a></td>
+            <td>{{ item.reactions }}</td><td>{{ item.comments }}</td><td>{{ item.impressions }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="sc-empty-state">No published posts in this period.</p>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
+{% if is_athlete %}
+<section class="sc-card">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Training summary</h2>
+    <div class="sc-card-grid">
+      <p>{{ athlete_insights.training.session_count }} sessions</p>
+      <p>{{ athlete_insights.training.completed_sessions }} completed</p>
+      <p>{{ athlete_insights.training.minutes }} training minutes</p>
+      <p>{{ athlete_insights.training.entry_count }} exercise entries</p>
+    </div>
+    {% if athlete_insights.training_minutes_trend %}
+    <h3>Training minutes over time</h3>
+    <canvas id="trainingMinutesChart" height="90"></canvas>
+    {% endif %}
+    <h3>Recent performance metrics</h3>
+    {% if athlete_insights.latest_metrics %}
+    <div class="sc-table-responsive">
+      <table class="sc-table">
+        <thead><tr><th>Metric</th><th>Value</th><th>Recorded</th></tr></thead>
+        <tbody>
+          {% for metric in athlete_insights.latest_metrics %}
+          <tr>
+            <td>{{ metric.metric_type.name }}</td>
+            <td>{{ metric.value }} {{ metric.unit }}</td>
+            <td>{{ metric.recorded_on|sc_date }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="sc-empty-state">No performance metrics recorded yet. <a href="{% url 'athletes:performancemetric_create' %}">Record a metric</a></p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="sc-card">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Progress against personal goals</h2>
+    {% if athlete_insights.goals %}
+    {% for item in athlete_insights.goals %}
+    <div class="sc-list-item">
+      <strong>{{ item.goal.title }}</strong>
+      <span>{{ item.completed_milestones }} of {{ item.milestone_count }} milestones · {{ item.progress }}%</span>
+      {% if item.current_metric and item.goal.target_value %}
+      <span>Latest {{ item.current_metric.value }} {{ item.current_metric.unit }} · target {{ item.goal.target_value }} {{ item.goal.target_unit }}</span>
+      {% endif %}
+      <progress value="{{ item.progress }}" max="100">{{ item.progress }}%</progress>
+    </div>
+    {% endfor %}
+    {% else %}
+    <p class="sc-empty-state">Add goals and milestones to track your progress here. <a href="{% url 'athletes:goal_create' %}">Create a goal</a></p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="sc-card">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Achievement timeline</h2>
+    {% if athlete_insights.achievements %}
+    <ul>
+      {% for achievement in athlete_insights.achievements %}
+      <li>{{ achievement.achieved_on|sc_date }} — <strong>{{ achievement.title }}</strong></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="sc-empty-state">No achievements recorded in this period.</p>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
+{% if is_professional %}
+<section class="sc-card">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Professional reach and clients</h2>
+    <div class="sc-card-grid">
+      <p>{{ professional_insights.booking_count }} booking inquiries</p>
+      <p>{{ professional_insights.active_clients }} active clients of {{ professional_insights.total_clients }}</p>
+      <p>{{ professional_insights.client_retention_rate }}% active-client share</p>
+      <p>{{ professional_insights.repeat_clients }} repeat booking clients</p>
+      <p>{{ professional_insights.profile_to_booking_rate }}% profile-view-to-booking rate</p>
+      <p>{{ professional_insights.search_referral_views }} search-origin profile views</p>
+    </div>
+    <p class="sc-text--sm">The profile-view-to-booking rate is an aggregate comparison for the selected period, not an attribution of individual bookings to specific views.</p>
+    <div class="sc-card-grid sc-mt-2">
+      <div><h3>Profile views by hour</h3><canvas id="hourlyViewsChart" height="80"></canvas></div>
+      <div><h3>Bookings by status</h3><canvas id="bookingStatusChart" height="80"></canvas></div>
+      <div><h3>Bookings over time</h3><canvas id="bookingTrendChart" height="80"></canvas></div>
+      <div><h3>Audience account types</h3><canvas id="audienceRolesChart" height="80"></canvas></div>
+    </div>
+  </div>
+</section>
+
+<section class="sc-card">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Peak profile activity</h2>
+    {% if professional_insights.peak_activity %}
+    <div class="sc-table-responsive">
+      <table class="sc-table">
+        <thead><tr><th>Hour</th><th>Profile views</th></tr></thead>
+        <tbody>
+          {% for period in professional_insights.peak_activity %}
+          <tr>
+            <td>{{ period.hour|stringformat:"02d" }}:00</td>
+            <td>{{ period.views }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="sc-empty-state">No profile activity in this period.</p>
+    {% endif %}
+    <h3>Audience account types</h3>
+    {% if professional_insights.audience_roles %}
+    <ul>
+      {% for role in professional_insights.audience_roles %}
+      <li>{{ role.label }} — {{ role.count }}</li>
+      {% endfor %}
+    </ul>
+    {% elif professional_insights.audience_roles_suppressed %}
+    <p class="sc-text--sm">Audience groups with fewer than three views are hidden to protect privacy.</p>
+    {% else %}
+    <p class="sc-empty-state">Not enough signed-in profile views to show audience account types.</p>
+    {% endif %}
+    <p class="sc-text--sm">Age, gender and location demographics are not collected for analytics.</p>
+  </div>
+</section>
+{% endif %}
+
+{% for team_metrics in teams %}
+<details class="sc-collapse sc-collapse--details">
+  <summary><h2>Team insights: {{ team_metrics.team.name }}</h2></summary>
+  <div class="sc-collapse__body sc-card">
+    <div class="sc-card__body">
+    <div class="sc-card-grid">
+      <p>{{ team_metrics.member_count }} active members · {{ team_metrics.new_members }} joined in this period</p>
+      <p>{{ team_metrics.active_members }} active members by attendance</p>
+      <p>{{ team_metrics.follower_count }} followers · {{ team_metrics.impression_count }} impressions</p>
+      <p>{{ team_metrics.session_count }} training sessions · {{ team_metrics.training_attendance }} attended check-ins</p>
+      <p>{{ team_metrics.training_attendance_rate }}% training attendance rate</p>
+      <p>{{ team_metrics.completed_fixtures }} completed fixtures</p>
+    </div>
+
+    <h3>Member activity levels</h3>
+    <p>{{ team_metrics.member_activity.regular }} regular · {{ team_metrics.member_activity.occasional }} occasional · {{ team_metrics.member_activity.inactive }} no attendance recorded</p>
+
+    <h3>Team event attendance</h3>
+    <p>{{ team_metrics.event_count }} events · {{ team_metrics.event_registrations }} registrations · {{ team_metrics.event_attendance }} attended</p>
+    {% if team_metrics.events %}
+    <ul>
+      {% for event in team_metrics.events %}
+      <li>{{ event.title }} — {{ event.attendance_count }} attended</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+
+    <h3>Recruitment funnel</h3>
+    <p>{{ team_metrics.recruitment_post_count }} recruitment posts · {{ team_metrics.application_count }} applications</p>
+    <ul>
+      {% for status in team_metrics.application_statuses %}
+      <li>{{ status.label }} — {{ status.count }}</li>
+      {% endfor %}
+    </ul>
+
+    <div class="sc-card-grid sc-mt-2">
+      <div><h3>Application funnel</h3><canvas id="teamApplicationsChart{{ forloop.counter }}" height="80"></canvas></div>
+      <div><h3>Member activity levels</h3><canvas id="teamActivityChart{{ forloop.counter }}" height="80"></canvas></div>
+      <div><h3>Event attendance</h3><canvas id="teamAttendanceChart{{ forloop.counter }}" height="80"></canvas></div>
+    </div>
+    </div>
+  </div>
+</details>
+{% empty %}
+<section class="sc-card"><div class="sc-card__body">
+  <h2 class="sc-card__title">Team insights</h2>
+  {% include "includes/_empty_state.html" with message="Team analytics are available to team managers." %}
+</div></section>
+{% endfor %}
+
+{% if show_conversions %}
+<section class="sc-card">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Recent conversions</h2>
+    <h3>Conversions over time</h3>
+    <canvas id="conversionsChart" height="80"></canvas>
+    {% if conversions %}
+    <div class="sc-table-responsive">
+      <table class="sc-table">
+        <thead><tr><th>Date</th><th>Activity</th><th>Value</th></tr></thead>
+        <tbody>
+          {% for event in conversions %}
+          <tr>
+            <td>{{ event.created_at|sc_datetime }}</td>
+            <td>{{ event.get_kind_display }}</td>
+            <td>{% if event.value_amount != None %}{{ event.currency_code }} {{ event.value_amount|floatformat:2 }}{% else %}—{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="sc-empty-state">No conversion events in this period.</p>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+{{ chart_json|json_script:"analytics-chart-data" }}
+<script src="{% static 'analytics/js/dashboard.js' %}" defer></script>
+{% endblock %}

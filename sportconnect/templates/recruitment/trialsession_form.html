@@ -1,0 +1,21 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}{% if trial_session %}Edit trial session{% else %}New trial session{% endif %} - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <a href="{% if trial_session %}{{ trial_session.post.get_absolute_url }}{% else %}{% url 'recruitment:recruitmentpost_list' %}{% endif %}" class="sc-link--back">&larr; Back</a>
+  <h1>{% if trial_session %}Edit trial session{% else %}Schedule trial session{% endif %}</h1>
+</div>
+
+<div class="sc-card sc-card--form">
+  <form method="post" class="sc-form">
+    {% csrf_token %}
+    {% include "includes/_form_fields.html" %}
+    <div class="sc-form__actions">
+      <button type="submit" class="sc-btn sc-btn--primary">{% if trial_session %}Save changes{% else %}Create session{% endif %}</button>
+      <a href="{{ trial_session.post.get_absolute_url|default:'#' }}" class="sc-btn sc-btn--secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

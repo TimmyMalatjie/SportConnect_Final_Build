@@ -1,0 +1,28 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}Exercise Library - SportConnect{% endblock %}
+{% block dashboard_content %}
+{% url 'training:exercise_create' as ph_url %}
+{% include "includes/_page_header.html" with title="Exercise library" action_url=ph_url action_label="Add exercise" action_class="sc-btn--primary" %}
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search exercises" %}
+<div class="sc-card-grid">
+{% for exercise in exercise_list %}
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <h2 class="sc-card__title">{{ exercise.name }}</h2>
+      {% if exercise.sport %}<p class="sc-card__meta">{{ exercise.sport.name }}</p>{% endif %}
+      {% if exercise.muscle_group %}<p class="sc-text--sm">{{ exercise.muscle_group }}</p>{% endif %}
+      {% if exercise.description %}<p>{{ exercise.description|truncatewords:20 }}</p>{% endif %}
+      {% if exercise.video %}<a href="{{ exercise.video.file.url }}" target="_blank" rel="noopener" class="sc-btn sc-btn--secondary sc-btn--sm">Watch demonstration</a>{% endif %}
+      {% if user.is_staff %}
+      <div class="sc-row sc-mt-1">
+        <a href="{% url 'training:exercise_detail' exercise.slug %}" class="sc-btn sc-btn--text sc-btn--sm">View</a>
+        <a href="{% url 'training:exercise_update' exercise.slug %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+        <a href="{% url 'training:exercise_delete' exercise.slug %}" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger">Delete</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+{% empty %}{% include "includes/_empty_state.html" with icon="📖" headline="No exercises found." message="Search the library or add your own exercises with video demonstrations." cta_url=ph_url cta_label="Add an exercise" %}{% endfor %}
+</div>
+{% include 'includes/_pagination.html' %}
+{% endblock %}

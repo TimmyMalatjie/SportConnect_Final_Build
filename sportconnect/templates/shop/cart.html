@@ -1,0 +1,49 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}Cart – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <h1>Your cart</h1>
+    <p>{{ cart_items|length }} item{{ cart_items|length|pluralize }}</p>
+  </div>
+  {% if cart_items %}
+  <div class="sc-page-header__actions">
+    <a href="{% url 'shop:checkout' %}" class="sc-btn sc-btn--primary">Checkout</a>
+    <form method="post" action="{% url 'shop:cart_clear' %}">{% csrf_token %}<button type="submit" class="sc-btn sc-btn--secondary">Clear cart</button></form>
+  </div>
+  {% endif %}
+</div>
+
+{% if cart_items %}
+<div class="sc-card">
+  <div class="sc-card__body">
+    <table class="sc-table">
+      <thead><tr><th>Product</th><th>Price</th><th>Qty</th><th>Total</th><th></th></tr></thead>
+      <tbody>
+        {% for item in cart_items %}
+        <tr>
+          <td><a href="{{ item.product.get_absolute_url }}">{{ item.product.name }}</a></td>
+          <td>{{ item.product.currency_code }} {{ item.product.price_amount|floatformat:2 }}</td>
+          <td>
+            <form method="post" action="{% url 'shop:cart_update' item.pk %}" class="sc-form sc-form--inline">
+              {% csrf_token %}
+              <input type="number" name="quantity" value="{{ item.quantity }}" min="0" max="{{ item.product.stock_quantity }}" class="sc-input" style="width:70px">
+              <button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">Update</button>
+            </form>
+          </td>
+          <td>{{ item.product.currency_code }} {{ item.line_total|floatformat:2 }}</td>
+          <td>
+            <form method="post" action="{% url 'shop:cart_remove' item.pk %}">{% csrf_token %}<button type="submit" class="sc-btn sc-btn--danger sc-btn--sm">Remove</button></form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="sc-text--lg"><strong>Total: {{ cart_items.0.product.currency_code }} {{ cart_total|floatformat:2 }}</strong></p>
+  </div>
+</div>
+{% else %}
+{% include "includes/_empty_state.html" with icon="🛒" headline="Your cart is empty." message="Browse the shop to add products." %}
+{% endif %}
+{% endblock %}

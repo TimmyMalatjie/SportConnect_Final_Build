@@ -1,0 +1,19 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}Edit document - {{ team.name }}{% endblock %}
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <a href="{{ team.get_absolute_url }}" class="sc-link--back">&larr; {{ team.name }}</a>
+  <h1>Edit document</h1>
+</div>
+<div class="sc-card sc-card--form">
+  <form method="post" class="sc-form">
+    {% csrf_token %}
+    {% include "includes/_form_fields.html" with form=form %}
+    <p class="sc-text--sm sc-text--muted">To replace the file, delete this document and upload a new one.</p>
+    <div class="sc-form__actions">
+      <button type="submit" class="sc-btn sc-btn--primary">Save changes</button>
+      <a href="{{ team.get_absolute_url }}" class="sc-btn sc-btn--secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

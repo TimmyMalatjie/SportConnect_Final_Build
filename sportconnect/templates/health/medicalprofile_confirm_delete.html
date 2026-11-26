@@ -1,0 +1,10 @@
+{% extends 'generic/confirm_delete.html' %}
+
+{% block title %}Delete Medical Profile - SportConnect{% endblock %}
+
+{% block heading %}Delete medical profile{% endblock %}
+{% block back_url %}{% url 'health:medicalprofile_detail' %}{% endblock %}
+{% block back_label %}Back to profile{% endblock %}
+{% block warning_body %}<p>Deleting this profile will also permanently delete its associated health records, injury history, and data shares. This action cannot be undone.</p>{% endblock %}
+{% block confirm_label %}Delete profile and records{% endblock %}
+{% block cancel_url %}{% url 'health:medicalprofile_detail' %}{% endblock %}

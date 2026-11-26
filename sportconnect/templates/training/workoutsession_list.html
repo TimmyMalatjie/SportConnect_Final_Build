@@ -1,0 +1,56 @@
+{% extends "layouts/dashboard.html" %}
+{% load core_tags %}
+{% block title %}Workout sessions – SportConnect{% endblock %}
+{% block dashboard_content %}
+{% url 'training:workoutsession_create' as ph_url %}
+{% include "includes/_page_header.html" with title="Training log" subtitle="Detailed workout sessions, exercises and training partners." action_url=ph_url action_label="Log workout" action_class="sc-btn--primary" %}
+
+<details class="sc-collapse sc-collapse--details sc-filter-disclosure"{% if request.GET %} open{% endif %}>
+  <summary class="sc-filter-disclosure__toggle">Filters</summary>
+  <div class="sc-collapse__body">
+<form method="get" class="sc-form sc-form--filters sc-filter-bar">
+  <div class="sc-form__group">
+    <label for="filter-finished">Status</label>
+    <select id="filter-finished" name="finished">
+      <option value="">All sessions</option>
+      <option value="true"{% if filterset.form.finished.value == 'true' %} selected{% endif %}>Finished</option>
+      <option value="false"{% if filterset.form.finished.value == 'false' %} selected{% endif %}>In progress</option>
+    </select>
+  </div>
+  <div class="sc-form__group">
+    <label for="filter-started-after">From</label>
+    <input id="filter-started-after" type="date" name="started_after" value="{{ filterset.form.started_after.value|default:'' }}">
+  </div>
+  <div class="sc-form__group">
+    <label for="filter-started-before">To</label>
+    <input id="filter-started-before" type="date" name="started_before" value="{{ filterset.form.started_before.value|default:'' }}">
+  </div>
+  <button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Apply</button>
+</form>
+  </div>
+</details>
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search sessions…" %}
+<div class="sc-mt-075">
+  <a href="?{{ request.GET.urlencode }}&amp;format=csv" class="sc-btn sc-btn--secondary sc-btn--sm">Export CSV</a>
+  <a href="?{{ request.GET.urlencode }}&amp;format=xlsx" class="sc-btn sc-btn--secondary sc-btn--sm">Export XLSX</a>
+</div>
+
+<div class="sc-card-grid">
+{% for session in workoutsession_list %}
+  <article class="sc-card">
+    <div class="sc-card__body">
+      <h2 class="sc-card__title">{{ session.title|default:"Workout" }}</h2>
+      <p class="sc-card__meta">{{ session.started_at|sc_datetime }}{% if session.ended_at %} — {{ session.ended_at|date:"H:i" }}{% endif %}</p>
+      {% if session.notes %}<p>{{ session.notes|truncatewords:25 }}</p>{% endif %}
+      <p class="sc-text--sm">{{ session.entries.count }} exercise sets{% if session.partners.count %} · {{ session.partners.count }} partner(s){% endif %}</p>
+    </div>
+    <div class="sc-card__footer">
+      <a href="{% url 'training:workoutsession_detail' session.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">Open log</a>
+    </div>
+  </article>
+{% empty %}
+  {% include "includes/_empty_state.html" with icon="🏋️" headline="No workouts logged yet." message="Log your sessions to track volume, intensity and progress over time." cta_url=ph_url cta_label="Log a workout" %}
+{% endfor %}
+</div>
+{% include 'includes/_pagination.html' %}
+{% endblock %}

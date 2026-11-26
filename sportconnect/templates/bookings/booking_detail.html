@@ -1,0 +1,38 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Booking – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'bookings:booking_list' as ph_url %}
+{% include "includes/_page_header.html" with back_url=ph_url back_label="Bookings" title="Booking details" %}
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <h2>{{ booking.service.name }}</h2>
+    <dl class="sc-dl">
+      <dt>Service provider</dt>
+      <dd>{{ booking.service.owner|display_name }}</dd>
+      <dt>Booked by</dt>
+      <dd>{{ booking.owner|display_name }}</dd>
+      <dt>Date &amp; Time</dt><dd>{{ booking.starts_at|sc_datetime }}</dd>
+      <dt>Duration</dt><dd>{{ booking.service.duration_minutes }} min</dd>
+      <dt>Mode</dt><dd>{{ booking.get_session_mode_display }}</dd>
+      <dt>Status</dt><dd><span class="sc-status sc-status--{{ booking.status }}">{{ booking.get_status_display }}</span></dd>
+      {% if booking.notes %}<dt>Notes</dt><dd>{{ booking.notes }}</dd>{% endif %}
+      {% if booking.cancellation_reason %}<dt>Cancellation reason</dt><dd>{{ booking.cancellation_reason }}</dd>{% endif %}
+      {% if booking.payment %}<dt>Payment</dt><dd><a href="{% url 'payments:payment_detail' booking.payment.public_id %}">{{ booking.payment.public_id }}</a> — {{ booking.payment.get_status_display }}</dd>{% endif %}
+      {% if awaiting_provider_confirmation %}<dt>Payment status</dt><dd>Paid — awaiting provider confirmation</dd>{% endif %}
+    </dl>
+  </div>
+  <div class="sc-card__footer">
+    {% include "includes/_quick_actions.html" with actions=quick_actions label="Booking actions" %}
+    {% if can_cancel %}
+    <form method="post" action="{% url 'bookings:booking_cancel' booking.pk %}" class="sc-form sc-form--inline">
+      {% csrf_token %}
+      <input type="text" name="reason" class="sc-input" placeholder="Cancellation reason (optional)" maxlength="500">
+      <button type="submit" class="sc-btn sc-btn--danger">Cancel booking</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

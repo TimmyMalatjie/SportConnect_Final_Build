@@ -1,0 +1,10 @@
+{% extends 'generic/confirm_delete.html' %}
+
+{% block title %}Delete {{ playlist.name }} - SportConnect{% endblock %}
+
+{% block heading %}Delete playlist{% endblock %}
+{% block back_url %}{% url 'music:musicplaylist_detail' pk=playlist.pk %}{% endblock %}
+{% block back_label %}Back to playlist{% endblock %}
+{% block warning_body %}<p>Deleting <strong>{{ playlist.name }}</strong> will also remove its linked tracks.</p>{% endblock %}
+{% block confirm_label %}Delete playlist{% endblock %}
+{% block cancel_url %}{% url 'music:musicplaylist_detail' pk=playlist.pk %}{% endblock %}

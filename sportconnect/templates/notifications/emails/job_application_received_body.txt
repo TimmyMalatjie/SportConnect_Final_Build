@@ -1,0 +1,6 @@
+New application for {{ joblisting.title }}
+
+Applicant: {{ applicant.get_full_name }}
+Applied: {{ application.created_at|date:"M d, Y H:i" }}
+
+Review application: {{ application_url }}

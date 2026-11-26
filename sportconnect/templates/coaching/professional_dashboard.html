@@ -1,0 +1,170 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Professional Dashboard - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'coaching:coachingrelationship_create' as ph_url %}
+{% include "includes/_page_header.html" with title="Professional dashboard" subtitle="Clients, followers, bookings, billing, reviews and performance." action_url=ph_url action_label="Add client" action_class="sc-btn--primary" %}
+
+<section class="sc-card-grid">
+  {% include "includes/_stat_card.html" with meta="Active clients" value=active_clients.count %}
+  {% include "includes/_stat_card.html" with meta="Assigned plans" value=assignments|length %}
+  {% include "includes/_stat_card.html" with meta="Upcoming sessions" value=upcoming_sessions|length %}
+  {% include "includes/_stat_card.html" with meta="Followers" value=follower_count %}
+  {% include "includes/_stat_card.html" with meta="Published articles" value=articles|length %}
+</section>
+
+<section class="sc-section">
+  <h2>Client roster</h2>
+  <p><a href="{% url 'coaching:coachingrelationship_list' %}">Manage all coaching relationships</a></p>
+  <div class="sc-tabs" role="tablist" aria-label="Client status">
+    <a href="?" class="sc-tab {% if not client_status %}sc-tab--active{% endif %}">All</a>
+    {% for value, label in client_status_choices %}
+    <a href="?client_status={{ value }}" class="sc-tab {% if client_status == value %}sc-tab--active{% endif %}">{{ label }}</a>
+    {% endfor %}
+  </div>
+  {% for relationship in managed %}
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <h3 class="sc-card__title">{{ relationship.client|display_name }}</h3>
+      <p class="sc-card__meta">{{ relationship.get_focus_display }} · {{ relationship.get_status_display }}</p>
+      {% if relationship.goals %}<p>{{ relationship.goals|truncatewords:20 }}</p>{% endif %}
+    </div>
+    <div class="sc-card__footer">
+      <a href="{% url 'coaching:coachingrelationship_detail' relationship.pk %}" class="sc-btn sc-btn--primary sc-btn--sm">Manage client</a>
+      <a href="{% url 'messaging:conversation_create' %}?user={{ relationship.client.pk }}" class="sc-btn sc-btn--secondary sc-btn--sm">Message</a>
+      {% if relationship.status == 'active' %}
+      <form method="post" action="{% url 'coaching:coachingrelationship_pause' relationship.pk %}">{% csrf_token %}<button type="submit" class="sc-btn sc-btn--text sc-btn--sm">Pause</button></form>
+      <form method="post" action="{% url 'coaching:coachingrelationship_end' relationship.pk %}" onsubmit="return confirm('End this coaching relationship?')">{% csrf_token %}<button type="submit" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger">End</button></form>
+      {% elif relationship.status == 'paused' %}
+      <form method="post" action="{% url 'coaching:coachingrelationship_start' relationship.pk %}">{% csrf_token %}<button type="submit" class="sc-btn sc-btn--text sc-btn--sm">Resume</button></form>
+      {% endif %}
+    </div>
+  </div>
+  {% empty %}{% include "includes/_empty_state.html" with message="No coaching clients yet." %}{% endfor %}
+</section>
+
+<section class="sc-section">
+  <h2>Followers</h2>
+  {% for follow in followers %}
+  <p class="sc-text--sm"><a href="{% url 'profiles:profile_detail' follow.user.profile.slug %}">{{ follow.user|display_name }}</a> · followed {{ follow.created_at|sc_date }} · <a href="{% url 'messaging:conversation_create' %}?user={{ follow.user.pk }}">Message</a></p>
+  {% empty %}{% include "includes/_empty_state.html" with message="No followers yet." %}{% endfor %}
+  {% if follower_count > followers|length %}<p class="sc-text--sm">Showing the latest {{ followers|length }} of {{ follower_count }} followers.</p>{% endif %}
+</section>
+
+<section class="sc-section">
+  <h2>Bookings, scheduling and payments</h2>
+  <p class="sc-row sc-flex--wrap">
+    <a href="{% url 'bookings:booking_list' %}" class="sc-btn sc-btn--secondary sc-btn--sm">Manage bookings</a>
+    <a href="{% url 'bookings:availabilityrule_list' %}" class="sc-btn sc-btn--secondary sc-btn--sm">Manage availability</a>
+    <a href="{% url 'bookings:service_list' %}" class="sc-btn sc-btn--secondary sc-btn--sm">Manage services</a>
+    <a href="{% url 'payments:payment_list' %}" class="sc-btn sc-btn--secondary sc-btn--sm">Manage payments</a>
+  </p>
+  {% for booking in upcoming_sessions %}
+  <p class="sc-text--sm"><a href="{{ booking.get_absolute_url }}">{{ booking.starts_at|sc_datetime }} · {{ booking.owner|display_name }} · {{ booking.service.name }}</a></p>
+  {% empty %}{% include "includes/_empty_state.html" with message="No upcoming sessions." %}{% endfor %}
+  <div class="sc-card-grid sc-mt-2">
+    {% include "includes/_stat_card.html" with meta="Total earned" value=earnings_totals %}
+    {% include "includes/_stat_card.html" with meta="Payout pending" value=payout_pending %}
+    {% include "includes/_stat_card.html" with meta="Payouts paid" value=payout_paid %}
+    {% include "includes/_stat_card.html" with meta="Revenue shares" value=revenue_shares_total %}
+  </div>
+  <p class="sc-row sc-flex--wrap sc-mt-2">
+    <a href="{% url 'payments:payment_list' %}" class="sc-btn sc-btn--secondary sc-btn--sm">All payments</a>
+    <a href="{% url 'payments:refund_list' %}" class="sc-btn sc-btn--secondary sc-btn--sm">Refunds</a>
+    <a href="{% url 'marketing:revenue_share_mine' %}" class="sc-btn sc-btn--secondary sc-btn--sm">Revenue shares</a>
+    <a href="{% url 'marketing:adplacement_mine' %}" class="sc-btn sc-btn--secondary sc-btn--sm">My ad placements</a>
+  </p>
+  {% for payment in payments %}
+  <p class="sc-text--sm"><a href="{% url 'payments:payment_detail' payment.public_id %}">{{ payment.amount }} {{ payment.currency_code }} · {{ payment.get_status_display }}</a></p>
+  {% empty %}{% include "includes/_empty_state.html" with message="No received payments." %}{% endfor %}
+  <div class="sc-card-grid sc-mt-2">
+    <div><h3>Sessions per week</h3><canvas id="weeklyBookingsChart" height="80"></canvas></div>
+    <div><h3>Bookings by status</h3><canvas id="bookingStatusChart" height="80"></canvas></div>
+  </div>
+</section>
+
+<section class="sc-section">
+  <h2>Content studio</h2>
+  <div class="sc-row sc-flex--wrap">
+    <a href="{% url 'posts:content_studio' %}" class="sc-btn sc-btn--primary sc-btn--sm">Manage posts</a>
+    <a href="{% url 'posts:post_calendar' %}" class="sc-btn sc-btn--secondary sc-btn--sm">Content calendar</a>
+    <a href="{% url 'training:exercise_create' %}" class="sc-btn sc-btn--secondary sc-btn--sm">Add exercise video</a>
+    <a href="{% url 'training:trainingplan_create' %}" class="sc-btn sc-btn--secondary sc-btn--sm">Create plan template</a>
+    <a href="{% url 'education:article_create' %}" class="sc-btn sc-btn--secondary sc-btn--sm">Publish article</a>
+    <a href="{% url 'videos:video_create' %}" class="sc-btn sc-btn--secondary sc-btn--sm">Upload technique video</a>
+    <a href="{% url 'videos:livestream_create' %}" class="sc-btn sc-btn--secondary sc-btn--sm">Schedule live coaching</a>
+  </div>
+  {% for template in templates %}<p class="sc-text--sm"><a href="{% url 'training:trainingplan_detail' template.id %}">{{ template.title }}</a></p>{% endfor %}
+</section>
+
+<section class="sc-section">
+  <div class="sc-page-header">
+    <div><h2>Reviews</h2><p>{% if review_summary.average %}{{ review_summary.average|floatformat:1 }} / 5 average{% else %}No published ratings yet{% endif %} · {{ review_summary.count }} published reviews</p></div>
+    <a href="{% url 'reputation:myreviews_list' %}" class="sc-btn sc-btn--secondary sc-btn--sm">Review management</a>
+  </div>
+  {% for review in reviews %}
+  <article class="sc-card">
+    <div class="sc-card__body">
+      <h3 class="sc-card__title">{{ review.title|default:"Review" }} · {{ review.rating }}/5</h3>
+      <p class="sc-text--sm">{{ review.body|truncatewords:35 }}</p>
+      <p class="sc-card__meta">From {{ review.reviewer|display_name }} · {{ review.created_at|sc_date }}</p>
+      {% if review.response %}<p class="sc-text--sm">Your response: {{ review.response.body|truncatewords:25 }}</p>{% endif %}
+    </div>
+    <div class="sc-card__footer"><a href="{% url 'reputation:review_respond' review.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">{% if review.response %}Edit response{% else %}Respond{% endif %}</a></div>
+  </article>
+  {% empty %}{% include "includes/_empty_state.html" with message="No reviews yet." %}{% endfor %}
+</section>
+
+<section class="sc-section">
+  <div class="sc-page-header">
+    <div><h2>SEO performance</h2><p>Search-origin visits measured from incoming referrer domains.</p></div>
+    <a href="{% url 'analytics:dashboard' %}" class="sc-btn sc-btn--secondary sc-btn--sm">Unified analytics</a>
+  </div>
+  <div class="sc-card-grid">
+    {% include "includes/_stat_card.html" with meta="Search profile views" value=search_profile_views %}
+    {% include "includes/_stat_card.html" with meta="Search content visits" value=search_content_impressions %}
+    <article class="sc-card"><div class="sc-card__body"><p class="sc-card__meta">Public posts with title and description</p><h3 class="sc-card__title">{{ seo_optimized_posts }} / {{ public_post_count }}</h3></div></article>
+  </div>
+  <p class="sc-text--sm">Profile metadata: {% if profile_seo_complete %}complete{% else %}add a search title and description{% endif %}. <a href="{% url 'profiles:profile_update' %}">Edit profile SEO</a></p>
+  <p class="sc-text--sm sc-text--muted">Search referrals are not search-engine impressions or ranking data; connecting Search Console is not configured.</p>
+</section>
+
+<section class="sc-section">
+  <h2>Credibility</h2>
+  {% for testimonial in testimonials %}<p class="sc-text--sm">“{{ testimonial.body|truncatewords:24 }}” — {{ testimonial.author|display_name }}</p>{% endfor %}
+  {% for endorsement in endorsements %}<p class="sc-text--sm">{{ endorsement.endorser|display_name }} endorsed {{ endorsement.get_skill_display }}</p>{% endfor %}
+  {% if not testimonials and not endorsements %}<p class="sc-empty-state">No testimonials or endorsements yet.</p>{% endif %}
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+function scC(n){return getComputedStyle(document.documentElement).getPropertyValue("--sc-chart-"+n).trim();}
+(function () {
+  var data = {{ chart_data|safe }};
+  var colors = [scC(1), scC(2), scC(3), scC(4), scC(5), scC(6)];
+  var weeklyEl = document.getElementById("weeklyBookingsChart");
+  if (weeklyEl && data.weekly_bookings && data.weekly_bookings.length) {
+    new Chart(weeklyEl, {
+      type: "bar",
+      data: {
+        labels: data.weekly_bookings.map(function (w) { return w.week.slice(5); }),
+        datasets: [{ label: "Sessions", data: data.weekly_bookings.map(function (w) { return w.total; }), backgroundColor: scC(1) }]
+      },
+      options: { responsive: true }
+    });
+  }
+  var statusEl = document.getElementById("bookingStatusChart");
+  if (statusEl && data.booking_status && data.booking_status.length) {
+    new Chart(statusEl, {
+      type: "doughnut",
+      data: {
+        labels: data.booking_status.map(function (s) { return s.label; }),
+        datasets: [{ data: data.booking_status.map(function (s) { return s.total; }), backgroundColor: colors }]
+      },
+      options: { responsive: true }
+    });
+  }
+})();
+</script>
+{% endblock %}

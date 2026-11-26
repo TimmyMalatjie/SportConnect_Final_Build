@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Verify email - SportConnect{% endblock %}
+{% block content %}
+<div class="sc-container sc-max-w-md" >
+  <div class="sc-card">
+    <div class="sc-card__body sc-empty-pad">
+      <h1 class="sc-card__title">Verify email</h1>
+      <p>Email verification links are sent by the platform. If your link is valid it will be confirmed automatically.</p>
+      <a href="{% url 'accounts:login' %}" class="sc-btn sc-btn--primary">Back to login</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

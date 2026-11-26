@@ -1,0 +1,42 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Training sessions - {{ team.name }}{% endblock %}
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <a href="{{ team.get_absolute_url }}" class="sc-link--back">&larr; {{ team.name }}</a>
+    <h1>Training sessions</h1>
+    <p>Scheduled training for {{ team.name }}.</p>
+  </div>
+  {% if can_manage %}
+  <a href="{% url 'teams:session_create' slug=team.slug %}" class="sc-btn sc-btn--primary">New session</a>
+  {% endif %}
+</div>
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search sessions…" %}
+{% if session_list %}
+<div class="sc-card-grid">
+  {% for session in session_list %}
+  <article class="sc-card">
+    <div class="sc-card__body">
+      <h2 class="sc-card__title">{{ session.title }}</h2>
+      <p class="sc-card__meta">{{ session.starts_at|sc_datetime }}{% if session.ends_at %} – {{ session.ends_at|date:"H:i" }}{% endif %}</p>
+      {% if session.venue %}<p class="sc-card__text">{{ session.venue }}</p>{% endif %}
+      {% if session.coach %}<p class="sc-card__meta">Coach: {{ session.coach|display_name }}</p>{% endif %}
+      {% if session.notes %}<p class="sc-card__text">{{ session.notes|truncatewords:24 }}</p>{% endif %}
+    </div>
+    {% if can_manage %}
+    <div class="sc-card__footer">
+      <a href="{% url 'teams:attendance_view' slug=team.slug session_id=session.pk %}" class="sc-btn sc-btn--secondary">Attendance</a>
+      <a href="{% url 'teams:session_update' slug=team.slug session_id=session.pk %}" class="sc-btn sc-btn--secondary">Edit</a>
+      <a href="{% url 'teams:session_delete' slug=team.slug session_id=session.pk %}" class="sc-btn sc-btn--danger">Delete</a>
+    </div>
+    {% endif %}
+  </article>
+  {% endfor %}
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% if can_manage %}{% url 'teams:session_create' slug=team.slug as cta_url %}{% endif %}
+{% include "includes/_empty_state.html" with icon="🏋️" headline="No training sessions." message="Schedule team training sessions, drills and recovery days." cta_url=cta_url cta_label="Schedule a session" %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+
+{% block title %}Legal documents - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <h1>Legal documents</h1>
+  <p>Privacy policy, terms of service and other legal notices.</p>
+</div>
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search documents…" %}
+
+{% if documents %}
+<div class="sc-card-grid">
+  {% for doc in documents %}
+  <article class="sc-card">
+    <div class="sc-card__body">
+      <h2 class="sc-card__title"><a href="{% url 'privacy:legaldocument_detail' slug=doc.slug %}">{{ doc.title }}</a></h2>
+      <p class="sc-card__meta">Version {{ doc.version }}{% if doc.published_at %} · Published {{ doc.published_at|sc_date }}{% endif %}</p>
+    </div>
+    <div class="sc-card__footer">
+      <a href="{% url 'privacy:legaldocument_detail' slug=doc.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">Read</a>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+{% include "includes/_empty_state.html" with icon="📄" headline="No legal documents." message="Privacy policies, terms and community guidelines will be published here." %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+
+{% block title %}What's New - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% include "includes/_page_header.html" with title="🆕 What's New" subtitle="The latest changes and improvements across SportConnect." %}
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search release notes…" %}
+
+{% if can_manage %}
+<p class="sc-text--sm"><a href="{% url 'releases:releasenote_create' %}" class="sc-btn sc-btn--primary sc-btn--sm">+ New release note</a></p>
+{% endif %}
+
+<div class="sc-col sc-col--lg">
+  {% for note in releasenote_list %}
+  <article class="sc-card">
+    <div class="sc-card__body">
+      <h2 class="sc-card__title"><a href="{% url 'releases:releasenote_detail' slug=note.slug %}" class="sc-link">{{ note.title }}</a> {% include "includes/_whats_new_badge.html" with item=note %}</h2>
+      {% if note.version %}<span class="sc-badge">v{{ note.version }}</span>{% endif %}
+      {% if note.summary %}<p class="sc-text--muted">{{ note.summary }}</p>{% endif %}
+      <p class="sc-card__meta">{{ note.published_at|date:"j F Y" }} · {{ note.get_audience_display }}</p>
+    </div>
+  </article>
+  {% empty %}
+  {% include "includes/_empty_state.html" with icon="🆕" headline="Nothing new yet." message="Release notes will appear here as the platform evolves." %}
+  {% endfor %}
+</div>
+
+{% include 'includes/_pagination.html' %}
+{% endblock %}

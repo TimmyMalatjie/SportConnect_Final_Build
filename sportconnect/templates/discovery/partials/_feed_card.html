@@ -1,0 +1,59 @@
+{% comment %}
+Canonical discovery feed card for non-post items.
+
+Context:
+  kind    "event" | "article" | "challenge" | "announcement" (required)
+  object  the model instance (required)
+  reason  optional ranking reason string
+
+Replaces the former _feed_event_card / _feed_article_card /
+_feed_challenge_card / _feed_announcement_card partials.
+{% endcomment %}
+{% load core_tags %}
+<div class="sc-card sc-mb-075{% if kind == 'article' %} sc-card--accent-info{% elif kind == 'challenge' %} sc-card--accent-warning{% elif kind == 'announcement' %} sc-card--accent-primary{% endif %}">
+  <div class="sc-card__header sc-border-b-none">
+    <div>
+      {% if kind == 'announcement' %}
+        <span class="sc-text--bold">📢 {{ object.community.name }}</span>
+      {% elif kind == 'event' %}
+        <span class="sc-status sc-status--published sc-badge--xs">{{ object.get_event_type_display }}</span>
+      {% elif kind == 'article' %}
+        <span class="sc-status sc-status--completed sc-badge--xs">Article</span>
+      {% elif kind == 'challenge' %}
+        <span class="sc-status sc-status--active sc-badge--xs">Challenge</span>
+      {% endif %}
+      {% if reason %}<span class="sc-text--sm sc-text--muted"> · {{ reason }}</span>{% endif %}
+    </div>
+    <span class="sc-text--sm sc-text--muted">
+      {% if kind == 'event' %}{{ object.starts_at|date:"j M Y" }}
+      {% elif kind == 'article' %}{{ object.published_at|date:"j M Y" }}
+      {% elif kind == 'challenge' %}ends {{ object.ends_at|date:"j M" }}
+      {% elif kind == 'announcement' %}{{ object.created_at|time_ago }}{% endif %}
+    </span>
+  </div>
+  <div class="sc-card__body sc-pt-04">
+    {% if kind == 'announcement' %}
+      <p class="sc-text--bold sc-mb-025">{{ object.title }}</p>
+      <p class="sc-text--sm">{{ object.body|truncatewords:30 }}</p>
+    {% else %}
+      <a class="sc-link-title" href="{{ object.get_absolute_url }}">
+        {% if kind == 'article' %}📖 {% elif kind == 'challenge' %}🎯 {% endif %}{{ object.title }}
+      </a>
+      {% if kind == 'event' and object.summary %}<p class="sc-text--sm sc-mt-025">{{ object.summary|truncatewords:20 }}</p>{% endif %}
+      {% if kind == 'article' and object.summary %}<p class="sc-text--sm sc-mt-025">{{ object.summary|truncatewords:25 }}</p>{% endif %}
+      {% if kind == 'challenge' and object.description %}<p class="sc-text--sm sc-mt-025">{{ object.description|truncatewords:20 }}</p>{% endif %}
+      {% if kind == 'event' and object.venue %}<p class="sc-text--sm sc-text--muted">📍 {{ object.venue }}</p>{% endif %}
+    {% endif %}
+  </div>
+  <div class="sc-card__footer">
+    {% if kind == 'announcement' %}
+      <a href="{{ object.community.get_absolute_url }}" class="sc-btn sc-btn--text sc-btn--sm sc-ml-auto">View community →</a>
+    {% elif kind == 'challenge' %}
+      <a href="{{ object.get_absolute_url }}" class="sc-btn sc-btn--primary sc-btn--sm sc-ml-auto">Join challenge →</a>
+    {% elif kind == 'article' %}
+      <a href="{{ object.get_absolute_url }}" class="sc-btn sc-btn--text sc-btn--sm sc-ml-auto">Read article →</a>
+    {% elif kind == 'event' %}
+      <a href="{{ object.get_absolute_url }}" class="sc-btn sc-btn--text sc-btn--sm sc-ml-auto">View event →</a>
+    {% endif %}
+  </div>
+</div>

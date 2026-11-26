@@ -1,0 +1,47 @@
+<nav class="sc-card sc-collapse" aria-label="Safety centre navigation">
+  <div class="sc-card__header">
+    <button type="button" class="sc-collapse__toggle" aria-expanded="true" aria-controls="safety-nav-report">
+      <span class="sc-text--bold">🚩 Report &amp; Rules</span>
+    </button>
+  </div>
+  <div class="sc-card__body sc-collapse__body" id="safety-nav-report">
+    <ul class="sc-reply-col">
+      <li><a href="{% url 'moderation:report_create' %}">Report Content</a></li>
+      <li><a href="{% url 'moderation:report_list' %}">My Reports</a></li>
+      <li><a href="{% url 'moderation:guidelines' %}">Community Guidelines</a></li>
+      <li><a href="{% url 'moderation:safety_center' %}">Safety Centre</a></li>
+    </ul>
+  </div>
+</nav>
+
+<nav class="sc-card sc-collapse" aria-label="Account safety status">
+  <div class="sc-card__header">
+    <button type="button" class="sc-collapse__toggle" aria-expanded="true" aria-controls="safety-nav-account">
+      <span class="sc-text--bold">🛡️ Your Account Status</span>
+    </button>
+  </div>
+  <div class="sc-card__body sc-collapse__body" id="safety-nav-account">
+    <ul class="sc-reply-col">
+      <li><a href="{% url 'messaging:messagerequest_list' %}">Message Requests</a></li>
+      <li><a href="{% url 'moderation:appeal_list' %}">Appeals</a></li>
+      <li><a href="{% url 'moderation:moderationcase_list' %}">Moderation Cases</a></li>
+      <li><a href="{% url 'moderation:suspension_list' %}">Suspensions</a></li>
+    </ul>
+  </div>
+</nav>
+
+<nav class="sc-card sc-collapse" aria-label="Safety resources">
+  <div class="sc-card__header">
+    <button type="button" class="sc-collapse__toggle" aria-expanded="true" aria-controls="safety-nav-help">
+      <span class="sc-text--bold">🆘 Get Help</span>
+    </button>
+  </div>
+  <div class="sc-card__body sc-collapse__body" id="safety-nav-help">
+    <ul class="sc-reply-col">
+      <li><a href="#safety-emergencies">Emergencies</a></li>
+      <li><a href="#safety-mental-health">Mental health &amp; wellbeing</a></li>
+      <li><a href="#safety-sport">Sport-specific safety</a></li>
+      <li><a href="#safety-support">Contact &amp; support</a></li>
+    </ul>
+  </div>
+</nav>

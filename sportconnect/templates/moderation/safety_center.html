@@ -1,0 +1,83 @@
+{% extends "layouts/dashboard.html" %}
+{% block title %}Safety Centre – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+
+{% include "includes/_page_header.html" with title="🛡️ Safety Centre" %}
+
+<div  class="sc-max-w-2xl sc-col sc-col--2xl">
+
+  {% include "moderation/partials/_safety_nav.html" %}
+
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <p>SportConnect is a community built on trust. This page brings together everything you need to stay safe — how to report problems, the rules we enforce, who to contact, and where to get help.</p>
+    </div>
+  </div>
+
+  <div class="sc-card">
+    <div class="sc-card__header"><span class="sc-text--bold">🚩 Report a problem</span></div>
+    <div class="sc-card__body sc-col">
+      <p class="sc-text--sm">Every post, comment, profile and message has a Report option. Reports are reviewed by our moderation team — serious categories are escalated automatically when multiple people report the same content.</p>
+      <div>
+        <a href="{% url 'moderation:report_create' %}" class="sc-btn sc-btn--primary sc-btn--sm">Report content</a>
+        <a href="{% url 'moderation:report_list' %}" class="sc-btn sc-btn--secondary sc-btn--sm">My reports</a>
+      </div>
+      <p class="sc-text--sm sc-text--muted">You can also <a href="{% url 'connections:user_blocked_list' %}">block</a> or <a href="{% url 'connections:user_muted_list' %}">mute</a> anyone at any time — no report needed.</p>
+    </div>
+  </div>
+
+  <div class="sc-card">
+    <div class="sc-card__header"><span class="sc-text--bold">📋 Community standards</span></div>
+    <div class="sc-card__body">
+      <p class="sc-text--sm">Our full community guidelines cover harassment, hate speech, body shaming, impersonation, spam and clean-sport (anti-doping) rules, plus how block, mute, suspension and appeals work.</p>
+      <a href="{% url 'moderation:guidelines' %}" class="sc-btn sc-btn--secondary sc-btn--sm">Read the guidelines</a>
+    </div>
+  </div>
+
+  <div class="sc-card" id="safety-emergencies" style="scroll-margin-top: 5rem;">
+    <div class="sc-card__header"><span class="sc-text--bold">🆘 Emergencies</span></div>
+    <div class="sc-card__body sc-col sc-col--tight">
+      <p class="sc-text--sm"><strong>If someone is in immediate danger, call emergency services first.</strong> SportConnect is not an emergency service and cannot dispatch help.</p>
+      <ul class="sc-reply-col">
+        <li class="sc-text--sm"><strong>112</strong> — general emergency (mobile)</li>
+        <li class="sc-text--sm"><strong>10111</strong> — South African Police Service</li>
+        <li class="sc-text--sm"><strong>10177</strong> — government ambulance service</li>
+        <li class="sc-text--sm"><strong>084 124</strong> — ER24 private ambulance</li>
+      </ul>
+      <p class="sc-text--sm sc-text--muted">For organised events, check the event page for venue-specific safety info and marshal contacts before you arrive.</p>
+    </div>
+  </div>
+
+  <div class="sc-card" id="safety-mental-health" style="scroll-margin-top: 5rem;">
+    <div class="sc-card__header"><span class="sc-text--bold">💚 Mental health &amp; wellbeing</span></div>
+    <div class="sc-card__body sc-col sc-col--tight">
+      <p class="sc-text--sm">Elite pressure, injury and comparison culture can take a toll. You are not alone — these South African services offer free, confidential support:</p>
+      <ul class="sc-reply-col">
+        <li class="sc-text--sm"><strong>SADAG</strong> — Suicide Crisis Line <strong>0800 456 789</strong> (24/7)</li>
+        <li class="sc-text--sm"><strong>Lifeline</strong> — <strong>0861 322 232</strong> (24/7)</li>
+        <li class="sc-text--sm"><strong>Sadag WhatsApp</strong> — chat to <strong>076 882 2775</strong></li>
+      </ul>
+      <p class="sc-text--sm sc-text--muted">If you or someone you know is at risk of harming themselves, call 10111 or go to your nearest hospital emergency unit.</p>
+    </div>
+  </div>
+
+  <div class="sc-card" id="safety-sport" style="scroll-margin-top: 5rem;">
+    <div class="sc-card__header"><span class="sc-text--bold">🏃 Sport-specific safety</span></div>
+    <div class="sc-card__body">
+      <p class="sc-text--sm">Training load, hydration, equipment and return-to-play guidance is covered in our education library — look for expert-verified articles for your sport and skill level.</p>
+      <a href="{% url 'education:article_list' %}" class="sc-btn sc-btn--secondary sc-btn--sm">Browse safety articles</a>
+    </div>
+  </div>
+
+  <div class="sc-card" id="safety-support" style="scroll-margin-top: 5rem;">
+    <div class="sc-card__header"><span class="sc-text--bold">💬 Contact &amp; support</span></div>
+    <div class="sc-card__body sc-col sc-col--tight">
+      <p class="sc-text--sm">For account, billing or technical problems, use the report form and choose <strong>Other / support</strong> — it reaches the same team that reviews safety reports.</p>
+      <a href="{% url 'moderation:report_create' %}" class="sc-btn sc-btn--secondary sc-btn--sm">Contact support</a>
+      <p class="sc-text--sm sc-text--muted">Privacy and data questions are handled under our <a href="{% url 'privacy:legaldocument_list' %}">privacy policy</a>; you can also manage consents and data exports from your account settings.</p>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}Donate – {{ fundraiser.title }} – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <a href="{% url 'challenges:challenge_detail' challenge.slug %}" class="sc-link--back">&larr; {{ challenge.title }}</a>
+  <h1>Donate to {{ fundraiser.title }}</h1>
+</div>
+
+<div class="sc-card sc-card--form">
+  <div class="sc-card__body">
+    <p>Raised so far: <strong>{{ fundraiser.raised_amount|floatformat:"-2" }} of {{ fundraiser.goal_amount|floatformat:"-2" }} {{ fundraiser.currency_code }}</strong></p>
+    {% if fundraiser.goal_amount %}
+    <progress class="sc-w-full" max="{{ fundraiser.goal_amount }}" value="{{ fundraiser.raised_amount }}"></progress>
+    {% endif %}
+  </div>
+  <form method="post" class="sc-form">
+    {% csrf_token %}
+    {% include "includes/_form_fields.html" %}
+    <div class="sc-form__actions">
+      <button type="submit" class="sc-btn sc-btn--primary">Donate</button>
+      <a href="{% url 'challenges:challenge_detail' challenge.slug %}" class="sc-btn sc-btn--secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends 'generic/confirm_delete.html' %}
+
+{% block title %}Delete Interest - SportConnect{% endblock %}
+
+{% block heading %}Delete Interest{% endblock %}
+{% block back_url %}{% url 'taxonomy:interest_detail' interest.id %}{% endblock %}
+{% block back_label %}Back{% endblock %}
+{% block warning_body %}<p>Deleting <strong>{{ interest.name }}</strong> will remove it from the system.</p>{% endblock %}
+{% block confirm_label %}Delete{% endblock %}
+{% block cancel_url %}{% url 'taxonomy:interest_detail' interest.id %}{% endblock %}

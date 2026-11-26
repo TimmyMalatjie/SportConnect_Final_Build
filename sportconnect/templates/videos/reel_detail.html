@@ -1,0 +1,67 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Reel - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <p class="sc-text--sm sc-text--muted"><a href="{% url 'videos:reel_list' %}">← Reels</a></p>
+    <h1>{{ reel.uploader|display_name }}</h1>
+    <p class="sc-card__meta">{{ reel.view_count }} views{% if reel.sport %} · {{ reel.sport.name }}{% endif %}{% if reel.published_at %} · {{ reel.published_at|sc_datetime }}{% endif %}</p>
+  </div>
+  <div class="sc-page-header__actions">
+    {% if user.is_authenticated %}
+    <form method="post" action="{% url 'videos:reel_like' reel.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">{% if is_liked %}Unlike{% else %}Like{% endif %} ({{ like_count }})</button>
+    </form>
+    {% endif %}
+    {% if user == reel.uploader or user.is_staff %}
+    <a href="{% url 'videos:reel_update' reel.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit</a>
+    <form method="post" action="{% url 'videos:reel_delete' reel.pk %}" onsubmit="return confirm('Delete this reel?')">{% csrf_token %}<button type="submit" class="sc-btn sc-btn--danger sc-btn--sm">Delete</button></form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    {% if reel.video_asset %}
+    <video src="{{ reel.video_asset.file.url }}" controls autoplay muted loop playsinline style="max-width:480px;width:100%"></video>
+    {% else %}
+    <div class="sc-video-placeholder">No video attached</div>
+    {% endif %}
+    {% if reel.caption %}<p>{{ reel.caption|linebreaksbr }}</p>{% endif %}
+    {% if reel.hashtags.all %}<p class="sc-text--sm sc-text--muted">{% for tag in reel.hashtags.all %}#{{ tag.name }} {% endfor %}</p>{% endif %}
+  </div>
+</div>
+
+{% include 'includes/_share_buttons.html' with share_title=reel.caption share_text=reel.caption|truncatechars:160 %}
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <h3 class="sc-card__title">Comments</h3>
+    {% for comment in reel_comments %}
+    <div>
+      <p><strong>{{ comment.author|display_name }}</strong></p>
+      <p>{{ comment.body|linebreaksbr }}</p>
+      <p class="sc-card__meta">{{ comment.created_at|sc_datetime }}
+        · {% include "posts/partials/_comment_actions.html" with comment=comment %}
+      </p>
+      {% for reply in comment.replies.all %}
+      <p class="sc-text--sm"><strong>{{ reply.author|display_name }}:</strong> {{ reply.body|linebreaksbr }}
+        · {% include "posts/partials/_comment_actions.html" with comment=reply message="Delete this reply?" %}
+      </p>
+      {% endfor %}
+    </div>
+    {% empty %}<p class="sc-text--muted">No comments yet.</p>{% endfor %}
+
+    {% if user.is_authenticated %}
+    <form method="post" action="{% url 'videos:reel_comment' reel.pk %}" class="sc-form">
+      {% csrf_token %}
+      <textarea name="body" class="sc-input" rows="2" placeholder="Add a comment…" required></textarea>
+      <button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Post comment</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

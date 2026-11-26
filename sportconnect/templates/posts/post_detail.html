@@ -1,0 +1,105 @@
+{% extends "layouts/dashboard.html" %}
+{% load core_tags %}
+{% load core_tags %}
+{% load static %}
+{% block title %}{{ post.meta_title|default:post.body|truncatechars:70 }} – SportConnect{% endblock %}
+{% block meta_description %}{{ post.meta_description|default:post.body|striptags|truncatechars:300 }}{% endblock %}
+{% block og_type %}article{% endblock %}
+{% block og_title %}{{ post.meta_title|default:post.body|truncatechars:70 }}{% endblock %}
+{% block og_description %}{{ post.meta_description|default:post.body|striptags|truncatechars:300 }}{% endblock %}
+{% block og_url %}{{ request.build_absolute_uri }}{% endblock %}
+{% block twitter_card %}{% if social_image_url %}summary_large_image{% else %}summary{% endif %}{% endblock %}
+{% block twitter_title %}{{ post.meta_title|default:post.body|truncatechars:70 }}{% endblock %}
+{% block twitter_description %}{{ post.meta_description|default:post.body|striptags|truncatechars:300 }}{% endblock %}
+{% block extra_head %}
+{% if post.visibility != "public" %}<meta name="robots" content="noindex,nofollow">{% endif %}
+{% if structured_data %}<script type="application/ld+json">{% json_ld structured_data %}</script>{% endif %}
+<link rel="stylesheet" href="{% static 'posts/css/post_card.css' %}">
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <a href="{% url 'posts:post_list' %}" class="sc-btn sc-btn--text sc-btn--sm">← Posts</a>
+  {% if user == post.author %}
+  <div class="sc-row">
+    <form method="post" action="{% url 'posts:post_archive_toggle' post.pk %}">{% csrf_token %}<button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">Archive</button></form>
+    <form method="post" action="{% url 'posts:post_feature_toggle' post.pk %}">{% csrf_token %}<button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">{% if post.is_featured %}Unhighlight{% else %}Highlight{% endif %}</button></form>
+    <a href="{% url 'posts:post_update' post.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit</a>
+    <a href="{% url 'posts:post_delete' post.pk %}" class="sc-btn sc-btn--danger sc-btn--sm">Delete</a>
+  </div>
+  {% endif %}
+</div>
+
+{% include "posts/partials/_post_card.html" with post=post variant="detail" feed_ctx=feed_ctx music_playlist=music_playlist %}
+{% if post.visibility == 'public' %}
+<section class="sc-card sc-mb-2" >
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Share this post</h2>
+    <p class="sc-text--sm sc-text--muted">Choose a platform to open its share composer. You will review and publish the share there.</p>
+    {% include "includes/_share_buttons.html" with share_title=post.meta_title|default:post.body|truncatechars:70 share_text=post.body|truncatechars:160 %}
+  </div>
+</section>
+{% endif %}
+
+<section class="sc-section">
+  <h2>Comments ({{ post.comment_count }})</h2>
+  {% if user.is_authenticated %}
+  <div class="sc-card sc-mb-2" >
+    <div class="sc-card__body">
+      <form method="post" action="{% url 'posts:post_comment' post.pk %}" class="sc-form">
+        {% csrf_token %}
+        <div class="sc-form__group">
+          <label for="id_body">Add a comment</label>
+          {{ comment_form.body }}
+        </div>
+        <div class="sc-form__actions">
+          <button type="submit" class="sc-btn sc-btn--primary">Post Comment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+  <div class="sc-comments" id="comments">
+    {% for comment in comments %}
+    <div class="sc-comment">
+      {% include "includes/_avatar.html" with user=comment.author size='sm' %}
+      <div class="sc-comment__body">
+        <strong><a class="sc-text-main" href="{% url 'profiles:profile_detail' comment.author.profile.slug %}">{{ comment.author|display_name }}</a></strong>
+        <p>{{ comment.body }}</p>
+        <small>{{ comment.created_at|time_ago }}
+          {% if user.is_authenticated %}
+          · <a href="#reply-{{ comment.pk }}" class="sc-link--back sc-link--reply">Reply</a>
+          {% endif %}
+          · {% include "posts/partials/_comment_actions.html" with comment=comment message="Delete this comment and its replies?" %}
+        </small>
+        {% if user.is_authenticated %}
+        <form method="post" action="{% url 'posts:post_comment' post.pk %}" id="reply-{{ comment.pk }}" class="sc-reply-form">
+          {% csrf_token %}
+          <input type="hidden" name="parent" value="{{ comment.pk }}">
+          <textarea name="body" rows="2" class="sc-input" placeholder="Write a reply…" required></textarea>
+          <button type="submit" class="sc-btn sc-btn--primary sc-btn--sm sc-mt-025">Reply</button>
+        </form>
+        {% endif %}
+        {% for reply in comment.replies.all %}
+        <div class="sc-comment sc-reply-indent">
+          {% include "includes/_avatar.html" with user=reply.author size='sm' %}
+          <div class="sc-comment__body">
+            <strong><a class="sc-text-main" href="{% url 'profiles:profile_detail' reply.author.profile.slug %}">{{ reply.author|display_name }}</a></strong>
+            <p>{{ reply.body }}</p>
+            <small>{{ reply.created_at|time_ago }}
+              · {% include "posts/partials/_comment_actions.html" with comment=reply message="Delete this reply?" %}
+            </small>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% empty %}
+    {% include "includes/_empty_state.html" with message="No comments yet." %}
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
+{% block extra_scripts %}
+<script src="{% static 'posts/js/post_card.js' %}" defer></script>
+{% endblock %}

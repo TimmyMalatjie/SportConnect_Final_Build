@@ -1,0 +1,54 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}Shop – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <h1>Shop</h1>
+    <p>Gear, apparel and equipment from SportConnect sellers.</p>
+  </div>
+  <div class="sc-page-header__actions">
+    {% if user.is_authenticated %}
+    <a href="{% url 'shop:wishlist_view' %}" class="sc-btn sc-btn--secondary">Wishlist</a>
+    <a href="{% url 'shop:cart_view' %}" class="sc-btn sc-btn--secondary">Cart</a>
+    <a href="{% url 'shop:order_list' %}" class="sc-btn sc-btn--secondary">Orders</a>
+    <a href="{% url 'shop:product_create' %}" class="sc-btn sc-btn--primary">Sell a product</a>
+    {% endif %}
+  </div>
+</div>
+
+<form method="get" class="sc-form sc-form--inline">
+  <input type="search" name="q" value="{{ request.GET.q }}" placeholder="Search products…" class="sc-input">
+  <select name="category" class="sc-input">
+    <option value="">All categories</option>
+    {% for cat in categories %}
+    <option value="{{ cat }}" {% if request.GET.category == cat %}selected{% endif %}>{{ cat }}</option>
+    {% endfor %}
+  </select>
+  <label class="sc-check-label"><input type="checkbox" name="featured" value="1" {% if request.GET.featured %}checked{% endif %}> Featured</label>
+  <button type="submit" class="sc-btn sc-btn--secondary">Filter</button>
+</form>
+
+{% if products %}
+<div class="sc-card-grid">
+  {% for product in products %}
+  <div class="sc-card">
+    {% if product.product_image %}
+    <img class="sc-card__media" src="{{ product.product_image.file.url }}" alt="{{ product.product_image.alt_text|default:product.name }}" loading="lazy">
+    {% endif %}
+    <div class="sc-card__body">
+      <p class="sc-text--sm sc-text--muted">{{ product.category|default:"Product" }}{% if product.is_featured %} · ⭐ Featured{% endif %}</p>
+      <h3 class="sc-card__title"><a href="{{ product.get_absolute_url }}">{{ product.name }}</a></h3>
+      <p class="sc-card__meta">{{ product.currency_code }} {{ product.price_amount|floatformat:2 }} · {% if product.in_stock %}{{ product.stock_quantity }} in stock{% else %}<span class="sc-text-danger">Out of stock</span>{% endif %}</p>
+    </div>
+    <div class="sc-card__footer">
+      <a href="{{ product.get_absolute_url }}" class="sc-btn sc-btn--primary sc-btn--sm">View product</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% include "includes/_empty_state.html" with icon="🛍️" headline="No products yet." message="Check back soon — new gear is on the way." %}
+{% endif %}
+{% endblock %}

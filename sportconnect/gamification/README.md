@@ -1,0 +1,1 @@
+Owns automatic recognition and rankings: Badge, BadgeAward, PointsEntry, LevelDefinition, UserStreak, Leaderboard, LeaderboardEntry and PlatformAward. User-recorded accomplishments stay in profiles.Achievement; challenge standings are queries on challenges, not a second leaderboard.

@@ -1,0 +1,80 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+
+{% block title %}{{ quiz.title }} - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'education:quiz_list' as ph_url %}
+{% include "includes/_page_header.html" with back_url=ph_url back_label="Back" title=quiz.title %}
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    {% if quiz.description %}<p>{{ quiz.description|linebreaks }}</p>{% endif %}
+    <p class="sc-card__meta">Passing score: {{ quiz.passing_score }}%</p>
+    <div class="sc-row">
+      {% if user.is_authenticated %}<a href="{% url 'education:quiz_take' slug=quiz.slug %}" class="sc-btn sc-btn--primary">Take quiz</a>{% endif %}
+      {% if can_manage %}
+      <a href="{% url 'education:quiz_update' slug=quiz.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit</a>
+      <a href="{% url 'education:quiz_delete' slug=quiz.slug %}" class="sc-btn sc-btn--danger sc-btn--sm">Delete</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="sc-card sc-mt-2" >
+  <div class="sc-card__body">
+    <div class="sc-page-header">
+      <h2 class="sc-card__title">Questions</h2>
+      {% if can_manage %}<a href="{% url 'education:quizquestion_create' slug=quiz.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">+ Add question</a>{% endif %}
+    </div>
+    {% if questions %}
+    <ol>
+      {% for q in questions %}
+      <li>
+        {{ q.prompt }}
+        {% if can_manage %}
+        <span class="sc-row">
+          <a href="{% url 'education:quizquestion_update' slug=quiz.slug question_id=q.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+          <form method="post" action="{% url 'education:quizquestion_delete' slug=quiz.slug question_id=q.pk %}" onsubmit="return confirm('Delete this question and its choices?')">
+            {% csrf_token %}<button type="submit" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger">Delete</button>
+          </form>
+        </span>
+        {% endif %}
+        {% if can_manage %}
+        <ul class="sc-list--plain">
+          {% for c in q.choices.all %}
+          <li>
+            {{ c.text }}{% if c.is_correct %} <span class="sc-status sc-status--active">✓</span>{% endif %}
+            <span class="sc-row">
+              <a href="{% url 'education:quizchoice_update' slug=quiz.slug question_id=q.pk choice_id=c.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+              <form method="post" action="{% url 'education:quizchoice_delete' slug=quiz.slug question_id=q.pk choice_id=c.pk %}" onsubmit="return confirm('Delete this choice?')">
+                {% csrf_token %}<button type="submit" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger">Delete</button>
+              </form>
+            </span>
+          </li>
+          {% endfor %}
+          <li><a href="{% url 'education:quizchoice_create' slug=quiz.slug question_id=q.pk %}" class="sc-btn sc-btn--text sc-btn--sm">+ Add choice</a></li>
+        </ul>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+    {% else %}
+    <p class="sc-text--muted">No questions.</p>
+    {% endif %}
+  </div>
+</div>
+
+{% if attempts %}
+<div class="sc-card sc-mt-2" >
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Your attempts</h2>
+    <ul class="sc-list--plain">
+      {% for a in attempts %}
+      <li class="sc-py-035">{{ a.created_at|sc_datetime }} — {{ a.score }}% {% if a.passed %}(Passed){% else %}(Not passed){% endif %}</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,3 @@
+{{ actor.get_full_name }} joined {{ community.name }}
+
+View the community: {{ community_url }}

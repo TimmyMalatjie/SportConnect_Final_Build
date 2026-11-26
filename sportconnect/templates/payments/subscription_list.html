@@ -1,0 +1,45 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}My subscriptions – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'payments:subscriptionplan_list' as ph_url %}
+{% include "includes/_page_header.html" with title="My subscriptions" action_url=ph_url action_label="Browse plans" action_class="sc-btn--secondary" %}
+
+{% include "includes/_status_tabs.html" %}
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search subscriptions…" %}
+
+{% if subscription_list %}
+<div class="sc-card">
+  <table class="sc-table">
+    <thead>
+      <tr><th>Plan</th><th>Status</th><th>Period</th><th>Renews / ends</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for s in subscription_list %}
+      <tr>
+        <td>{{ s.plan.name }} <span class="sc-text--sm sc-text--muted">({{ s.plan.get_billing_period_display|lower }})</span></td>
+        <td><span class="sc-status sc-status--{{ s.status }}">{{ s.get_status_display }}</span></td>
+        <td class="sc-text--sm">{{ s.current_period_start|sc_date }} – {{ s.current_period_end|sc_date }}</td>
+        <td class="sc-text--sm sc-text--muted">
+          {% if s.cancelled_at %}Cancels {{ s.current_period_end|sc_date }}
+          {% elif s.current_period_end %}{{ s.current_period_end|sc_date }}
+          {% else %}—{% endif %}
+        </td>
+        <td>
+          {% if s.status == 'active' and not s.cancelled_at %}
+          <form class="sc-inline" method="post" action="{% url 'payments:subscription_cancel' s.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger" >Cancel</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+{% include "includes/_empty_state.html" with icon="⭐" headline="No subscriptions yet." message="Premium features and ad-free browsing are available on membership plans." cta_url=ph_url cta_label="See membership plans" %}
+{% endif %}
+{% endblock %}

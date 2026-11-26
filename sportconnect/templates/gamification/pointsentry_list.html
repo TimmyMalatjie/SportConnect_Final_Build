@@ -1,0 +1,32 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+
+{% block title %}Points history - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <h1>Points history</h1>
+  <p>Every point you have earned and why. <a href="{% url 'gamification:progress' %}">View your progress</a></p>
+</div>
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search points…" %}
+
+{% if pointsentry_list %}
+<div class="sc-table-responsive">
+  <table class="sc-table">
+    <thead><tr><th>Points</th><th>Reason</th><th>Date</th></tr></thead>
+    <tbody>
+      {% for entry in pointsentry_list %}
+      <tr>
+        <td><strong>{{ entry.points }}</strong></td>
+        <td>{{ entry.reason }}</td>
+        <td>{{ entry.created_at|sc_date }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+{% url 'gamification:badge_list' as cta_url %}
+{% include "includes/_empty_state.html" with icon="⭐" headline="No points yet." message="Earn points by completing challenges, posting and engaging with the community." cta_url=cta_url cta_label="Browse badges" %}
+{% endif %}
+{% endblock %}

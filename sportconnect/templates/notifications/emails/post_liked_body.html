@@ -1,0 +1,10 @@
+{% load core_tags %}
+<!DOCTYPE html>
+<html>
+<head><title>Post Liked</title></head>
+<body>
+<p><strong>{{ actor|display_name }}</strong> liked your post:</p>
+<p><em>"{{ post.title }}"</em></p>
+<p><a href="{{ post_url }}">View the post</a></p>
+</body>
+</html>

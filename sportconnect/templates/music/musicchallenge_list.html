@@ -1,0 +1,38 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}Music challenges - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <h1>Music challenges</h1>
+    <p>Compete in weekly and themed music challenges.</p>
+  </div>
+  {% if user.is_authenticated %}<a href="{% url 'music:music_challenge_create' %}" class="sc-btn sc-btn--primary">Create challenge</a>{% endif %}
+</div>
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search challenges…" %}
+{% include "includes/_status_tabs.html" %}
+
+{% if musicchallenge_list %}
+<div class="sc-card-grid">
+  {% for challenge in musicchallenge_list %}
+  <article class="sc-card">
+    <div class="sc-card__body">
+      <h2 class="sc-card__title"><a href="{% url 'music:musicchallenge_detail' slug=challenge.slug %}">{{ challenge.title }}</a></h2>
+      <p class="sc-card__meta">
+        {{ challenge.get_status_display }}
+        {% if challenge.cadence == "weekly" %} · Weekly{% endif %}
+        {% if challenge.community %} · {{ challenge.community.name }}{% endif %}
+      </p>
+    </div>
+    <div class="sc-card__footer">
+      <a href="{% url 'music:musicchallenge_detail' slug=challenge.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">View</a>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+{% if user.is_authenticated %}{% url 'music:music_challenge_create' as cta_url %}{% endif %}
+{% include "includes/_empty_state.html" with icon="🏆" headline="No music challenges yet." message="Create playlist, lyric and listening challenges to engage your audience." cta_url=cta_url cta_label="Create a challenge" %}
+{% endif %}
+{% endblock %}

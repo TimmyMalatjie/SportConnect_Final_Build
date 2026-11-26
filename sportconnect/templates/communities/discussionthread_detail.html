@@ -1,0 +1,79 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}{{ thread.title }} – {{ community.name }} – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <a href="{% url 'communities:community_detail' community.slug %}" class="sc-link--back">&larr; {{ community.name }}</a>
+  <h1>
+    {% if thread.is_pinned %}<span class="sc-badge">Pinned</span> {% endif %}
+    {% if thread.is_locked %}<span class="sc-badge">Locked</span> {% endif %}
+    {{ thread.title }}
+  </h1>
+  <div class="sc-page-header__actions">
+    {% if can_manage_thread %}
+    <a href="{% url 'communities:discussionthread_update' community.slug thread.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit</a>
+    <a href="{% url 'communities:discussionthread_delete' community.slug thread.pk %}" class="sc-btn sc-btn--danger sc-btn--sm">Delete</a>
+    {% endif %}
+    {% if can_moderate %}
+    <form class="sc-inline" method="post" action="{% url 'communities:discussionthread_pin' community.slug thread.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">{% if thread.is_pinned %}Unpin{% else %}Pin{% endif %}</button>
+    </form>
+    <form class="sc-inline" method="post" action="{% url 'communities:discussionthread_lock' community.slug thread.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">{% if thread.is_locked %}Unlock{% else %}Lock{% endif %}</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <p class="sc-card__meta">by {{ thread.author }} &middot; {{ thread.created_at|date:"d M Y H:i" }}{% if thread.edited_at %} &middot; edited {{ thread.edited_at|date:"d M Y H:i" }}{% endif %}</p>
+    <p>{{ thread.body|linebreaks }}</p>
+  </div>
+</div>
+
+<section class="sc-section">
+  <h2>Replies ({{ replies|length }})</h2>
+  {% for reply in replies %}
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <p class="sc-card__meta">{{ reply.author }} &middot; {{ reply.created_at|date:"d M Y H:i" }}{% if reply.edited_at %} &middot; edited{% endif %}</p>
+      <p>{{ reply.body|linebreaks }}</p>
+    </div>
+    {% if reply.author_id == user.pk or user.is_staff %}
+    <div class="sc-card__footer">
+      <a href="{% url 'communities:discussionreply_update' community.slug reply.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit</a>
+      <form class="sc-inline" method="post" action="{% url 'communities:discussionreply_delete' community.slug reply.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="sc-btn sc-btn--danger sc-btn--sm">Delete</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+  {% empty %}
+  {% include "includes/_empty_state.html" with message="No replies yet." %}
+  {% endfor %}
+</section>
+
+{% if reply_form %}
+<div class="sc-card sc-card--form">
+  <h3>Add a reply</h3>
+  <form method="post" class="sc-form">
+    {% csrf_token %}
+    {% for field in reply_form %}
+    <div class="sc-form__group">
+      {{ field }}
+      {% if field.errors %}<ul class="sc-form__errors" role="alert">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+    </div>
+    {% endfor %}
+    <div class="sc-form__actions">
+      <button type="submit" class="sc-btn sc-btn--primary">Post reply</button>
+    </div>
+  </form>
+</div>
+{% elif can_post and thread.is_locked %}
+<p class="sc-text--muted">This thread is locked.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}Checkout – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+
+{% include "includes/_page_header.html" with title="Checkout" %}
+<div class="sc-card sc-max-w-sm" >
+  <div class="sc-card__body">
+    <p>You're paying <strong>R{{ payment.amount }} {{ payment.currency_code }}</strong> for <strong>{{ payment.description }}</strong>.</p>
+    <p class="sc-text--sm sc-text--muted">You'll be redirected to our secure payment provider to complete the payment.</p>
+    <form id="checkout-form" method="post" action="{{ checkout.url }}">
+      {% for key, value in checkout.data.items %}
+      <input type="hidden" name="{{ key }}" value="{{ value }}">
+      {% endfor %}
+    </form>
+    <div class="sc-form__actions">
+      <button type="submit" form="checkout-form" class="sc-btn sc-btn--primary">Continue to payment</button>
+      <a href="{% url 'payments:payment_detail' payment.public_id %}" class="sc-btn sc-btn--secondary">Cancel</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

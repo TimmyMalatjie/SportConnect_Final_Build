@@ -1,0 +1,17 @@
+{% load core_tags %}
+<!DOCTYPE html>
+<html>
+<head><title>Booking Confirmed</title></head>
+<body>
+<h1>Booking Confirmed</h1>
+<p>Your booking has been confirmed!</p>
+<dl>
+  <dt>Service:</dt><dd>{{ booking.service.name }}</dd>
+  <dt>Professional:</dt><dd>{{ booking.service.owner|display_name }}</dd>
+  <dt>Date & Time:</dt><dd>{{ booking.starts_at|date:"M d, Y H:i" }}</dd>
+  <dt>Duration:</dt><dd>{{ booking.service.duration_minutes }} minutes</dd>
+  <dt>Mode:</dt><dd>{{ booking.get_session_mode_display }}</dd>
+</dl>
+<p><a href="{{ booking_url }}">View your booking</a></p>
+</body>
+</html>

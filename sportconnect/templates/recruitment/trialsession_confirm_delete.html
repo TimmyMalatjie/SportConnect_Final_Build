@@ -1,0 +1,11 @@
+{% extends 'generic/confirm_delete.html' %}
+
+{% block title %}Delete trial session - SportConnect{% endblock %}
+
+{% block heading %}Delete trial session{% endblock %}
+{% block back_url %}{{ trial_session.post.get_absolute_url }}{% endblock %}
+{% block back_label %}Back{% endblock %}
+{% block warning_body %}<p>Deleting "{{ trial_session.title }}" will also remove its invitations. This cannot be undone.</p>{% endblock %}
+{% block confirm_label %}Delete{% endblock %}
+{% block cancel_url %}{{ trial_session.post.get_absolute_url }}{% endblock %}
+{% block cancel_label %}Back{% endblock %}

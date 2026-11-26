@@ -1,0 +1,11 @@
+{% extends 'generic/confirm_delete.html' %}
+
+{% block title %}Delete {{ object }} – SportConnect{% endblock %}
+
+{% block heading %}Delete {{ item_label }}{% endblock %}
+{% block back_url %}{% url 'profiles:profile_detail' request.user.profile.slug %}{% endblock %}
+{% block back_label %}Back to profile{% endblock %}
+{% block warning_body %}<p>Deleting <strong>{{ object }}</strong> cannot be undone.</p>{% endblock %}
+{% block card_class %} sc-max-w-sm{% endblock %}
+{% block confirm_label %}Delete{% endblock %}
+{% block cancel_url %}{% url 'profiles:profile_detail' request.user.profile.slug %}{% endblock %}

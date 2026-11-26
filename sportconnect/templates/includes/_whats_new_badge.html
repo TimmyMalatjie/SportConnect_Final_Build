@@ -1,0 +1,13 @@
+{% comment %}
+Small "NEW" badge shown next to recently published items.
+
+Params:
+  item      object with published_at (or created_at) datetime
+  days      recency window, default 7
+
+Usage: {% include "includes/_whats_new_badge.html" with item=note %}
+{% endcomment %}
+{% load core_tags %}
+{% with stamp=item.published_at|default:item.created_at %}
+{% if stamp|is_recent:days %}<span class="sc-badge sc-badge--new">New</span>{% endif %}
+{% endwith %}

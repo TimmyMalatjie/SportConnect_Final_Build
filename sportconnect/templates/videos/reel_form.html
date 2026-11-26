@@ -1,0 +1,23 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}{% if reel %}Edit reel{% else %}New reel{% endif %} - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% if reel %}
+{% url 'videos:reel_detail' reel.pk as ph_url %}
+{% include "includes/_page_header.html" with back_url=ph_url back_label="Reel" title="Edit reel" %}
+{% else %}
+{% url 'videos:reel_list' as ph_url %}
+{% include "includes/_page_header.html" with back_url=ph_url back_label="Reels" title="New reel" %}
+{% endif %}
+
+<div class="sc-card sc-card--form sc-max-w-lg">
+  <form method="post" enctype="multipart/form-data" class="sc-form">
+    {% csrf_token %}
+    {% include "includes/_form_fields.html" %}
+    <div class="sc-form__actions">
+      <button type="submit" class="sc-btn sc-btn--primary">{% if reel %}Save changes{% else %}Publish reel{% endif %}</button>
+      <a href="{{ ph_url }}" class="sc-btn sc-btn--secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

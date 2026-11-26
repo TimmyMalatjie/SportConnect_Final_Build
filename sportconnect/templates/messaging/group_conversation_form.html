@@ -1,0 +1,22 @@
+{% extends "layouts/dashboard.html" %}
+{% block title %}New Group Chat – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'messaging:conversation_list' as ph_url %}
+{% include "includes/_page_header.html" with title="👥 New Group Chat" action_url=ph_url action_label="← Back" action_class="sc-btn--text sc-btn--sm" %}
+
+{% include "includes/_search_bar.html" with q=q placeholder="Search people by name or username…" %}
+
+<div class="sc-card sc-max-w-520">
+  <div class="sc-card__body">
+    <form method="post" class="sc-form">
+      {% csrf_token %}
+      {% include "includes/_form_fields.html" %}
+      <div class="sc-form__actions">
+        <button type="submit" class="sc-btn sc-btn--primary">Create Group</button>
+        <a href="{% url 'messaging:conversation_list' %}" class="sc-btn sc-btn--text">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

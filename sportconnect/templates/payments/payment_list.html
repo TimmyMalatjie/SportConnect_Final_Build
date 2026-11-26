@@ -1,0 +1,42 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+
+{% block title %}Payments - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'bookings:booking_list' as ph_url %}
+{% include "includes/_page_header.html" with title="Payments" subtitle="Transactions where you are the payer or payee." action_url=ph_url action_label="View bookings" action_class="sc-btn--secondary" %}
+
+<div class="sc-card-grid">
+  {% include "includes/_stat_card.html" with meta="All transactions" value=payment_summary.total %}
+  {% include "includes/_stat_card.html" with meta="Pending" value=payment_summary.pending %}
+  {% include "includes/_stat_card.html" with meta="Paid" value=payment_summary.paid %}
+</div>
+
+{% include "includes/_status_tabs.html" %}
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search payments…" %}
+
+{% if payment_list %}
+<div class="sc-table-responsive">
+  <table class="sc-table">
+    <thead><tr><th>Date</th><th>Description</th><th>Amount</th><th>Purpose</th><th>Status</th><th>Details</th></tr></thead>
+    <tbody>
+      {% for payment in payment_list %}
+      <tr>
+        <td>{{ payment.created_at|sc_datetime }}</td>
+        <td>{{ payment.description|default:"Payment" }}</td>
+        <td>{{ payment.currency_code }} {{ payment.amount|floatformat:2 }}</td>
+        <td>{{ payment.get_purpose_display }}</td>
+        <td><span class="sc-badge sc-badge--{{ payment.status }}">{{ payment.get_status_display }}</span></td>
+        <td><a href="{% url 'payments:payment_detail' public_id=payment.public_id %}" class="sc-btn sc-btn--text">View details</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% url 'bookings:booking_list' as cta_url %}
+{% include "includes/_empty_state.html" with icon="💳" headline="No payments yet." message="Payments connected to your bookings will appear here." cta_url=cta_url cta_label="Go to bookings" %}
+{% endif %}
+{% endblock %}

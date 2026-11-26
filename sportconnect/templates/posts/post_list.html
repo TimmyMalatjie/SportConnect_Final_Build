@@ -1,0 +1,54 @@
+{% extends "layouts/dashboard.html" %}
+{% load core_tags static %}
+{% block title %}Posts – SportConnect{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'posts/css/post_card.css' %}">
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <h1>✍️ Posts</h1>
+  {% if user.is_authenticated %}
+  <div class="sc-row">
+    <a href="{% url 'posts:content_studio' %}" class="sc-btn sc-btn--secondary sc-btn--sm">Content studio</a>
+    <a href="{% url 'posts:post_create' %}" class="sc-btn sc-btn--primary sc-btn--sm">✍️ New Post</a>
+  </div>
+  {% endif %}
+</div>
+
+{# Feed toggle #}
+{% if user.is_authenticated %}
+<div class="sc-tabs sc-mb-075" role="tablist" aria-label="Feed filter">
+  <a href="?" class="sc-tab {% if not feed %}sc-tab--active{% endif %}" role="tab" aria-selected="{% if not feed %}true{% else %}false{% endif %}">🌍 Everyone</a>
+  <a href="?feed=following" class="sc-tab {% if feed == 'following' %}sc-tab--active{% endif %}" role="tab" aria-selected="{% if feed == 'following' %}true{% else %}false{% endif %}">👥 Following</a>
+</div>
+{% endif %}
+
+{# Type filter tabs #}
+<div class="sc-tabs sc-mb-2" role="tablist" aria-label="Post type filter">
+  <a href="{% if feed %}?feed=feed{% else %}?{% endif %}" class="sc-tab {% if not selected_type %}sc-tab--active{% endif %}" role="tab" aria-selected="{% if not selected_type %}true{% else %}false{% endif %}">All</a>
+  {% for value, label in post_types %}
+  <a href="{% if feed %}?feed=feed&{% else %}?{% endif %}type=value" class="sc-tab {% if selected_type == value %}sc-tab--active{% endif %}" role="tab" aria-selected="{% if selected_type == value %}true{% else %}false{% endif %}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+{% if request.GET.scope == 'mine' %}{% include "includes/_status_tabs.html" %}{% endif %}
+{% if request.GET.scope == 'mine' %}{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search your posts…" %}{% endif %}
+
+{% if post_list %}
+<div class="sc-feed">
+  {% for post in post_list %}
+  {% include "posts/partials/_post_card.html" with post=post variant="feed" feed_ctx=feed_ctx %}
+  {% endfor %}
+</div>
+
+{% include "includes/_pagination.html" %}
+
+{% else %}
+{% if user.is_authenticated %}{% url 'posts:post_create' as cta_url %}{% endif %}
+{% include "includes/_empty_state.html" with icon="✍️" headline="No posts yet." message="Share training updates, achievements and tips with the community." cta_url=cta_url cta_label="Be the first to post!" %}
+{% endif %}
+{% endblock %}
+{% block extra_scripts %}
+<script src="{% static 'posts/js/post_card.js' %}" defer></script>
+{% endblock %}

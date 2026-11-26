@@ -1,0 +1,324 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% load marketing_tags %}
+
+{% block title %}{{ community.name }} – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <a href="{% url 'communities:community_list' %}" class="sc-link--back">&larr; Back</a>
+  <h1>{{ community.name }}</h1>
+  <div class="sc-page-header__actions">
+    {% if user.is_authenticated and membership.status == 'active' or request.user == community.owner or request.user.is_staff %}
+    <a href="{% url 'communities:community_chat' community.slug %}" class="sc-btn sc-btn--primary sc-btn--sm">💬 Chat</a>
+    {% endif %}
+    <a href="{% url 'communities:communitymembership_list' community.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">Members</a>
+    {% if can_moderate %}
+    <a href="{% url 'communities:community_manage' community.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">Manage</a>
+    {% endif %}
+    {% if request.user == community.owner or request.user.is_staff %}
+    <a href="{% url 'communities:community_update' community.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit</a>
+    <a href="{% url 'communities:community_delete' community.slug %}" class="sc-btn sc-btn--danger sc-btn--sm">Delete</a>
+    {% endif %}
+  </div>
+</div>
+
+{% if community.cover_image %}
+<div class="sc-community-hero">
+  <img src="{{ community.cover_image.url }}" alt="{{ community.name }} cover">
+</div>
+{% endif %}
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <p class="sc-text--muted">{{ community.get_community_type_display }}{% if community.community_type == 'adaptive' or community.sport.is_adaptive %} <span class="sc-badge">Adaptive</span>{% endif %} &middot; {{ community.get_join_policy_display }}{% if community.sport %} &middot; {{ community.sport.name }}{% endif %}</p>
+    <p>{{ community.description }}</p>
+    <p><strong>{{ community.member_count }}</strong> members{% if follower_count %} &middot; {{ follower_count }} followers{% endif %}</p>
+    {% if members %}
+    <p class="sc-card__meta">Members: {% for m in members %}{{ m.user.username }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+    {% endif %}
+  </div>
+  <div class="sc-card__footer">
+    {% if user.is_authenticated %}
+      {% if is_following %}
+        <form class="sc-inline" method="post" action="{% url 'communities:community_unfollow' community.slug %}">
+          {% csrf_token %}
+          <button type="submit" class="sc-btn sc-btn--secondary">Unfollow ({{ follower_count }})</button>
+        </form>
+      {% else %}
+        <form class="sc-inline" method="post" action="{% url 'communities:community_follow' community.slug %}">
+          {% csrf_token %}
+          <button type="submit" class="sc-btn sc-btn--secondary">+ Follow{% if follower_count %} ({{ follower_count }}){% endif %}</button>
+        </form>
+      {% endif %}
+      {% if membership %}
+        <form class="sc-inline" method="post" action="{% url 'communities:community_leave' community.slug %}">
+          {% csrf_token %}
+          <button type="submit" class="sc-btn sc-btn--secondary">Leave Community</button>
+        </form>
+      {% else %}
+        <form class="sc-inline" method="post" action="{% url 'communities:community_join' community.slug %}">
+          {% csrf_token %}
+          <button type="submit" class="sc-btn sc-btn--primary">Join Community</button>
+        </form>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+
+{% ad_slot "community_sidebar" %}
+
+{% if community.venue or community.suburb or community.city or community.province or community.place_name or community.latitude %}
+<details class="sc-collapse sc-collapse--details">
+  <summary><h2>Hub Area</h2></summary>
+  <div class="sc-collapse__body">
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <dl class="sc-dl">
+        {% if community.venue %}<dt>Venue</dt><dd>{{ community.venue.name }}</dd>{% endif %}
+        {% if community.suburb %}<dt>Suburb</dt><dd>{{ community.suburb.name }}</dd>{% endif %}
+        {% if community.city %}<dt>City</dt><dd>{{ community.city.name }}</dd>{% endif %}
+        {% if community.province %}<dt>Province</dt><dd>{{ community.province.name }}</dd>{% endif %}
+        {% if community.place_name %}<dt>Area</dt><dd>{{ community.place_name }}</dd>{% endif %}
+      </dl>
+      {% if community.latitude and community.longitude %}
+      <p class="sc-text--sm">
+        <a href="https://www.google.com/maps/search/?api=1&query={{ community.latitude }},{{ community.longitude }}" target="_blank" rel="noopener" class="sc-link">View on map</a>
+      </p>
+      <iframe
+        title="Hub location map"
+        src="https://maps.google.com/maps?q={{ community.latitude }},{{ community.longitude }}&z=13&output=embed"
+        class="sc-embed-frame sc-embed-frame--h260 sc-mt-1"
+        loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+      {% endif %}
+      {% if weather_snapshot %}
+      <div class="sc-alert {% if weather_alert %}sc-alert--warning{% else %}sc-alert--info{% endif %} sc-mt-075">
+        <strong>Weather:</strong> {{ weather_snapshot.temperature_c }}&deg;C, {{ weather_snapshot.condition }}
+        {% if weather_snapshot.venue %}<span class="sc-text--sm sc-text--muted">({{ weather_snapshot.venue.name }}, {{ weather_snapshot.recorded_at|sc_datetime }})</span>{% endif %}
+        {% if weather_alert %}<div class="sc-text--sm sc-mt-025">Poor training conditions expected &ndash; check before heading out.</div>{% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if local_events %}
+  <h3 class="sc-mt-2" >Upcoming events in this area</h3>
+  <div class="sc-feed">
+    {% for event in local_events %}
+    <div class="sc-card">
+      <div class="sc-card__body">
+        <span class="sc-status sc-status--{{ event.status }}">{{ event.get_event_type_display }}</span>
+        <h4 class="sc-card__title sc-mt-04">
+          <a href="{% url 'events:event_detail' event.slug %}">{{ event.title }}</a>
+        </h4>
+        <p class="sc-card__meta">{{ event.starts_at|date:"D j M Y, H:i" }}{% if event.venue %} &middot; {{ event.venue.name }}{% endif %}</p>
+      </div>
+      <div class="sc-card__footer">
+        <a href="{% url 'events:event_detail' event.slug %}" class="sc-btn sc-btn--primary sc-btn--sm">View</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  </div>
+</details>
+{% endif %}
+
+{% if athlete_spotlights %}
+<details class="sc-collapse sc-collapse--details">
+  <summary><h2>Local Athlete Spotlights</h2></summary>
+  <div class="sc-collapse__body">
+  <div class="sc-grid sc-grid--3">
+    {% for ap in athlete_spotlights %}
+    <div class="sc-card">
+      <div class="sc-card__body">
+        <p class="sc-card__title">{{ ap.profile.user|display_name }}</p>
+        {% if ap.sport %}<p class="sc-text--muted sc-text--sm">{{ ap.sport.name }}</p>{% endif %}
+      </div>
+      <div class="sc-card__footer">
+        <a href="{% url 'profiles:profile_detail' ap.profile.user.username %}" class="sc-btn sc-btn--secondary sc-btn--sm">View Profile</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  </div>
+</details>
+{% endif %}
+
+{% if venue_reviews %}
+<details class="sc-collapse sc-collapse--details">
+  <summary><h2>Facility Reviews</h2></summary>
+  <div class="sc-collapse__body">
+  <div class="sc-feed">
+    {% for review in venue_reviews %}
+    <div class="sc-card">
+      <div class="sc-card__body">
+        {% if review.title %}<p class="sc-card__title">{{ review.title }}</p>{% endif %}
+        <p>{{ review.body|truncatewords:30 }}</p>
+        <p class="sc-card__meta">{{ review.rating }}/5 &middot; by {{ review.reviewer }} &middot; {{ review.created_at|date:"d M Y" }}</p>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  </div>
+</details>
+{% endif %}
+
+{% if hub_routes %}
+<details class="sc-collapse sc-collapse--details">
+  <summary><h2>Local Routes</h2></summary>
+  <div class="sc-collapse__body">
+  <div class="sc-feed">
+    {% for route in hub_routes %}
+    <div class="sc-card">
+      <div class="sc-card__body">
+        <p class="sc-card__title"><a href="{% url 'locations:route_detail' route.slug %}" class="sc-link">{{ route.name }}</a></p>
+        {% if route.distance_km %}<p class="sc-text--sm">{{ route.distance_km }} km</p>{% endif %}
+        {% if route.description %}<p class="sc-text--muted sc-text--sm">{{ route.description|truncatewords:20 }}</p>{% endif %}
+        <p class="sc-card__meta">Added by {{ route.owner }}</p>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  </div>
+</details>
+{% endif %}
+
+{% if route_safety_ratings %}
+<details class="sc-collapse sc-collapse--details">
+  <summary><h2>Route Safety Reports</h2></summary>
+  <div class="sc-collapse__body">
+  <div class="sc-feed">
+    {% for report in route_safety_ratings %}
+    <div class="sc-card">
+      <div class="sc-card__body">
+        <p class="sc-card__title">
+          <a href="{{ report.target.get_absolute_url }}" class="sc-link">{{ report.target.name }}</a>
+        </p>
+        <p><strong>{{ report.rating }}/5 safety rating</strong></p>
+        {% if report.comment %}<p>{{ report.comment|truncatewords:30 }}</p>{% endif %}
+        <p class="sc-card__meta">Reported by {{ report.user }} &middot; {{ report.created_at|date:"d M Y" }}</p>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  </div>
+</details>
+{% endif %}
+
+<details class="sc-collapse sc-collapse--details" open>
+  <summary>
+    <h2>Announcements</h2>
+    {% if can_moderate %}
+    <a href="{% url 'communities:communityannouncement_create' community.slug %}" class="sc-btn sc-btn--primary sc-btn--sm" onclick="event.stopPropagation()">+ Announcement</a>
+    {% endif %}
+  </summary>
+  <div class="sc-collapse__body">
+  {% for announcement in announcements %}
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <h3 class="sc-card__title">
+        {% if announcement.is_pinned %}<span class="sc-badge">Pinned</span> {% endif %}
+        {{ announcement.title }}
+      </h3>
+      <p>{{ announcement.body|linebreaks }}</p>
+      <p class="sc-card__meta">by {{ announcement.author }} &middot; {{ announcement.created_at|date:"d M Y" }}</p>
+    </div>
+    {% if can_moderate %}
+    <div class="sc-card__footer">
+      {% include "includes/_action_menu.html" with actions=announcement.menu_actions label="Announcement actions" %}
+    </div>
+    {% endif %}
+  </div>
+  {% empty %}
+  {% include "includes/_empty_state.html" with message="No announcements yet." %}
+  {% endfor %}
+  </div>
+</details>
+
+<details class="sc-collapse sc-collapse--details" open>
+  <summary>
+    <h2>Discussions</h2>
+    {% if can_post %}
+    <a href="{% url 'communities:discussionthread_create' community.slug %}" class="sc-btn sc-btn--primary sc-btn--sm" onclick="event.stopPropagation()">+ New Thread</a>
+    {% endif %}
+  </summary>
+  <div class="sc-collapse__body">
+  {% for thread in discussion_threads %}
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <h3 class="sc-card__title">
+        {% if thread.is_pinned %}<span class="sc-badge">Pinned</span> {% endif %}
+        {% if thread.is_locked %}<span class="sc-badge">Locked</span> {% endif %}
+        <a href="{% url 'communities:discussionthread_detail' community.slug thread.pk %}">{{ thread.title }}</a>
+      </h3>
+      <p class="sc-card__meta">{{ thread.reply_count }} replies &middot; by {{ thread.author }} &middot; {{ thread.created_at|date:"d M Y" }}</p>
+    </div>
+  </div>
+  {% empty %}
+  {% include "includes/_empty_state.html" with message="No discussions yet." %}
+  {% endfor %}
+  </div>
+</details>
+
+<details class="sc-collapse sc-collapse--details">
+  <summary>
+    <h2>Resources</h2>
+    {% if can_moderate %}
+    <a href="{% url 'communities:communityresource_create' community.slug %}" class="sc-btn sc-btn--primary sc-btn--sm" onclick="event.stopPropagation()">+ Resource</a>
+    {% endif %}
+  </summary>
+  <div class="sc-collapse__body">
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <ul class="sc-list">
+        {% for resource in resources %}
+        <li>
+          {% if resource.url %}<a href="{{ resource.url }}" target="_blank" rel="noopener">{{ resource.title }}</a>{% else %}{{ resource.title }}{% endif %}
+          {% if resource.description %}<span class="sc-text--muted"> — {{ resource.description }}</span>{% endif %}
+          {% if can_moderate %}
+          <a href="{% url 'communities:communityresource_update' community.slug resource.pk %}">edit</a>
+          <a href="{% url 'communities:communityresource_delete' community.slug resource.pk %}">delete</a>
+          {% endif %}
+        </li>
+        {% empty %}
+        <li class="sc-text--muted">No resources yet.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  </div>
+</details>
+
+<details class="sc-collapse sc-collapse--details">
+  <summary>
+    <h2>Shared Training Plans</h2>
+    {% if can_post %}
+    <a href="{% url 'communities:communitytrainingplan_create' community.slug %}" class="sc-btn sc-btn--primary sc-btn--sm" onclick="event.stopPropagation()">+ Share Plan</a>
+    {% endif %}
+  </summary>
+  <div class="sc-collapse__body">
+  {% for share in training_plan_shares %}
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <h3 class="sc-card__title">{{ share.training_plan.title }}</h3>
+      {% if share.description %}<p>{{ share.description }}</p>{% endif %}
+      <p class="sc-card__meta">shared by {{ share.shared_by }} &middot; {{ share.created_at|date:"d M Y" }}</p>
+    </div>
+    {% if user.is_authenticated %}
+    <div class="sc-card__footer">
+      {% if share.shared_by_id == user.pk or can_moderate %}
+      <form class="sc-inline" method="post" action="{% url 'communities:communitytrainingplan_delete' community.slug share.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="sc-btn sc-btn--danger sc-btn--sm">Remove</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+  {% empty %}
+  {% include "includes/_empty_state.html" with message="No training plans shared yet." %}
+  {% endfor %}
+  </div>
+</details>
+{% endblock %}

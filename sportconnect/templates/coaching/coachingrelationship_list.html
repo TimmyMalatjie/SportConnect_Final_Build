@@ -1,0 +1,53 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Coaching – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'coaching:coachingrelationship_create' as ph_url %}
+{% include "includes/_page_header.html" with title="Coaching Relationships" action_url=ph_url action_label="+ New Relationship" action_class="sc-btn--primary" %}
+
+{% include "includes/_status_tabs.html" %}
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search clients or coaches…" %}
+
+<form method="get" class="sc-form sc-form--filters sc-filter-bar">
+  <input type="hidden" name="status" value="{{ current }}">
+  {% if request.GET.scope %}<input type="hidden" name="scope" value="{{ request.GET.scope }}">{% endif %}
+  <div class="sc-form__group">
+    <label for="filter-focus">Focus</label>
+    <select id="filter-focus" name="focus">
+      <option value="">All focus areas</option>
+      {% for value, label in focus_choices %}
+      <option value="{{ value }}"{% if filterset.form.focus.value == value %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Apply</button>
+  <a href="?{{ request.GET.urlencode }}&amp;format=csv" class="sc-btn sc-btn--secondary sc-btn--sm">Export CSV</a>
+  <a href="?{{ request.GET.urlencode }}&amp;format=xlsx" class="sc-btn sc-btn--secondary sc-btn--sm">Export XLSX</a>
+</form>
+
+{% if coachingrelationship_list %}
+<div class="sc-card-grid">
+  {% for rel in coachingrelationship_list %}
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <p class="sc-text--sm sc-text--muted">{{ rel.get_focus_display }}</p>
+      {% if request.user == rel.coach %}
+        <h3 class="sc-card__title">Client: {{ rel.client|display_name }}</h3>
+      {% else %}
+        <h3 class="sc-card__title">Coach: {{ rel.coach|display_name }}</h3>
+      {% endif %}
+      {% if rel.started_on %}<p class="sc-card__meta">Since {{ rel.started_on|sc_date }}</p>{% endif %}
+    </div>
+    <div class="sc-card__footer">
+      <span class="sc-status sc-status--{{ rel.status }}">{{ rel.get_status_display }}</span>
+      <a href="{% url 'coaching:coachingrelationship_detail' rel.pk %}" class="sc-btn sc-btn--primary sc-btn--sm">View</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% include "includes/_empty_state.html" with icon="🎓" headline="No coaching relationships yet." message="Connect with coaches or start coaching clients to build your program here." cta_url=ph_url cta_label="Start one" %}
+{% endif %}
+{% endblock %}

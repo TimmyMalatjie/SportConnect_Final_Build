@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+
+{% block title %}Account suspended - SportConnect{% endblock %}
+
+{% block content %}
+<div class="sc-container sc-error-page">
+  <div class="sc-error">
+    <div class="sc-error__code">⛔</div>
+    <h1 class="sc-error__title">Account suspended</h1>
+    <p class="sc-error__message">Your account has been suspended for violating our community guidelines. If you believe this is a mistake, you can submit an appeal below.</p>
+    {% if appealable_case %}
+    <a href="{% url 'moderation:appeal_create' case_id=appealable_case.pk %}" class="sc-btn sc-btn--primary">Submit an appeal</a>
+    {% endif %}
+    {% if user.is_authenticated %}
+    <a href="{% url 'moderation:appeal_list' %}" class="sc-btn sc-btn--secondary">View appeals</a>
+    {% endif %}
+    <a href="{% url 'core:home' %}" class="sc-btn sc-btn--secondary">Go Home</a>
+  </div>
+</div>
+{% endblock %}

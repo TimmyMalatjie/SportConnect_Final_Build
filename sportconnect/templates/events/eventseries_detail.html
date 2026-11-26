@@ -1,0 +1,44 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}{{ eventseries.title }} – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <a href="{% url 'events:eventseries_list' %}" class="sc-link--back">&larr; Series</a>
+  <h1>{{ eventseries.title }}</h1>
+  {% if request.user == eventseries.organizer or request.user.is_staff %}
+  <div class="sc-page-header__actions">
+    <a href="{% url 'events:eventseries_update' eventseries.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit</a>
+    <a href="{% url 'events:eventseries_delete' eventseries.slug %}" class="sc-btn sc-btn--danger sc-btn--sm">Delete</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <p>{{ eventseries.description }}</p>
+    <p class="sc-card__meta">Organiser: {{ eventseries.organizer|display_name }}</p>
+  </div>
+</div>
+
+{% if eventseries.events.exists %}
+<section class="sc-section">
+  <h2>Events in this Series</h2>
+  <div class="sc-card-grid">
+    {% for event in eventseries.events.all %}
+    <div class="sc-card">
+      <div class="sc-card__body">
+        <p class="sc-text--muted">{{ event.get_event_type_display }}</p>
+        <h3 class="sc-card__title">{{ event.title }}</h3>
+        <p class="sc-card__meta">📅 {{ event.starts_at|sc_datetime }}</p>
+        <span class="sc-status sc-status--{{ event.status }}">{{ event.get_status_display }}</span>
+      </div>
+      <div class="sc-card__footer">
+        <a href="{{ event.get_absolute_url }}" class="sc-btn sc-btn--primary sc-btn--sm">View</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

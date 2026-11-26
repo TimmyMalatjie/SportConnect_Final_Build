@@ -1,0 +1,166 @@
+{% extends "layouts/dashboard.html" %}
+{% load core_tags %}
+{% load static %}
+{% block title %}{{ livestream.title }} — Watch — SportConnect{% endblock %}
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <p class="sc-text--sm sc-text--muted"><a href="{% url 'videos:livestream_detail' slug=livestream.slug %}">← Stream details</a></p>
+    <h1>{{ livestream.title }}</h1>
+    <p class="sc-card__meta">
+      {% if livestream.status == 'live' %}<span class="sc-badge sc-badge--alert">🔴 LIVE</span>{% else %}{{ livestream.get_status_display }}{% endif %}
+      · Host: {{ livestream.host|display_name }}
+      · {{ livestream.viewer_count }} watching
+    </p>
+  </div>
+  <div class="sc-page-header__actions">
+    {% if user.is_authenticated %}
+    <form method="post" action="{% url 'videos:livestream_like' slug=livestream.slug %}">
+      {% csrf_token %}
+      <button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">{% if is_liked %}Unlike{% else %}Like{% endif %} ({{ like_count }})</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <div class="sc-video-player">
+      {% if livestream.stream_url %}
+      <video src="{{ livestream.stream_url }}" controls autoplay muted playsinline></video>
+      {% elif livestream.status == 'live' %}
+      <div class="sc-video-placeholder">🔴 Stream starting…</div>
+      {% else %}
+      <div class="sc-video-placeholder">Stream offline</div>
+      {% endif %}
+    </div>
+
+    <dl>
+      {% if livestream.sport %}<dt>Sport</dt><dd>{{ livestream.sport.name }}</dd>{% endif %}
+      {% if livestream.venue %}<dt>Venue</dt><dd>{{ livestream.venue.name }}</dd>{% endif %}
+      {% if livestream.league %}<dt>League</dt><dd>{{ livestream.league }}</dd>{% endif %}
+      {% if livestream.level %}<dt>Level</dt><dd>{{ livestream.get_level_display }}</dd>{% endif %}
+      {% if livestream.linked_event %}<dt>Event</dt><dd><a href="{{ livestream.linked_event.get_absolute_url }}">{{ livestream.linked_event.title }}</a></dd>{% endif %}
+      {% if livestream.home_team or livestream.away_team %}<dt>Score</dt><dd>{{ livestream.home_team }} {{ livestream.home_score|default:"–" }} – {{ livestream.away_score|default:"–" }} {{ livestream.away_team }}</dd>{% endif %}
+      {% if livestream.tags.all %}<dt>Tags</dt><dd>{% for tag in livestream.tags.all %}#{{ tag.name }} {% endfor %}</dd>{% endif %}
+      {% if livestream.description %}<dt>Description</dt><dd>{{ livestream.description|linebreaksbr }}</dd>{% endif %}
+    </dl>
+
+    {% include 'includes/_share_buttons.html' with share_title=livestream.title share_text=livestream.description|striptags|truncatechars:160 %}
+  </div>
+</div>
+
+{% if sponsors %}
+<div class="sc-card">
+  <div class="sc-card__body">
+    <h3 class="sc-card__title">Sponsored</h3>
+    <ul>
+      {% for s in sponsors %}
+      <li><strong>{{ s.sponsor.name }}</strong> — {{ s.title }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endif %}
+
+{% if user.is_authenticated %}
+<div class="sc-card">
+  <div class="sc-card__body">
+    <h3 class="sc-card__title">Donate</h3>
+    <form method="post" action="{% url 'videos:livestream_donate' slug=livestream.slug %}" class="sc-form sc-form--inline">
+      {% csrf_token %}
+      <input type="number" name="amount" step="0.01" min="1" class="sc-input" placeholder="Amount (ZAR)" required>
+      <button type="submit" class="sc-btn sc-btn--secondary">Donate</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{% if my_cohost and my_cohost.status == 'invited' %}
+<div class="sc-card">
+  <div class="sc-card__body">
+    <h3 class="sc-card__title">Co-host invitation</h3>
+    <p>{{ livestream.host|display_name }} invited you to co-host this stream.</p>
+    <form method="post" action="{% url 'videos:livestream_cohost_respond' slug=livestream.slug %}" class="sc-form sc-form--inline">
+      {% csrf_token %}
+      <button type="submit" name="response" value="accept" class="sc-btn sc-btn--primary sc-btn--sm">Accept</button>
+      <button type="submit" name="response" value="decline" class="sc-btn sc-btn--secondary sc-btn--sm">Decline</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{% if polls %}
+<div class="sc-card" id="stream-polls">
+  <div class="sc-card__body">
+    <h3 class="sc-card__title">Live polls</h3>
+    {% for entry in polls %}
+      {% include "videos/partials/_stream_poll.html" with entry=entry stream=livestream can_manage=can_manage next_target="watch" %}
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <h3 class="sc-card__title">Live chat <span class="sc-card__meta" id="viewer-count">· {{ livestream.viewer_count }} watching</span></h3>
+    <ul id="stream-chat-list" class="sc-chat-list">
+      {% for m in chat_messages %}
+      <li data-message-id="{{ m.id }}"{% if m.is_pinned %} class="sc-chat-message--pinned"{% endif %}>
+        {% if m.is_pinned %}<strong>[Pinned]</strong> {% endif %}<strong>{{ m.author }}</strong>: {{ m.body }}
+        <span class="sc-card__meta">{{ m.created_at|date:"H:i" }}</span>
+      </li>
+      {% empty %}<li class="sc-text--muted">No messages yet — say hi!</li>{% endfor %}
+    </ul>
+    {% if user.is_authenticated %}
+    <form method="post" action="{% url 'videos:livestream_chat' slug=livestream.slug %}" class="sc-form" id="stream-chat-form">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="watch">
+      <input type="text" name="body" class="sc-input" placeholder="Say something…" maxlength="500" required>
+      <button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Send</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+<input type="hidden" id="csrf-token" value="{{ csrf_token }}">
+<script>
+window.STREAM_ACTIVITY_URL = "{% url 'videos:livestream_activity' slug=livestream.slug %}";
+window.STREAM_VOTE_URL = "{% url 'videos:livestream_vote' slug=livestream.slug poll_id=0 %}";
+{% if user.is_authenticated %}
+window.STREAM_CHAT_WS_URL = "{% if request.is_secure %}wss{% else %}ws{% endif %}://{{ request.get_host }}/ws/streams/{{ livestream.slug }}/chat/";
+{% endif %}
+</script>
+<script src="{% static 'videos/js/livestream.js' %}" defer></script>
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <h3 class="sc-card__title">Comments</h3>
+    {% for comment in stream_comments %}
+    <div class="sc-card__body">
+      <p><strong>{{ comment.author|display_name }}</strong></p>
+      <p>{{ comment.body|linebreaksbr }}</p>
+      <p class="sc-card__meta">{{ comment.created_at|sc_datetime }}
+        · {% include "posts/partials/_comment_actions.html" with comment=comment %}
+      </p>
+      {% for reply in comment.replies.all %}
+      <p class="sc-text--sm"><strong>{{ reply.author|display_name }}:</strong> {{ reply.body|linebreaksbr }}
+        · {% include "posts/partials/_comment_actions.html" with comment=reply message="Delete this reply?" %}
+      </p>
+      {% endfor %}
+    </div>
+    {% empty %}<p class="sc-text--muted">No comments yet.</p>{% endfor %}
+
+    {% if user.is_authenticated %}
+    <form method="post" action="{% url 'videos:livestream_comment' slug=livestream.slug %}" class="sc-form">
+      {% csrf_token %}
+      <textarea name="body" class="sc-input" rows="2" placeholder="Add a comment…" required></textarea>
+      <button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Post comment</button>
+    </form>
+    {% endif %}
+
+    <p class="sc-text--sm">
+      <a href="{% url 'moderation:report_create' %}?content_type=videos.livestream&object_id={{ livestream.pk }}" class="sc-text-danger">Report this stream</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

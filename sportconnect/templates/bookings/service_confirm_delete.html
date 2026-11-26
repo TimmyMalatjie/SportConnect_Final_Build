@@ -1,0 +1,19 @@
+{% extends 'generic/confirm_delete.html' %}
+
+{% block title %}Delete Service – SportConnect{% endblock %}
+
+{% block heading %}Delete service{% endblock %}
+{% block back_url %}{% url 'bookings:service_list' %}{% endblock %}
+{% block back_label %}My services{% endblock %}
+{% block warning_title %}{% if has_bookings %}<h2>Service has bookings</h2>{% else %}<h2>Are you sure?</h2>{% endif %}{% endblock %}
+{% block warning_body %}{% if has_bookings %}<p><strong>{{ object.name }}</strong> cannot be deleted while bookings refer to it. You can edit the service instead.</p>{% else %}<p>Deleting <strong>{{ object.name }}</strong> cannot be undone.</p>{% endif %}{% endblock %}
+{% block confirm_actions %}
+{% if not has_bookings %}
+      <form method="post">
+        {% csrf_token %}
+        <button type="submit" class="sc-btn sc-btn--danger">Delete service</button>
+      </form>
+    {% endif %}
+{% endblock %}
+{% block cancel_url %}{% url 'bookings:service_list' %}{% endblock %}
+{% block cancel_label %}Back to services{% endblock %}

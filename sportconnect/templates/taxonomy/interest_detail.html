@@ -1,0 +1,52 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% load static %}
+
+{% block title %}{{ interest.name }} - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  {% url 'taxonomy:interest_list' as ph_url %}
+  <a href="{{ ph_url }}" class="sc-link--back">&larr; Interests</a>
+  <h1>{{ interest.name }}</h1>
+  <div class="sc-row">
+    {% if user.is_authenticated %}
+      {% if is_following %}
+      <form method="post" action="{% url 'taxonomy:interest_unfollow' interest.pk %}">
+        {% csrf_token %}<button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">Remove from profile</button>
+      </form>
+      {% else %}
+      <form method="post" action="{% url 'taxonomy:interest_follow' interest.pk %}">
+        {% csrf_token %}<button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">+ Follow interest</button>
+      </form>
+      {% endif %}
+    {% endif %}
+    {% if user.is_staff %}
+    <a href="{% url 'taxonomy:interest_update' interest.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit</a>
+    <a href="{% url 'taxonomy:interest_delete' interest.pk %}" class="sc-btn sc-btn--danger sc-btn--sm">Delete</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <div class="sc-section">
+      <h2>Category</h2>
+      <p>{{ interest.get_category_display }}</p>
+    </div>
+    {% if interest.description %}<p>{{ interest.description }}</p>{% endif %}
+
+    <div class="sc-section">
+      <h2>Followers</h2>
+      <p>{{ follower_count }} users follow this interest</p>
+      {% if followers %}
+      <ul class="sc-list--plain">
+        {% for ui in followers %}
+        <li>{{ ui.user|display_name }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

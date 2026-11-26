@@ -1,0 +1,60 @@
+{% extends "layouts/dashboard.html" %}
+{% load core_tags %}
+{% block title %}Report Queue – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <h1>🚩 Report queue</h1>
+    <p>Unassigned reports awaiting triage. Select reports and open a moderation case.</p>
+  </div>
+  <div class="sc-row">
+    <a href="{% url 'moderation:moderationcase_list' %}" class="sc-btn sc-btn--secondary sc-btn--sm">Cases</a>
+    <a href="{% url 'moderation:appeal_list' %}" class="sc-btn sc-btn--secondary sc-btn--sm">Appeals</a>
+    <a href="{% url 'moderation:suspension_list' %}" class="sc-btn sc-btn--secondary sc-btn--sm">Suspensions</a>
+  </div>
+</div>
+
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search reports…" %}
+{% include "includes/_status_tabs.html" %}
+
+{% if report_list %}
+<form method="post" action="{% url 'moderation:moderation_case_open' %}" id="queue-open-form">
+  {% csrf_token %}
+  <div class="sc-card">
+    <div class="sc-table-responsive">
+      <table class="sc-table">
+        <thead>
+          <tr>
+            <th><input type="checkbox" onclick="document.querySelectorAll('input[name=report_ids]').forEach(c => c.checked = this.checked)"></th>
+            <th>Reason</th>
+            <th>Reporter</th>
+            <th>Details</th>
+            <th>Status</th>
+            <th>Age</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for report in report_list %}
+          <tr>
+            <td><input type="checkbox" name="report_ids" value="{{ report.pk }}" form="queue-open-form"></td>
+            <td>{{ report.get_reason_display }}</td>
+            <td class="sc-text--sm">{{ report.reporter.username }}</td>
+            <td class="sc-text--sm sc-text--muted">{{ report.details|truncatewords:12|default:"—" }}</td>
+            <td><span class="sc-status sc-status--{{ report.status }}">{{ report.get_status_display }}</span></td>
+            <td class="sc-text--sm sc-text--muted">{{ report.created_at|time_ago }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="sc-card__footer">
+      <button type="submit" class="sc-btn sc-btn--primary sc-btn--sm" onclick="return confirm('Open a moderation case for the selected reports?')">Open case</button>
+    </div>
+  </div>
+</form>
+{% include "includes/_pagination.html" %}
+{% else %}
+{% include "includes/_empty_state.html" with icon="✅" headline="Queue clear." message="No unassigned reports in this state." %}
+{% endif %}
+{% endblock %}

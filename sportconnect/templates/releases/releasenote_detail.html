@@ -1,0 +1,31 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+
+{% block title %}{{ releasenote.title }} - What's New - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<p class="sc-text--sm"><a href="{% url 'releases:releasenote_list' %}">← All release notes</a></p>
+<article class="sc-card">
+  <div class="sc-card__body">
+    <h1>{{ releasenote.title }}</h1>
+    <p class="sc-card__meta">
+      {% if releasenote.version %}v{{ releasenote.version }} · {% endif %}
+      {{ releasenote.published_at|date:"j F Y" }} · {{ releasenote.get_audience_display }}
+      {% if releasenote.author %} · by {{ releasenote.author.get_full_name|default:releasenote.author.username }}{% endif %}
+    </p>
+    {% if releasenote.summary %}<p class="sc-lead">{{ releasenote.summary }}</p>{% endif %}
+    <div class="sc-prose">{{ releasenote.body|linebreaks }}</div>
+  </div>
+  {% if can_manage %}
+  <div class="sc-card__footer sc-row">
+    <a href="{% url 'releases:releasenote_update' slug=releasenote.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit</a>
+    {% if releasenote.status == 'published' %}
+    <form method="post" action="{% url 'releases:releasenote_unpublish' slug=releasenote.slug %}">{% csrf_token %}<button class="sc-btn sc-btn--secondary sc-btn--sm" type="submit">Unpublish</button></form>
+    {% else %}
+    <form method="post" action="{% url 'releases:releasenote_publish' slug=releasenote.slug %}">{% csrf_token %}<button class="sc-btn sc-btn--primary sc-btn--sm" type="submit">Publish</button></form>
+    {% endif %}
+    <form method="post" action="{% url 'releases:releasenote_archive' slug=releasenote.slug %}">{% csrf_token %}<button class="sc-btn sc-btn--text sc-btn--sm" type="submit">Archive</button></form>
+  </div>
+  {% endif %}
+</article>
+{% endblock %}

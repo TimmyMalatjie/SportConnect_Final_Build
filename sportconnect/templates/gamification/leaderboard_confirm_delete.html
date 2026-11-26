@@ -1,0 +1,17 @@
+{% extends 'generic/confirm_delete.html' %}
+
+{% block title %}Delete leaderboard - SportConnect{% endblock %}
+
+{% block back_url %}{% url 'gamification:leaderboard_detail' slug=object.slug %}{% endblock %}
+{% block back_label %}Back to leaderboard{% endblock %}
+{% block heading %}Delete leaderboard{% endblock %}
+{% block warning_title %}{% endblock %}
+{% block warning_body %}<p>Delete <strong>{{ object.name }}</strong>?</p>
+    <p>This also removes all {{ object.entries.count }} leaderboard entries for this board. This action cannot be undone.</p>{% endblock %}
+{% block confirm_actions %}
+    <form method="post" class="sc-form__actions">
+      {% csrf_token %}
+      <button type="submit" class="sc-btn sc-btn--danger">Delete leaderboard</button>
+    </form>
+{% endblock %}
+{% block cancel_url %}{% url 'gamification:leaderboard_detail' slug=object.slug %}{% endblock %}

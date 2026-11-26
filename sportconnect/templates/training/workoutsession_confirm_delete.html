@@ -1,0 +1,10 @@
+{% extends 'generic/confirm_delete.html' %}
+
+{% block title %}Delete Workout - SportConnect{% endblock %}
+
+{% block heading %}Delete Workout Session{% endblock %}
+{% block back_url %}{% url 'training:workoutsession_detail' session.pk %}{% endblock %}
+{% block back_label %}Back{% endblock %}
+{% block warning_body %}<p>Deleting the workout session <strong>{{ session.title|default:"Workout" }}</strong> cannot be undone. All logged exercise sets and partner tags will be removed.</p>{% endblock %}
+{% block confirm_label %}Delete{% endblock %}
+{% block cancel_url %}{% url 'training:workoutsession_detail' session.pk %}{% endblock %}

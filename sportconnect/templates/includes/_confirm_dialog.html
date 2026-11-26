@@ -1,0 +1,36 @@
+{% comment %}
+Two-step inline confirm for destructive quick actions. Zero-JS: a
+<details> disclosure reveals the confirm form; JS enhances nothing — the
+form POSTs normally.
+
+Params:
+  label       trigger button text (default "Delete")
+  message     confirmation question shown inside
+  url         POST target
+  confirm_label  final button text (default "Yes, delete")
+  cancel_label   cancel link text (default "Cancel") — closes via JS-free
+                 toggle is not possible, so cancel is a button that toggles
+                 the details closed via inline JS-free trick: use
+                 formaction-less button with onclick? Instead we render a
+                 plain link styled as button that does nothing harmful —
+                 see note below.
+  danger      bool (default true)
+
+Note: the Cancel control uses a tiny inline script-free approach — it is a
+<button type="button" onclick="this.closest('details').removeAttribute('open')">
+which is progressive enhancement only; the form itself never depends on JS.
+{% endcomment %}
+<details class="sc-confirm">
+  <summary class="sc-btn sc-btn--sm {% if danger != False %}sc-btn--danger{% else %}sc-btn--secondary{% endif %}">{{ label|default:"Delete" }}</summary>
+  <div class="sc-confirm__box" role="alertdialog" aria-label="{{ label|default:'Confirm action' }}">
+    <p class="sc-confirm__message">{{ message|default:"Are you sure?" }}</p>
+    <form method="post" action="{{ url }}">
+      {% csrf_token %}
+      <div class="sc-confirm__actions">
+        <button type="submit" class="sc-btn sc-btn--sm {% if danger != False %}sc-btn--danger{% else %}sc-btn--primary{% endif %}">{{ confirm_label|default:"Yes, delete" }}</button>
+        <button type="button" class="sc-btn sc-btn--ghost sc-btn--sm"
+                onclick="this.closest('details').removeAttribute('open')">{{ cancel_label|default:"Cancel" }}</button>
+      </div>
+    </form>
+  </div>
+</details>

@@ -1,0 +1,18 @@
+{% extends 'generic/confirm_delete.html' %}
+
+{% block title %}Delete verification request - SportConnect{% endblock %}
+
+{% block back_url %}{% url 'verification:verificationrequest_detail' public_id=object.public_id %}{% endblock %}
+{% block back_label %}Back to request{% endblock %}
+{% block heading %}Delete verification request{% endblock %}
+{% block warning_title %}{% endblock %}
+{% block warning_body %}<p>Delete your pending {{ object.get_kind_display|lower }} verification request?</p>
+    <p>This also permanently removes its uploaded evidence files. Reviewed requests cannot be deleted here.</p>{% endblock %}
+{% block confirm_actions %}
+    <form method="post" class="sc-form__actions">
+      {% csrf_token %}
+      <button type="submit" class="sc-btn sc-btn--danger">Delete request and evidence</button>
+    </form>
+{% endblock %}
+{% block cancel_url %}{% url 'verification:verificationrequest_detail' public_id=object.public_id %}{% endblock %}
+{% block cancel_label %}Keep request{% endblock %}

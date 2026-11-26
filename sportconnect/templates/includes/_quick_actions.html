@@ -1,0 +1,41 @@
+{% comment %}
+Quick-action button row for cards and detail pages. Zero-JS forms; JS in
+static/core/js/quick_actions.js enhances POST actions into fragment swaps.
+
+Params:
+  actions   list of dicts: {label, url, method (GET|POST, default GET),
+            icon (optional emoji/text), confirm (optional confirm text),
+            danger (bool), ajax (bool — JS intercepts and swaps fragment),
+            target (optional CSS selector of region to replace)}
+  label     accessible group label (default "Quick actions")
+
+Example in a view:
+  actions = [
+      {"label": "Pause", "url": pause_url, "method": "POST", "ajax": True,
+       "target": "#relationship-42"},
+      {"label": "Message", "url": msg_url},
+  ]
+Pass as ``quick_actions`` in context.
+{% endcomment %}
+{% if actions %}
+<div class="sc-quick-actions" role="group" aria-label="{{ label|default:'Quick actions' }}">
+  {% for action in actions %}
+    {% if action.method == 'POST' %}
+    <form method="post" action="{{ action.url }}" class="sc-quick-actions__form"
+          {% if action.ajax %}data-quick-action data-quick-target="{{ action.target|default:'' }}"{% endif %}
+          {% if action.confirm %}data-confirm="{{ action.confirm|escapejs }}"{% endif %}>
+      {% csrf_token %}
+      <button type="submit"
+              class="sc-btn sc-btn--sm {% if action.danger %}sc-btn--danger{% else %}sc-btn--secondary{% endif %}">
+        {% if action.icon %}{{ action.icon }} {% endif %}{{ action.label }}
+      </button>
+    </form>
+    {% else %}
+    <a href="{{ action.url }}"
+       class="sc-btn sc-btn--sm {% if action.danger %}sc-btn--danger{% else %}sc-btn--secondary{% endif %}">
+      {% if action.icon %}{{ action.icon }} {% endif %}{{ action.label }}
+    </a>
+    {% endif %}
+  {% endfor %}
+</div>
+{% endif %}

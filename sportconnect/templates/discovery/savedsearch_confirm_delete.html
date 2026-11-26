@@ -1,0 +1,10 @@
+{% extends 'generic/confirm_delete.html' %}
+
+{% block title %}Delete "{{ savedsearch.name }}" – SportConnect{% endblock %}
+
+{% block heading %}Delete Saved Search{% endblock %}
+{% block back_url %}{% url 'discovery:savedsearch_detail' savedsearch.pk %}{% endblock %}
+{% block back_label %}Saved search{% endblock %}
+{% block warning_body %}<p>Are you sure you want to delete <strong>"{{ savedsearch.name }}"</strong>? This cannot be undone.</p>{% endblock %}
+{% block confirm_label %}Delete{% endblock %}
+{% block cancel_url %}{% url 'discovery:savedsearch_detail' savedsearch.pk %}{% endblock %}

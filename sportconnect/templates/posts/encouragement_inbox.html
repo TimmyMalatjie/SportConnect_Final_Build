@@ -1,0 +1,39 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Encouragement – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'posts:encouragement_create' as ph_url %}
+{% include "includes/_page_header.html" with title="💪 Encouragement" action_url=ph_url action_label="+ Send" action_class="sc-btn--primary" %}
+
+<section class="sc-section">
+  <h2>Received</h2>
+  {% for m in received %}
+  <div class="sc-card sc-mb-075">
+    <div class="sc-card__body">
+      <p class="sc-card__meta">From <a href="{% url 'profiles:profile_detail' m.sender.profile.slug %}">{{ m.sender|display_name }}</a> · {{ m.created_at|time_ago }}</p>
+      <p>{{ m.body }}</p>
+    </div>
+  </div>
+  {% empty %}
+  <div class="sc-empty-state">
+    {% include "includes/_empty_state.html" with message="No encouragement yet." %}
+    <a href="{% url 'posts:encouragement_create' %}" class="sc-btn sc-btn--primary">Send encouragement</a>
+  </div>
+  {% endfor %}
+</section>
+
+<section class="sc-section">
+  <h2>Sent</h2>
+  {% for m in sent %}
+  <div class="sc-card sc-mb-075">
+    <div class="sc-card__body">
+      <p class="sc-card__meta">To <a href="{% url 'profiles:profile_detail' m.recipient.profile.slug %}">{{ m.recipient|display_name }}</a> · {{ m.created_at|time_ago }}</p>
+      <p>{{ m.body }}</p>
+    </div>
+  </div>
+  {% empty %}
+  {% include "includes/_empty_state.html" with message="You haven't sent any encouragement yet." %}
+  {% endfor %}
+</section>
+{% endblock %}

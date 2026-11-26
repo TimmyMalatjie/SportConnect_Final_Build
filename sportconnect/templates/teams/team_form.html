@@ -1,0 +1,30 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}{% if team %}Edit Team{% else %}Create Team{% endif %} - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  {% if team %}
+  <a href="{% url 'teams:team_detail' team.slug %}" class="sc-link--back">&larr; Back to team</a>
+  <h1>Edit {{ team.name }}</h1>
+  {% else %}
+  <a href="{% url 'teams:team_list' %}" class="sc-link--back">&larr; Back to teams</a>
+  <h1>Create a team</h1>
+  {% endif %}
+</div>
+
+<div class="sc-card sc-card--form">
+  <form method="post" enctype="multipart/form-data" class="sc-form">
+    {% csrf_token %}
+    {% include "includes/_form_fields.html" %}
+    <div class="sc-form__actions">
+      <button type="submit" class="sc-btn sc-btn--primary">{% if team %}Save changes{% else %}Create team{% endif %}</button>
+      {% if team %}
+      <a href="{% url 'teams:team_detail' team.slug %}" class="sc-btn sc-btn--secondary">Cancel</a>
+      {% else %}
+      <a href="{% url 'teams:team_list' %}" class="sc-btn sc-btn--secondary">Cancel</a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+{% endblock %}

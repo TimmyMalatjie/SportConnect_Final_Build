@@ -1,0 +1,170 @@
+{% load core_tags %}
+{% load static %}
+<nav class="sc-navbar" role="navigation" aria-label="Main navigation">
+  <div class="sc-navbar__container">
+
+    <div class="sc-navbar__brand">
+      <a href="{% url 'core:home' %}" class="sc-navbar__logo">
+        <span class="sc-navbar__logo-mark">SC</span>
+        <span class="sc-navbar__logo-text">SportConnect</span>
+      </a>
+    </div>
+
+    <button class="sc-navbar__toggle" id="sc-nav-toggle" aria-expanded="false" aria-controls="sc-nav-menu" aria-label="Toggle navigation">
+      <span></span><span></span><span></span>
+    </button>
+
+    <div class="sc-navbar__menu" id="sc-nav-menu">
+
+      {% include 'includes/_global_search.html' %}
+
+      {# ── Browse links: guests only (auth users reach these via dropdowns) ── #}
+      {% if not user.is_authenticated %}
+      {% nav_top_links as top_links %}
+      {% for link in top_links %}
+      <a href="{{ link.href }}" class="sc-navbar__link">{{ link.label }}</a>
+      {% endfor %}
+      {% endif %}
+
+      {% if user.is_authenticated %}
+
+        {% nav_auth_top_links as auth_top_links %}
+        {% for link in auth_top_links %}
+        <a href="{{ link.href }}" class="sc-navbar__link">{{ link.label }}</a>
+        {% endfor %}
+
+        {# ── Notifications icon ── #}
+        <a href="{% url 'notifications:notification_list' %}" class="sc-navbar__link sc-navbar__link--icon" aria-label="Notifications">
+          🔔<span class="sc-badge" data-live-badge="unread_notifications"{% if not unread_notification_count %} hidden{% endif %}>{{ unread_notification_count|default:0 }}</span>
+        </a>
+
+      {% else %}
+        {% nav_guest_links as guest_links %}
+        {% for link in guest_links %}
+        <a href="{{ link.href }}" class="sc-navbar__link">{{ link.label }}</a>
+        {% endfor %}
+      {% endif %}
+
+    </div>{# /sc-navbar__menu #}
+
+    <div class="sc-navbar__actions">
+      {% if user.is_authenticated %}
+        <div class="sc-navbar__user-menu">
+          <button class="sc-navbar__user-btn" id="sc-user-menu-toggle" aria-expanded="false" aria-haspopup="true">
+            {% if user.profile.avatar %}
+              <img src="{{ user.profile.avatar.file.url }}" alt="{{ user|display_name }}" class="sc-navbar__avatar">
+            {% else %}
+              <span class="sc-navbar__avatar sc-navbar__avatar--placeholder">{{ user.get_short_name|first|upper }}</span>
+            {% endif %}
+            <span class="sc-navbar__username">{{ user.get_short_name }}</span>
+          </button>
+          <ul class="sc-navbar__dropdown" id="sc-user-dropdown" role="menu">
+            {% nav_user_menu as user_menu %}
+            {% for entry in user_menu %}
+              {% if entry.divider %}
+            <li class="sc-navbar__dropdown-divider" role="separator"></li>
+              {% else %}
+            <li role="menuitem"><a href="{{ entry.href }}">{% if entry.icon %}{{ entry.icon }} {% endif %}{{ entry.label }}</a></li>
+              {% endif %}
+            {% endfor %}
+            <li class="sc-navbar__dropdown-divider" role="separator"></li>
+            <li role="menuitem">
+              <button type="button" class="sc-navbar__dropdown-logout" id="sc-theme-toggle">🌓 Theme</button>
+            </li>
+            <li role="menuitem">
+              <button type="button" class="sc-navbar__dropdown-logout" id="sc-contrast-toggle">◐ High contrast</button>
+            </li>
+            <li class="sc-navbar__dropdown-divider" role="separator"></li>
+            <li role="menuitem">
+              <form method="post" action="{% url 'accounts:logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="sc-navbar__dropdown-logout">🚪 Log out</button>
+              </form>
+            </li>
+          </ul>
+        </div>
+      {% else %}
+        <a href="{% url 'accounts:login' %}" class="sc-btn sc-btn--text">Log in</a>
+        <a href="{% url 'accounts:signup' %}" class="sc-btn sc-btn--primary">Sign up</a>
+      {% endif %}
+    </div>
+
+  </div>
+</nav>
+
+<script>
+  // Mark nav links pointing at the current page
+  (function () {
+    var path = window.location.pathname;
+    document.querySelectorAll('.sc-navbar__menu a[href]').forEach(function (link) {
+      try {
+        var url = new URL(link.href, window.location.origin);
+        if (url.pathname === path || (url.pathname !== '/' && path.indexOf(url.pathname) === 0)) {
+          if (link.closest('.sc-navbar__dropdown')) {
+            link.classList.add('is-active');
+          } else {
+            link.classList.add('sc-navbar__link--active');
+          }
+          link.setAttribute('aria-current', 'page');
+        }
+      } catch (e) {}
+    });
+  })();
+
+  // User account dropdown
+  var userToggle = document.getElementById('sc-user-menu-toggle');
+  var userDropdown = document.getElementById('sc-user-dropdown');
+  if (userToggle && userDropdown) {
+    userToggle.addEventListener('click', function(e) {
+      e.stopPropagation();
+      var open = userDropdown.classList.toggle('sc-navbar__dropdown--open');
+      userToggle.setAttribute('aria-expanded', open);
+    });
+    document.addEventListener('click', function() {
+      userDropdown.classList.remove('sc-navbar__dropdown--open');
+      userToggle.setAttribute('aria-expanded', 'false');
+    });
+  }
+
+  document.addEventListener('click', function() {
+    var ud = document.getElementById('sc-user-dropdown');
+    var ut = document.getElementById('sc-user-menu-toggle');
+    if (ud) { ud.classList.remove('sc-navbar__dropdown--open'); }
+    if (ut) { ut.setAttribute('aria-expanded', 'false'); }
+  });
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      document.querySelectorAll('.sc-navbar__dropdown--open').forEach(function(menu) {
+        menu.classList.remove('sc-navbar__dropdown--open');
+      });
+      document.querySelectorAll('.sc-navbar__dropdown-trigger, #sc-user-menu-toggle').forEach(function(t) {
+        t.setAttribute('aria-expanded', 'false');
+      });
+    }
+  });
+
+  // Theme & contrast toggles
+  (function () {
+    var root = document.documentElement;
+    var themeBtn = document.getElementById('sc-theme-toggle');
+    var contrastBtn = document.getElementById('sc-contrast-toggle');
+    function refreshLabels() {
+      if (themeBtn) themeBtn.textContent = root.getAttribute('data-theme') === 'dark' ? '☀️ Light theme' : '🌓 Dark theme';
+      if (contrastBtn) contrastBtn.textContent = root.getAttribute('data-contrast') === 'high' ? '◑ Standard contrast' : '◐ High contrast';
+    }
+    if (themeBtn) themeBtn.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('sc-theme', next); } catch (e) {}
+      refreshLabels();
+    });
+    if (contrastBtn) contrastBtn.addEventListener('click', function () {
+      var on = root.getAttribute('data-contrast') === 'high';
+      if (on) { root.removeAttribute('data-contrast'); } else { root.setAttribute('data-contrast', 'high'); }
+      try { localStorage.setItem('sc-contrast', on ? '' : 'high'); } catch (e) {}
+      refreshLabels();
+    });
+    refreshLabels();
+  })();
+
+</script>

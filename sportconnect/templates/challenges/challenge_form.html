@@ -1,0 +1,62 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}{% if challenge %}Edit Challenge{% else %}Create Challenge{% endif %} - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  {% if challenge %}
+  <a href="{% url 'challenges:challenge_detail' challenge.slug %}" class="sc-link--back">&larr; Back to challenge</a>
+  <h1>Edit {{ challenge.title }}</h1>
+  {% else %}
+  <a href="{% url 'challenges:challenge_list' %}" class="sc-link--back">&larr; Back to challenges</a>
+  <h1>Create a challenge</h1>
+  {% endif %}
+</div>
+
+<div class="sc-card sc-card--form">
+  <form method="post" enctype="multipart/form-data" class="sc-form">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+    <ul class="sc-form__errors" role="alert">{% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>
+    {% endif %}
+
+    <fieldset class="sc-form__fieldset">
+      <legend>Basic Details</legend>
+      {% include "includes/_form_field.html" with field=form.title %}
+      {% include "includes/_form_field.html" with field=form.sport %}
+      {% include "includes/_form_field.html" with field=form.challenge_type %}
+      {% include "includes/_form_field.html" with field=form.description %}
+      {% include "includes/_form_field.html" with field=form.visibility %}
+      {% include "includes/_form_field.html" with field=form.status %}
+    </fieldset>
+
+    <fieldset class="sc-form__fieldset">
+      <legend>Telemetry Target</legend>
+      {% include "includes/_form_field.html" with field=form.starts_on %}
+      {% include "includes/_form_field.html" with field=form.ends_on %}
+      {% include "includes/_form_field.html" with field=form.goal_value %}
+      {% include "includes/_form_field.html" with field=form.goal_unit %}
+      {% include "includes/_form_field.html" with field=form.gps_verification_required %}
+      {% include "includes/_form_field.html" with field=form.flexible_completion %}
+    </fieldset>
+
+    <fieldset class="sc-form__fieldset">
+      <legend>Privacy &amp; Verification</legend>
+      {% include "includes/_form_field.html" with field=form.join_policy %}
+      {% include "includes/_form_field.html" with field=form.global_participation %}
+      {% include "includes/_form_field.html" with field=form.local_impact_description %}
+      {% include "includes/_form_field.html" with field=form.medal_available %}
+      {% include "includes/_form_field.html" with field=form.swag_available %}
+    </fieldset>
+
+    <div class="sc-form__actions">
+      <button type="submit" class="sc-btn sc-btn--primary">{% if challenge %}Save changes{% else %}Create challenge{% endif %}</button>
+      {% if challenge %}
+      <a href="{% url 'challenges:challenge_detail' challenge.slug %}" class="sc-btn sc-btn--secondary">Cancel</a>
+      {% else %}
+      <a href="{% url 'challenges:challenge_list' %}" class="sc-btn sc-btn--secondary">Cancel</a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+{% endblock %}

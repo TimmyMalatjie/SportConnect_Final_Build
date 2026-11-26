@@ -1,0 +1,9 @@
+{% comment %}
+Global search box. Submits a plain GET to the multi-category discovery
+search (discovery:search). Include inside .sc-navbar__menu.
+{% endcomment %}
+<form method="get" action="{% url 'discovery:search' %}" class="sc-navbar__search" role="search">
+  <input type="search" name="q" value="{{ request.GET.q|default:'' }}"
+         placeholder="Search athletes, events, communities…"
+         aria-label="Search SportConnect" class="sc-input" autocomplete="off">
+</form>

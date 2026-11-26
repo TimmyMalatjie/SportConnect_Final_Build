@@ -1,0 +1,31 @@
+{% comment %}
+Canonical single-field GET search bar. Replaces the scattered
+"sc-filter-bar + sc-form--inline + search input" copies.
+
+  {% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search athletes…" %}
+  {% include "includes/_search_bar.html" with q=q placeholder="Search conversations…" clear_url=some_url %}
+  {% include "includes/_search_bar.html" with q=q placeholder="…" bare=True %}  {# inside a card #}
+
+Params:
+  q             current search value (required-ish)
+  name          GET param name, default "q"
+  placeholder   input placeholder / aria-label
+  label         optional visible <label> text
+  action        form action URL, default current path
+  clear_url     Clear-link target; defaults to "?" when q is set
+  submit_label  default "Search"
+  bare          truthy → render the form without the .sc-filter-bar wrapper
+{% endcomment %}
+{% if not bare %}<div class="sc-filter-bar sc-mb-2">{% endif %}
+<form method="get" action="{{ action|default:request.path }}" class="sc-form sc-form--inline" role="search">
+  {% for key, value in request.GET.items %}{% if key != name|default:'q' and key != 'page' %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endif %}{% endfor %}
+  {% if label %}<label class="sc-label" for="sc-search-bar-input">{{ label }}</label>{% endif %}
+  <input {% if label %}id="sc-search-bar-input"{% endif %} type="search" name="{{ name|default:'q' }}" value="{{ q|default:'' }}" placeholder="{{ placeholder }}" class="sc-input sc-input--flex1"{% if not label %} aria-label="{{ placeholder }}"{% endif %}>
+  <button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">{{ submit_label|default:"Search" }}</button>
+  {% if clear_url %}
+  <a href="{{ clear_url }}" class="sc-btn sc-btn--secondary sc-btn--sm">Clear</a>
+  {% elif q %}
+  <a href="?" class="sc-btn sc-btn--secondary sc-btn--sm">Clear</a>
+  {% endif %}
+</form>
+{% if not bare %}</div>{% endif %}

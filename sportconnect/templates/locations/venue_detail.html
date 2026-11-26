@@ -1,0 +1,86 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+
+{% block title %}{{ venue.name }} - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'locations:venue_list' as ph_url %}
+{% include "includes/_page_header.html" with back_url=ph_url back_label="Back" title=venue.name %}
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <p><strong>Facility type:</strong> {{ venue.get_venue_type_display }}</p>
+    <p><strong>Location:</strong> {{ venue.place_name }}</p>
+    <p><strong>Suburb:</strong> {{ venue.suburb.name }}</p>
+    <p><strong>City:</strong>
+      <a href="{% url 'locations:city_detail' venue.suburb.city.pk %}">{{ venue.suburb.city.name }}</a>
+    </p>
+    <p><strong>Province:</strong>
+      <a href="{% url 'locations:province_detail' venue.suburb.city.province.pk %}">{{ venue.suburb.city.province.name }}</a>
+    </p>
+    {% if venue.latitude != None and venue.longitude != None %}
+    <p><strong>Coordinates:</strong> {{ venue.latitude }}, {{ venue.longitude }}</p>
+    <p><a href="https://www.google.com/maps/search/?api=1&amp;query={{ venue.latitude }},{{ venue.longitude }}" target="_blank" rel="noopener noreferrer" class="sc-btn sc-btn--secondary sc-btn--sm">Open in Google Maps</a></p>
+    <iframe class="sc-embed-frame" title="Map of {{ venue.name }}" src="https://maps.google.com/maps?q={{ venue.latitude }},{{ venue.longitude }}&amp;z=14&amp;output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+    {% endif %}
+    <p><strong>Community check-ins:</strong> {{ checkin_count }}</p>
+    {% if user.is_authenticated %}
+    <form method="post" action="{% url 'locations:venue_checkin' venue.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Check in{% if has_checked_in %} again{% endif %}</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+{% if weather_snapshot %}
+<section class="sc-section">
+  <h2>Latest Weather</h2>
+  <div class="sc-alert sc-alert--info">
+    <strong>{{ weather_snapshot.temperature_c }}&deg;C</strong> &middot; {{ weather_snapshot.condition }}
+    <span class="sc-card__meta">{{ weather_snapshot.recorded_at|sc_datetime }}{% if weather_snapshot.provider %} &middot; via {{ weather_snapshot.provider }}{% endif %}</span>
+  </div>
+  {% for alert in weather_snapshot.alerts %}
+  <div class="sc-alert {% if alert.severity == 'danger' %}sc-alert--danger{% else %}sc-alert--warning{% endif %}">
+    <strong>{{ alert.title }}</strong>{% if alert.description %} — {{ alert.description }}{% endif %}
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+<section class="sc-section">
+  <h2>Venue Communities</h2>
+  {% for community in communities %}
+  <div class="sc-card">
+    <div class="sc-card__body"><h3 class="sc-card__title">{{ community.name }}</h3></div>
+    <div class="sc-card__footer"><a href="{% url 'communities:community_detail' community.slug %}" class="sc-btn sc-btn--primary sc-btn--sm">View Hub</a></div>
+  </div>
+  {% empty %}{% include "includes/_empty_state.html" with message="No community hub is attached to this venue." %}{% endfor %}
+</section>
+
+<section class="sc-section">
+  <h2>Nearby Routes</h2>
+  {% for route in routes %}
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <h3 class="sc-card__title">{{ route.name }}</h3>
+      {% if route.distance_km %}<p class="sc-card__meta">{{ route.distance_km }} km</p>{% endif %}
+    </div>
+    <div class="sc-card__footer"><a href="{% url 'locations:route_detail' route.slug %}" class="sc-btn sc-btn--text sc-btn--sm">View Route</a></div>
+  </div>
+  {% empty %}{% include "includes/_empty_state.html" with message="No routes found for this venue." %}{% endfor %}
+</section>
+
+<section class="sc-section">
+  <h2>Facility Reviews</h2>
+  {% for review in reviews %}
+  <div class="sc-card">
+    <div class="sc-card__body">
+      {% if review.title %}<h3 class="sc-card__title">{{ review.title }}</h3>{% endif %}
+      <p>{{ review.body|truncatewords:40 }}</p>
+      <p class="sc-card__meta">{{ review.rating }}/5 &middot; {{ review.reviewer }} &middot; {{ review.created_at|date:"d M Y" }}</p>
+    </div>
+  </div>
+  {% empty %}{% include "includes/_empty_state.html" with message="No facility reviews yet." %}{% endfor %}
+</section>
+{% endblock %}

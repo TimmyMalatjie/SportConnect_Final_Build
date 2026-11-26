@@ -1,0 +1,16 @@
+{% comment %}
+Standard empty-state block. Resolve {% url %} tags to variables first:
+
+  {% url 'app:list_create' as cta_url %}
+  {% include "includes/_empty_state.html" with headline="No items yet." message="Add your first item to get started." cta_url=cta_url cta_label="Add one" %}
+
+Optional params: icon (emoji shown above the headline), headline (bold title),
+message (supporting text), cta_url, cta_label. All are optional; at minimum
+pass message.
+{% endcomment %}
+<div class="sc-empty-state">
+  {% if icon %}<p class="sc-empty-state__icon sc-icon-lg">{{ icon }}</p>{% endif %}
+  {% if headline %}<h2 class="sc-empty-state__title">{{ headline }}</h2>{% endif %}
+  <p>{{ message }}</p>
+  {% if cta_url %}<a href="{{ cta_url }}" class="sc-btn sc-btn--primary sc-empty-state__cta">{{ cta_label|default:"Get started" }}</a>{% endif %}
+</div>

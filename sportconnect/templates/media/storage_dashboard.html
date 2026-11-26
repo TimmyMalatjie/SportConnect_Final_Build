@@ -1,0 +1,79 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}Storage dashboard – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+
+{% include "includes/_page_header.html" with title="Storage dashboard" %}
+
+<div class="sc-card-grid sc-mb-2" >
+  <div class="sc-card"><div class="sc-card__body sc-text--center" >
+    <div class="sc-stat__value">{{ usage.total_assets }}</div>
+    <div class="sc-stat__label">Total assets</div>
+  </div></div>
+  <div class="sc-card"><div class="sc-card__body sc-text--center" >
+    <div class="sc-stat__value">{{ usage.total_bytes|filesizeformat }}</div>
+    <div class="sc-stat__label">Total storage</div>
+  </div></div>
+  <div class="sc-card"><div class="sc-card__body sc-text--center" >
+    <div class="sc-stat__value">{{ usage.by_owner|length }}</div>
+    <div class="sc-stat__label">Owners with files</div>
+  </div></div>
+</div>
+
+<div class="sc-card sc-mb-2" >
+  <div class="sc-card__body">
+    <h3>Assets by file type</h3>
+    <canvas id="typeChart" height="80"></canvas>
+    <table class="sc-table sc-mt-075">
+      <thead><tr><th>Type</th><th>Assets</th></tr></thead>
+      <tbody>
+        {% for kind, count in usage.by_type.items %}
+        <tr><td>{{ kind|title }}</td><td>{{ count }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <h3>By owner</h3>
+    {% if usage.by_owner %}
+    <table class="sc-table">
+      <thead><tr><th>Owner</th><th>Assets</th><th>Storage</th></tr></thead>
+      <tbody>
+        {% for row in usage.by_owner %}
+        <tr>
+          <td>{{ row.username }}</td>
+          <td>{{ row.count }}</td>
+          <td>{{ row.bytes|filesizeformat }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="sc-text--muted">No media assets stored yet.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+function scC(n){return getComputedStyle(document.documentElement).getPropertyValue("--sc-chart-"+n).trim();}
+(function () {
+  var el = document.getElementById("typeChart");
+  if (el) {
+    new Chart(el, {
+      type: "bar",
+      data: {
+        labels: [{% for kind, count in usage.by_type.items %}"{{ kind|title }}"{% if not forloop.last %},{% endif %}{% endfor %}],
+        datasets: [{ label: "Assets", data: [{% for kind, count in usage.by_type.items %}{{ count }}{% if not forloop.last %},{% endif %}{% endfor %}], backgroundColor: scC(1) }]
+      },
+      options: { responsive: true }
+    });
+  }
+})();
+</script>
+{% endblock %}

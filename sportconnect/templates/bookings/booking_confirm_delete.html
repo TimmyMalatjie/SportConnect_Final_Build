@@ -1,0 +1,11 @@
+{% extends 'generic/confirm_delete.html' %}
+
+{% block title %}Cancel Booking - SportConnect{% endblock %}
+
+{% block heading %}Cancel Booking{% endblock %}
+{% block back_url %}{% url 'bookings:booking_detail' booking.id %}{% endblock %}
+{% block back_label %}Back{% endblock %}
+{% block warning_body %}<p>Cancelling this booking cannot be undone.</p>{% endblock %}
+{% block confirm_label %}Cancel Booking{% endblock %}
+{% block cancel_url %}{% url 'bookings:booking_detail' booking.id %}{% endblock %}
+{% block cancel_label %}Back{% endblock %}

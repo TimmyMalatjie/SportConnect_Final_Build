@@ -1,0 +1,40 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}My event registrations – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'events:event_list' as ph_url %}
+{% include "includes/_page_header.html" with title="My event registrations" subtitle="Events you're going to, interested in, waitlisted for or have attended." action_url=ph_url action_label="Browse events" action_class="sc-btn--secondary" %}
+
+{% include "includes/_status_tabs.html" %}
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search registrations…" %}
+
+{% if registration_list %}
+<div class="sc-card">
+  <div class="sc-card__body">
+    <div class="sc-table-responsive">
+      <table class="sc-table">
+        <thead>
+          <tr><th>Event</th><th>Starts</th><th>Venue</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for reg in registration_list %}
+          <tr>
+            <td><a href="{{ reg.event.get_absolute_url }}">{{ reg.event.title }}</a></td>
+            <td>{{ reg.event.starts_at|sc_datetime }}</td>
+            <td>{{ reg.event.venue.name|default:reg.event.place_name|default:"—" }}</td>
+            <td><span class="sc-badge sc-badge--{{ reg.status }}">{{ reg.get_status_display }}</span></td>
+            <td><a href="{{ reg.event.get_absolute_url }}" class="sc-btn sc-btn--secondary sc-btn--sm">View</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% url 'events:event_list' as cta_url %}
+{% include "includes/_empty_state.html" with icon="🎫" headline="No registrations yet." message="Events you RSVP to will appear here." cta_url=cta_url cta_label="Browse events" %}
+{% endif %}
+{% endblock %}

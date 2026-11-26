@@ -1,0 +1,10 @@
+{% extends 'generic/confirm_delete.html' %}
+
+{% block title %}Delete {{ object.title }} - SportConnect{% endblock %}
+
+{% block heading %}Delete quiz{% endblock %}
+{% block back_url %}{% url 'education:quiz_detail' slug=object.slug %}{% endblock %}
+{% block back_label %}Back to quiz{% endblock %}
+{% block warning_body %}<p>Deleting <strong>{{ object.title }}</strong> will also remove all of its questions, choices and attempts.</p>{% endblock %}
+{% block confirm_label %}Delete quiz{% endblock %}
+{% block cancel_url %}{% url 'education:quiz_detail' slug=object.slug %}{% endblock %}

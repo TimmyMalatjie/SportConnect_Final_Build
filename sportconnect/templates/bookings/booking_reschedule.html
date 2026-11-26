@@ -1,0 +1,22 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}Reschedule Booking - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <a href="{% url 'bookings:booking_detail' pk=booking.pk %}" class="sc-link--back">&larr; Booking details</a>
+  <h1>Reschedule booking</h1>
+  <p class="sc-text--muted">{{ booking.service.name }} · currently {{ booking.starts_at|date:"D j M Y H:i" }}</p>
+</div>
+
+<div class="sc-card sc-card--form">
+  <form method="post" class="sc-form">
+    {% csrf_token %}
+    {% include "includes/_form_fields.html" %}
+    <div class="sc-form__actions">
+      <button type="submit" class="sc-btn sc-btn--primary">Save new time</button>
+      <a href="{% url 'bookings:booking_detail' pk=booking.pk %}" class="sc-btn sc-btn--secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

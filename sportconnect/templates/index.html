@@ -1,0 +1,235 @@
+{% extends 'base.html' %}
+{% load static core_tags %}
+
+{% block title %}SportConnect — Connect, Train, Compete{% endblock %}
+{% block meta_description %}South Africa's home for athletes, coaches, teams and wellness professionals. Train together, compete, and grow.{% endblock %}
+{% block body_class %}sc-page--home{% endblock %}
+
+{% block content %}
+
+{# ── Hero ── #}
+<section class="sc-hero">
+  <div class="sc-hero__content">
+    <h1>South Africa's Fitness Community</h1>
+    <p>Connect with athletes, coaches, teams and wellness professionals.<br>Train together, compete fairly, and grow.</p>
+    <div class="sc-hero__actions">
+      {% if user.is_authenticated %}
+        <a href="{% url 'discovery:feed' %}" class="sc-btn sc-btn--primary sc-btn--lg">Go to Feed</a>
+        <a href="{% url 'events:event_list' %}" class="sc-btn sc-btn--secondary sc-btn--lg">Browse Events</a>
+      {% else %}
+        <a href="{% url 'accounts:signup' %}" class="sc-btn sc-btn--primary sc-btn--lg">Join Free</a>
+        <a href="{% url 'accounts:login' %}" class="sc-btn sc-btn--secondary sc-btn--lg">Log In</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+{# ── Feature grid ── #}
+<section class="sc-features">
+  <div class="sc-container">
+    <h2 class="sc-section-title">Everything you need to train smarter</h2>
+    <div class="sc-features__grid">
+
+      <a href="{% url 'training:trainingplan_list' %}" class="sc-feature-card">
+        <div class="sc-feature-card__icon">🏃</div>
+        <h3>Training Plans</h3>
+        <p>Build structured plans, log workout sessions and track personal records.</p>
+      </a>
+
+      <a href="{% url 'athletes:goal_list' %}" class="sc-feature-card">
+        <div class="sc-feature-card__icon">🎯</div>
+        <h3>Athlete Goals</h3>
+        <p>Set performance goals, track body measurements and monitor progress.</p>
+      </a>
+
+      <a href="{% url 'communities:community_list' %}" class="sc-feature-card">
+        <div class="sc-feature-card__icon">👥</div>
+        <h3>Communities</h3>
+        <p>Find your tribe — running clubs, CrossFit boxes, cycling groups and more.</p>
+      </a>
+
+      <a href="{% url 'events:event_list' %}" class="sc-feature-card">
+        <div class="sc-feature-card__icon">📅</div>
+        <h3>Events</h3>
+        <p>Races, camps, workshops and social meetups across South Africa.</p>
+      </a>
+
+      <a href="{% url 'challenges:challenge_list' %}" class="sc-feature-card">
+        <div class="sc-feature-card__icon">🏅</div>
+        <h3>Challenges</h3>
+        <p>Compete in distance, consistency and performance challenges with real prizes.</p>
+      </a>
+
+      <a href="{% url 'jobs:joblisting_list' %}" class="sc-feature-card">
+        <div class="sc-feature-card__icon">💼</div>
+        <h3>Jobs &amp; Opportunities</h3>
+        <p>Coaching jobs, gigs, internships and athlete contracts on one board.</p>
+      </a>
+
+      <a href="{% url 'coaching:coachingrelationship_list' %}" class="sc-feature-card">
+        <div class="sc-feature-card__icon">🎓</div>
+        <h3>Coaching</h3>
+        <p>Connect with certified coaches or offer your own coaching services.</p>
+      </a>
+
+      <a href="{% url 'teams:team_list' %}" class="sc-feature-card">
+        <div class="sc-feature-card__icon">🏆</div>
+        <h3>Teams</h3>
+        <p>Manage rosters, fixtures, sessions and attendance in one place.</p>
+      </a>
+
+      <a href="{% url 'bookings:booking_list' %}" class="sc-feature-card">
+        <div class="sc-feature-card__icon">📋</div>
+        <h3>Bookings</h3>
+        <p>Book sessions with coaches and trainers or manage your own availability.</p>
+      </a>
+
+      <a href="{% url 'education:article_list' %}" class="sc-feature-card">
+        <div class="sc-feature-card__icon">📚</div>
+        <h3>Education</h3>
+        <p>Articles, learning paths, quizzes and curated collections to level up.</p>
+      </a>
+
+      <a href="{% url 'videos:video_list' %}" class="sc-feature-card">
+        <div class="sc-feature-card__icon">🎬</div>
+        <h3>Videos &amp; Livestreams</h3>
+        <p>Watch technique breakdowns, live events and athlete highlights.</p>
+      </a>
+
+      <a href="{% url 'gamification:badge_list' %}" class="sc-feature-card">
+        <div class="sc-feature-card__icon">🏅</div>
+        <h3>Gamification</h3>
+        <p>Earn badges, climb leaderboards and keep your streak alive.</p>
+      </a>
+
+      <a href="{% url 'reputation:review_list' %}" class="sc-feature-card">
+        <div class="sc-feature-card__icon">⭐</div>
+        <h3>Reputation</h3>
+        <p>Earn endorsements, reviews and verified achievements that open doors.</p>
+      </a>
+
+      <a href="{% url 'organizations:organization_list' %}" class="sc-feature-card">
+        <div class="sc-feature-card__icon">🏢</div>
+        <h3>Organizations</h3>
+        <p>Federations, clubs and academies — manage members and publish content.</p>
+      </a>
+
+      <a href="{% url 'health:medicalprofile_list' %}" class="sc-feature-card">
+        <div class="sc-feature-card__icon">❤️</div>
+        <h3>Health &amp; Wellness</h3>
+        <p>Track medical profiles, injury records and recovery milestones.</p>
+      </a>
+
+      <a href="{% url 'wearables:wearableconnection_list' %}" class="sc-feature-card">
+        <div class="sc-feature-card__icon">⌚</div>
+        <h3>Wearables</h3>
+        <p>Sync Garmin, Polar and other devices to auto-import your activity data.</p>
+      </a>
+
+      <a href="{% url 'music:musicplaylist_list' %}" class="sc-feature-card">
+        <div class="sc-feature-card__icon">🎵</div>
+        <h3>Music</h3>
+        <p>Link Spotify or Apple Music and share your training playlists.</p>
+      </a>
+
+      <a href="{% url 'messaging:conversation_list' %}" class="sc-feature-card">
+        <div class="sc-feature-card__icon">💬</div>
+        <h3>Messaging</h3>
+        <p>Direct messages and group conversations with your network.</p>
+      </a>
+
+      <a href="{% url 'discovery:savedsearch_list' %}" class="sc-feature-card">
+        <div class="sc-feature-card__icon">🔎</div>
+        <h3>Saved Searches</h3>
+        <p>Save and revisit the sport searches and recommendations that matter to you.</p>
+      </a>
+
+      <a href="{% url 'music:musicchallenge_list' %}" class="sc-feature-card">
+        <div class="sc-feature-card__icon">🎧</div>
+        <h3>Music Challenges</h3>
+        <p>Discover music challenges and connect playlists to your training.</p>
+      </a>
+
+      <a href="{% url 'reputation:testimonial_list' %}" class="sc-feature-card">
+        <div class="sc-feature-card__icon">📝</div>
+        <h3>Testimonials</h3>
+        <p>Read and manage professional testimonials across the community.</p>
+      </a>
+
+      <a href="{% url 'messaging:messagerequest_list' %}" class="sc-feature-card">
+        <div class="sc-feature-card__icon">📨</div>
+        <h3>Message Requests</h3>
+        <p>Review new conversation requests before joining the discussion.</p>
+      </a>
+
+    </div>
+  </div>
+</section>
+
+{# ── Live content preview ── #}
+{% if post_list or event_list %}
+<section class="sc-preview">
+  <div class="sc-container sc-container--wide">
+    <div class="sc-preview__grid">
+
+      {% if post_list %}
+      <div class="sc-preview__col">
+        <div class="sc-page-header">
+          <h2>Latest Posts</h2>
+          <a href="{% url 'posts:post_list' %}" class="sc-btn sc-btn--text sc-btn--sm">See all →</a>
+        </div>
+        <div class="sc-feed">
+          {% for post in post_list %}
+          <div class="sc-card">
+            <div class="sc-card__body">
+              <p class="sc-text--sm sc-text--muted">{{ post.get_post_type_display }} · {{ post.created_at|time_ago }}</p>
+              <p>{{ post.body|truncatewords:20 }}</p>
+            </div>
+            <div class="sc-card__footer">
+              <a href="{{ post.get_absolute_url }}" class="sc-btn sc-btn--text sc-btn--sm">Read more</a>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if event_list %}
+      <div class="sc-preview__col">
+        <div class="sc-page-header">
+          <h2>Upcoming Events</h2>
+          <a href="{% url 'events:event_list' %}" class="sc-btn sc-btn--text sc-btn--sm">See all →</a>
+        </div>
+        <div class="sc-feed">
+          {% for event in event_list %}
+          <div class="sc-card">
+            <div class="sc-card__body">
+              <p class="sc-card__title">{{ event.title }}</p>
+              <p class="sc-text--sm sc-text--muted">{{ event.starts_at|date:"j M Y" }} · {{ event.place_name }}</p>
+            </div>
+            <div class="sc-card__footer">
+              <a href="{{ event.get_absolute_url }}" class="sc-btn sc-btn--text sc-btn--sm">View event</a>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{# ── CTA banner ── #}
+{% if not user.is_authenticated %}
+<section class="sc-cta-banner">
+  <div class="sc-container">
+    <h2>Ready to level up your sport?</h2>
+    <p>Join thousands of South African athletes already on SportConnect.</p>
+    <a href="{% url 'accounts:signup' %}" class="sc-btn sc-btn--primary sc-btn--lg">Create your free account</a>
+  </div>
+</section>
+{% endif %}
+
+{% endblock %}

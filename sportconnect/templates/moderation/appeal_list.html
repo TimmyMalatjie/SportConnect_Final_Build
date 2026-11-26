@@ -1,0 +1,50 @@
+{% extends "layouts/dashboard.html" %}
+{% load core_tags %}
+{% block title %}Appeals – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <h1>📣 Appeals</h1>
+  {% if request.user.is_staff %}
+  <a href="{% url 'moderation:moderationcase_list' %}" class="sc-btn sc-btn--text sc-btn--sm">← Cases</a>
+  {% endif %}
+</div>
+
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search appeals…" %}
+{% include "includes/_status_tabs.html" %}
+
+{% if appeal_list %}
+<div class="sc-col sc-max-w-680">
+  {% for appeal in appeal_list %}
+  <div class="sc-card">
+    <div class="sc-card__header">
+      <div>
+        <span class="sc-text--bold">Case #{{ appeal.moderation_case_id }}</span>
+        <span class="sc-text--sm sc-text--muted"> · {{ appeal.user.username }} · {{ appeal.created_at|sc_date }}</span>
+      </div>
+      <span class="sc-status sc-status--{{ appeal.status }} sc-text-xs">{{ appeal.get_status_display }}</span>
+    </div>
+    <div class="sc-card__body">
+      <p class="sc-text--sm">{{ appeal.body }}</p>
+    </div>
+    {% if request.user.is_staff and appeal.status == "pending" %}
+    <div class="sc-card__footer">
+      <form class="sc-flex sc-row" method="post" action="{% url 'moderation:appeal_review' pk=appeal.pk %}">
+        {% csrf_token %}
+        <select name="status" class="sc-input sc-input--sm">
+          <option value="under_review">Under review</option>
+          <option value="upheld">Upheld</option>
+          <option value="overturned">Overturned</option>
+        </select>
+        <button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Update</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+{% url 'moderation:report_list' as cta_url %}
+{% include "includes/_empty_state.html" with icon="⚖️" headline="No appeals." message="If a moderation decision affects you, you can appeal it here." cta_url=cta_url cta_label="View my reports" %}
+{% endif %}
+{% endblock %}

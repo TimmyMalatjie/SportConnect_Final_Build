@@ -1,0 +1,18 @@
+{% extends 'generic/confirm_delete.html' %}
+{% load core_tags %}
+
+{% block title %}Delete review - SportConnect{% endblock %}
+
+{% block back_url %}{% url 'reputation:review_detail' pk=object.pk %}{% endblock %}
+{% block back_label %}Back to review{% endblock %}
+{% block heading %}Delete review{% endblock %}
+{% block warning_title %}{% endblock %}
+{% block warning_body %}<p>Delete your review of <strong>{{ object.reviewee|display_name }}</strong>?</p>
+    <p>This also removes any response to this review. This action cannot be undone.</p>{% endblock %}
+{% block confirm_actions %}
+    <form method="post" class="sc-form__actions">
+      {% csrf_token %}
+      <button type="submit" class="sc-btn sc-btn--danger">Delete review</button>
+    </form>
+{% endblock %}
+{% block cancel_url %}{% url 'reputation:review_detail' pk=object.pk %}{% endblock %}

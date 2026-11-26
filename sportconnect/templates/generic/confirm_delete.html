@@ -1,0 +1,25 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}{% block confirm_title %}Confirm{% endblock %} - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  {% block back_link %}<a href="{% block back_url %}{% url 'core:home' %}{% endblock %}" class="sc-link--back">&larr; {% block back_label %}Back{% endblock %}</a>{% endblock %}
+  <h1>{% block heading %}Confirm{% endblock %}</h1>
+</div>
+
+<div class="sc-confirm-delete">
+<div class="sc-card {% block card_variant %}sc-card--warning{% endblock %}{% block card_class %}{% endblock %}"{% block card_attrs %}{% endblock %}>
+  <div class="sc-card__body">
+    {% block warning_title %}<h2>Are you sure?</h2>{% endblock %}
+    {% block warning_body %}{% endblock %}
+  </div>
+  <div class="sc-card__footer sc-card__footer--end">
+    {% block confirm_actions %}
+    <form class="sc-inline" method="post">{% csrf_token %}<button type="submit" class="sc-btn sc-btn--danger">{% block confirm_label %}Confirm{% endblock %}</button></form>
+    {% endblock %}
+    <a href="{% block cancel_url %}{% url 'core:home' %}{% endblock %}" class="{% block cancel_class %}sc-btn sc-btn--secondary{% endblock %}">{% block cancel_label %}Cancel{% endblock %}</a>
+  </div>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}My ad placements – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'marketing:adplacement_submit' as ph_url %}
+{% include "includes/_page_header.html" with title="My ad placements" action_url=ph_url action_label="+ Submit placement" action_class="sc-btn--primary" %}
+
+{% include "includes/_status_tabs.html" %}
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search placements…" %}
+
+{% if adplacement_list %}
+<div class="sc-card">
+  <table class="sc-table">
+    <thead>
+      <tr>
+        <th>Title</th>
+        <th>Sponsor</th>
+        <th>Slot</th>
+        <th>Status</th>
+        <th>Window</th>
+        <th>Clicks</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in adplacement_list %}
+      <tr>
+        <td>{{ p.title }}</td>
+        <td>{{ p.sponsor.name }}</td>
+        <td>{{ p.get_slot_display }}</td>
+        <td><span class="sc-status sc-status--{{ p.status }}">{{ p.get_status_display }}</span></td>
+        <td class="sc-text--sm sc-text--muted">
+          {% if p.starts_at %}{{ p.starts_at|sc_date }}{% else %}—{% endif %} →
+          {% if p.ends_at %}{{ p.ends_at|sc_date }}{% else %}∞{% endif %}
+        </td>
+        <td>{{ p.click_count }}</td>
+        <td class="sc-row">
+          {% if p.status == 'pending' or p.status == 'rejected' %}
+          <a href="{% url 'marketing:adplacement_mine_update' p.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+          {% endif %}
+          {% if p.status != 'ended' %}
+          <form method="post" action="{% url 'marketing:adplacement_withdraw' p.pk %}" onsubmit="return confirm('Withdraw this placement?')">
+            {% csrf_token %}<button type="submit" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger">Withdraw</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+<div class="sc-empty-state">
+  <p>No ad placements submitted yet.</p>
+  <a href="{% url 'marketing:adplacement_submit' %}" class="sc-btn sc-btn--primary">Submit a placement</a>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}{{ circle.name }} – shared data – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <a href="{% url 'connections:trainingcircle_detail' circle.slug %}" class="sc-link--back">&larr; {{ circle.name }}</a>
+  <h1>📊 Shared training data</h1>
+</div>
+
+{% if not is_member %}
+<div class="sc-card sc-card--warning"><div class="sc-card__body"><p>This circle is private — only members can view shared training data.</p></div></div>
+{% else %}
+{% for entry in member_data %}
+<section class="sc-section">
+  <h2>{{ entry.member.user|display_name }}</h2>
+  {% if entry.metrics %}
+  <div class="sc-card"><div class="sc-card__body">
+    <table class="sc-table">
+      <thead><tr><th>Metric</th><th>Value</th><th>Date</th></tr></thead>
+      <tbody>
+        {% for m in entry.metrics %}
+        <tr><td>{{ m.metric_type.name }}</td><td>{{ m.value }} {{ m.unit }}</td><td>{{ m.recorded_on|sc_date }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div></div>
+  {% else %}
+  <p class="sc-text--muted">No metrics logged yet.</p>
+  {% endif %}
+</section>
+{% empty %}
+<div class="sc-empty-state">{% include "includes/_empty_state.html" with message="No active members in this circle." %}</div>
+{% endfor %}
+{% endif %}
+{% endblock %}

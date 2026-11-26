@@ -1,0 +1,94 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}{{ trainingcircle.name }} – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <a href="{% url 'connections:trainingcircle_list' %}" class="sc-link--back">&larr; Training Circles</a>
+  <h1>{{ trainingcircle.name }} <span class="sc-status sc-status--{{ trainingcircle.visibility }}">{{ trainingcircle.get_visibility_display }}</span></h1>
+  <div class="sc-page-header__actions">
+    <a href="{% url 'connections:trainingcircle_data' trainingcircle.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">📊 Shared data</a>
+    {% if can_manage %}
+    <a href="{% url 'connections:trainingcircle_update' trainingcircle.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit</a>
+    <a href="{% url 'connections:trainingcircle_delete' trainingcircle.slug %}" class="sc-btn sc-btn--danger sc-btn--sm">Delete</a>
+    {% elif my_membership %}
+    <form class="sc-inline" method="post" action="{% url 'connections:trainingcircle_leave' trainingcircle.slug %}">
+      {% csrf_token %}
+      <button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">Leave circle</button>
+    </form>
+    {% else %}
+    <form class="sc-inline" method="post" action="{% url 'connections:trainingcircle_join' trainingcircle.slug %}">
+      {% csrf_token %}
+      <button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Join circle</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="sc-card sc-mb-2" >
+  <div class="sc-card__body">
+    <p>{{ trainingcircle.description|default:"No description." }}</p>
+    <p class="sc-card__meta">
+      👥 {{ trainingcircle.member_count }} members &middot; Owner: <a href="{% url 'profiles:profile_detail' trainingcircle.owner.profile.slug %}">{{ trainingcircle.owner|display_name }}</a>
+      {% if trainingcircle.sport %}&middot; 🏅 {{ trainingcircle.sport.name }}{% endif %}
+      &middot; Join policy: {{ trainingcircle.get_join_policy_display }}
+    </p>
+    {% if trainingcircle.focus_area or trainingcircle.target_goal %}
+    <p class="sc-card__meta">
+      {% if trainingcircle.focus_area %}Focus: {{ trainingcircle.focus_area }}{% endif %}
+      {% if trainingcircle.focus_area and trainingcircle.target_goal %} &middot; {% endif %}
+      {% if trainingcircle.target_goal %}Goal: {{ trainingcircle.target_goal }}{% endif %}
+    </p>
+    {% endif %}
+  </div>
+</div>
+
+{% if can_manage and pending_members %}
+<section class="sc-section">
+  <h2>Join requests</h2>
+  <div class="sc-card"><div class="sc-card__body">
+    {% for m in pending_members %}
+    <div class="sc-row-item sc-flex--between">
+      <div class="sc-row sc-flex">
+        {% include "includes/_avatar.html" with user=m.user size='sm' %}
+        <a href="{% url 'profiles:profile_detail' m.user.profile.slug %}">{{ m.user|display_name }}</a>
+      </div>
+      <div class="sc-flex sc-gap-025">
+        <form method="post" action="{% url 'connections:trainingcircle_member_approve' trainingcircle.slug m.user.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Approve</button>
+        </form>
+        <form method="post" action="{% url 'connections:trainingcircle_member_remove' trainingcircle.slug m.user.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger">Decline</button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div></div>
+</section>
+{% endif %}
+
+<section class="sc-section">
+  <h2>Members</h2>
+  <div class="sc-card"><div class="sc-card__body">
+    {% for m in members %}
+    <div class="sc-row-item sc-flex--between">
+      <div class="sc-row sc-flex">
+        {% include "includes/_avatar.html" with user=m.user size='sm' %}
+        <a href="{% url 'profiles:profile_detail' m.user.profile.slug %}">{{ m.user|display_name }}</a>
+        {% if m.user == trainingcircle.owner %}<span class="sc-badge">Owner</span>{% endif %}
+      </div>
+      {% if can_manage and m.user != request.user %}
+      <form method="post" action="{% url 'connections:trainingcircle_member_remove' trainingcircle.slug m.user.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger" >Remove</button>
+      </form>
+      {% endif %}
+    </div>
+    {% empty %}
+    {% include "includes/_empty_state.html" with message="No members yet — invite your training partners!" %}
+    {% endfor %}
+  </div></div>
+</section>
+{% endblock %}

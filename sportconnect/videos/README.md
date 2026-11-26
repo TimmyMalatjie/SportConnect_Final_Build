@@ -1,0 +1,1 @@
+Owns the video library and livestreaming: Video, VideoChapter, VideoCaption, VideoPlaylist, VideoPlaylistItem, LiveStream, StreamCoHost, StreamChatMessage, StreamPoll, StreamPollOption and StreamPollVote. Public livestream chat lives here; private chat lives in messaging.

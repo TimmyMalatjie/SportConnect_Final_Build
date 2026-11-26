@@ -1,0 +1,67 @@
+{% extends "layouts/dashboard.html" %}
+{% block title %}Edit Profile – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'profiles:profile_detail' request.user.profile.slug as ph_url %}
+{% include "includes/_page_header.html" with back_url=ph_url back_label="Back to profile" title="Edit profile" %}
+
+<div class="sc-card sc-max-w-lg" >
+  <div class="sc-card__body">
+    <p>Update your public profile information. Your account username cannot be changed here.</p>
+    <form method="post" enctype="multipart/form-data" class="sc-form">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+      <ul class="sc-form__errors" role="alert">{% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>
+      {% endif %}
+
+      <div class="sc-form__row">
+        {% include "includes/_form_field.html" with field=form.first_name %}
+        {% include "includes/_form_field.html" with field=form.last_name %}
+      </div>
+
+      <div class="sc-form__row">
+        <div class="sc-form__group">
+          <label for="{{ form.avatar_upload.id_for_label }}">{{ form.avatar_upload.label }}</label>
+          {{ form.avatar_upload }}
+          {% if form.avatar_upload.help_text %}<small class="sc-form__help">{{ form.avatar_upload.help_text }}</small>{% endif %}
+          {% if form.avatar_upload.errors %}<ul class="sc-form__errors" role="alert">{% for error in form.avatar_upload.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+          {% if profile.avatar %}<small class="sc-form__help">Current: <a href="{{ profile.avatar.file.url }}" target="_blank">view photo</a></small>{% endif %}
+        </div>
+        <div class="sc-form__group">
+          <label for="{{ form.cover_upload.id_for_label }}">{{ form.cover_upload.label }}</label>
+          {{ form.cover_upload }}
+          {% if form.cover_upload.help_text %}<small class="sc-form__help">{{ form.cover_upload.help_text }}</small>{% endif %}
+          {% if form.cover_upload.errors %}<ul class="sc-form__errors" role="alert">{% for error in form.cover_upload.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+          {% if profile.cover_image %}<small class="sc-form__help">Current: <a href="{{ profile.cover_image.file.url }}" target="_blank">view photo</a></small>{% endif %}
+        </div>
+      </div>
+
+      {% include "includes/_form_field.html" with field=form.location %}
+      {% include "includes/_form_field.html" with field=form.bio %}
+
+      <section class="sc-section" aria-labelledby="profile-seo-heading">
+        <h2 id="profile-seo-heading">Search and link preview</h2>
+        {% for field in form %}
+          {% if field.name == "meta_title" or field.name == "meta_description" %}
+          {% include "includes/_form_field.html" with field=field %}
+          {% endif %}
+        {% endfor %}
+      </section>
+
+      <div class="sc-form__group">
+        <span>{{ form.training_facilities.label }}</span>
+        {% if form.training_facilities.help_text %}<small class="sc-form__help">{{ form.training_facilities.help_text }}</small>{% endif %}
+        <div class="sc-grid-auto-220">
+          {{ form.training_facilities }}
+        </div>
+        {% if form.training_facilities.errors %}<ul class="sc-form__errors" role="alert">{% for error in form.training_facilities.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+
+      <div class="sc-form__actions">
+        <button type="submit" class="sc-btn sc-btn--primary">Save profile</button>
+        <a href="{% url 'profiles:profile_detail' request.user.profile.slug %}" class="sc-btn sc-btn--secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

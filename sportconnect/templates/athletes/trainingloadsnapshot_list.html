@@ -1,0 +1,33 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}Training Load - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'athletes:trainingloadsnapshot_create' as ph_url %}
+{% include "includes/_page_header.html" with title="Training load" subtitle="Weekly and monthly training volume snapshots." action_url=ph_url action_label="Record load" action_class="sc-btn--primary" %}
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search snapshots…" %}
+
+{% if trainingloadsnapshot_list %}
+<div class="sc-table-responsive">
+  <table class="sc-table">
+    <thead><tr><th>Date</th><th>Load</th><th>Unit</th><th>Source</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for snap in trainingloadsnapshot_list %}
+      <tr>
+        <td>{{ snap.recorded_on|date:"M d, Y" }}</td>
+        <td>{{ snap.value|floatformat:"-2" }}</td>
+        <td>{{ snap.unit|default:"—" }}</td>
+        <td>{{ snap.source|default:"—" }}</td>
+        <td>
+          <a href="{% url 'athletes:trainingloadsnapshot_update' snap.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+          <a href="{% url 'athletes:trainingloadsnapshot_delete' snap.pk %}" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger" >Delete</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% include "includes/_empty_state.html" with icon="⚡" headline="No training load recorded yet." message="Track weekly and monthly training volume to manage recovery." cta_url=ph_url cta_label="Record your first snapshot" %}
+{% endif %}
+{% endblock %}

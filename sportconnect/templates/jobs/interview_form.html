@@ -1,0 +1,25 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}Schedule interview - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'jobs:jobapplication_list' as ph_url %}
+{% include "includes/_page_header.html" with back_url=ph_url back_label="Back" title="Schedule interview" %}
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <p class="sc-card__meta">Application: {{ application.applicant.username }} — {{ application.listing.title }}</p>
+  </div>
+</div>
+
+<div class="sc-card sc-card--form sc-mt-2" >
+  <form method="post" class="sc-form">
+    {% csrf_token %}
+    {% include "includes/_form_fields.html" %}
+    <div class="sc-form__actions">
+      <button type="submit" class="sc-btn sc-btn--primary">Save interview</button>
+      <a href="{% url 'jobs:jobapplication_list' %}" class="sc-btn sc-btn--secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

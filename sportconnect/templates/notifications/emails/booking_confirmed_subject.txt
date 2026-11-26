@@ -1,0 +1,1 @@
+Booking Confirmed - {{ booking.service.name }}

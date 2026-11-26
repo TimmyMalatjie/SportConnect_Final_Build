@@ -1,0 +1,76 @@
+{% extends "layouts/dashboard.html" %}
+{% block title %}Account settings – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+
+{% include "includes/_page_header.html" with title="⚙️ Account settings" %}
+
+<div class="sc-max-w-2xl sc-col sc-col--2xl">
+
+  <div class="sc-card sc-collapse">
+    <div class="sc-card__header">
+      <button type="button" class="sc-collapse__toggle" aria-expanded="true" aria-controls="settings-privacy">
+        <span class="sc-text--bold">Privacy &amp; Data (POPIA)</span>
+      </button>
+    </div>
+    <div class="sc-card__body sc-collapse__body" id="settings-privacy">
+      <ul class="sc-reply-col">
+        <li><a href="{% url 'privacy:privacysetting_list' %}">Privacy Settings</a> — control who sees your profile, posts and activity</li>
+        <li><a href="{% url 'privacy:consentrecord_list' %}">My Consents</a> — review and manage your consent records</li>
+        <li><a href="{% url 'privacy:dataexportrequest_list' %}">Export My Data</a> — request a copy of your personal data</li>
+        <li><a href="{% url 'privacy:datadeletionrequest_list' %}">Delete My Data</a> — request deletion of your account data</li>
+        <li><a href="{% url 'privacy:legaldocument_list' %}">Legal documents</a> — privacy policy and terms of service</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="sc-card sc-collapse">
+    <div class="sc-card__header">
+      <button type="button" class="sc-collapse__toggle" aria-expanded="true" aria-controls="settings-security">
+        <span class="sc-text--bold">Security</span>
+      </button>
+    </div>
+    <div class="sc-card__body sc-collapse__body" id="settings-security">
+      <ul class="sc-reply-col">
+        <li><a href="{% url 'accounts:account_security' %}">Account Security</a> — email &amp; phone verification, two-factor authentication, connected social accounts</li>
+        <li><a href="{% url 'accounts:password_change' %}">Change password</a></li>
+        <li><a href="{% url 'notifications:notificationpreference_update' %}">Notification preferences</a> — choose which alerts you receive</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="sc-card sc-collapse">
+    <div class="sc-card__header">
+      <button type="button" class="sc-collapse__toggle" aria-expanded="true" aria-controls="settings-safety">
+        <span class="sc-text--bold">Safety &amp; Moderation</span>
+      </button>
+    </div>
+    <div class="sc-card__body sc-collapse__body" id="settings-safety">
+      <ul class="sc-reply-col">
+        <li><a href="{% url 'messaging:messagerequest_list' %}">Message Requests</a> — approve or decline pending message requests</li>
+        <li><a href="{% url 'moderation:report_list' %}">My Reports</a> — track content you've reported</li>
+        <li><a href="{% url 'moderation:appeal_list' %}">Appeals</a> — appeal moderation decisions</li>
+        <li><a href="{% url 'moderation:moderationcase_list' %}">Moderation Cases</a> — cases involving your account</li>
+        <li><a href="{% url 'moderation:suspension_list' %}">Suspensions</a> — view any active or past suspensions</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="sc-card sc-collapse">
+    <div class="sc-card__header">
+      <button type="button" class="sc-collapse__toggle" aria-expanded="true" aria-controls="settings-developer">
+        <span class="sc-text--bold">Developer</span>
+      </button>
+    </div>
+    <div class="sc-card__body sc-collapse__body" id="settings-developer">
+      <ul class="sc-reply-col">
+        <li><a href="{% url 'api:developer_portal' %}">Developer Portal</a> — API docs, keys, webhooks and usage</li>
+        <li><a href="{% url 'api:apikey_list' %}">API Keys</a> — manage keys for the public API</li>
+        <li><a href="{% url 'api:webhookendpoint_list' %}">Webhooks</a> — configure webhook endpoints</li>
+        <li><a href="{% url 'marketing:referral_list' %}">Referrals</a> — your referral links and rewards</li>
+      </ul>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

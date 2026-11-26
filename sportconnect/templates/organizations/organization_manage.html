@@ -1,0 +1,130 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Manage {{ organization.name }} - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <a href="{{ organization.get_absolute_url }}" class="sc-link--back">&larr; {{ organization.name }}</a>
+    <h1>Manage {{ organization.name }}</h1>
+    <p>Members, owned teams, events, jobs and challenges.</p>
+  </div>
+  <div class="sc-row sc-flex--wrap">
+    <a href="{% url 'organizations:organization_update' organization.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit profile</a>
+    <a href="{% url 'teams:team_create' %}" class="sc-btn sc-btn--secondary sc-btn--sm">New team</a>
+    <a href="{% url 'events:event_create' %}" class="sc-btn sc-btn--secondary sc-btn--sm">New event</a>
+  </div>
+</div>
+
+<section class="sc-card-grid">
+  {% include "includes/_stat_card.html" with meta="Active members" value=active_member_count %}
+  {% include "includes/_stat_card.html" with meta="Pending requests" value=pending_count %}
+  {% include "includes/_stat_card.html" with meta="Teams" value=teams|length %}
+  {% include "includes/_stat_card.html" with meta="Upcoming events" value=events|length %}
+</section>
+
+<section class="sc-section">
+  <h2>Members</h2>
+  {% include "includes/_status_tabs.html" %}
+  <div class="sc-card">
+    {% for m in memberships %}
+    <div class="sc-item-row sc-item-row--between">
+      <div>
+        <a class="sc-link-title" href="{% url 'profiles:profile_detail' m.user.profile.slug %}">{{ m.user|display_name }}</a>
+        <p class="sc-text--sm sc-text--muted">{{ m.get_role_display }}{% if m.joined_on %} · joined {{ m.joined_on|date:"d M Y" }}{% endif %}</p>
+      </div>
+      <div class="sc-row sc-flex--wrap">
+        {% if current == 'pending' %}
+        <form method="post" action="{% url 'organizations:organization_member_status' organization.slug m.pk %}" class="sc-inline">
+          {% csrf_token %}
+          <input type="hidden" name="status" value="active">
+          <button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Approve</button>
+        </form>
+        <form method="post" action="{% url 'organizations:organization_member_status' organization.slug m.pk %}" class="sc-inline" onsubmit="return confirm('Reject {{ m.user|display_name }}?')">
+          {% csrf_token %}
+          <input type="hidden" name="status" value="removed">
+          <button type="submit" class="sc-btn sc-btn--text sc-btn--sm">Reject</button>
+        </form>
+        {% else %}
+        <form method="post" action="{% url 'organizations:organization_member_role' organization.slug m.pk %}" class="sc-inline">
+          {% csrf_token %}
+          <select name="role" class="sc-input sc-input--sm" onchange="this.form.submit()">
+            {% for value, label in role_choices %}
+            <option value="{{ value }}" {% if m.role == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </form>
+        <form method="post" action="{% url 'organizations:organization_member_status' organization.slug m.pk %}" class="sc-inline" onsubmit="return confirm('Update status for {{ m.user|display_name }}?')">
+          {% csrf_token %}
+          <select name="status" class="sc-input sc-input--sm" onchange="this.form.submit()">
+            {% for value, label in items %}
+            <option value="{{ value }}" {% if m.status == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    {% empty %}
+    {% include "includes/_empty_state.html" with message="No members in this state." %}
+    {% endfor %}
+  </div>
+</section>
+
+<div class="sc-grid sc-grid--2col">
+  <section class="sc-section">
+    <div class="sc-page-header sc-mb-075">
+      <h2>Teams</h2>
+      <a href="{% url 'teams:team_list' %}?scope=owned" class="sc-btn sc-btn--text sc-btn--sm">All</a>
+    </div>
+    <div class="sc-card">
+      {% for team in teams %}
+      <div class="sc-item-row sc-item-row--between">
+        <div>
+          <a class="sc-link-title" href="{{ team.get_absolute_url }}">{{ team.name }}</a>
+          <p class="sc-text--sm sc-text--muted">{{ team.sport.name }}</p>
+        </div>
+        <a href="{% url 'teams:team_manage' team.slug %}" class="sc-btn sc-btn--text sc-btn--sm">Manage</a>
+      </div>
+      {% empty %}
+      {% include "includes/_empty_state.html" with message="No teams yet." %}
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="sc-section">
+    <div class="sc-page-header sc-mb-075">
+      <h2>Events &amp; jobs</h2>
+    </div>
+    <div class="sc-card">
+      {% for event in events %}
+      <div class="sc-item-row sc-item-row--between">
+        <div>
+          <a class="sc-link-title" href="{{ event.get_absolute_url }}">{{ event.title }}</a>
+          <p class="sc-text--sm sc-text--muted">{{ event.starts_at|sc_datetime }}</p>
+        </div>
+        <a href="{% url 'events:event_manage' event.slug %}" class="sc-btn sc-btn--text sc-btn--sm">Manage</a>
+      </div>
+      {% empty %}
+      <p class="sc-text--sm sc-text--muted">No upcoming events.</p>
+      {% endfor %}
+      {% for job in job_listings %}
+      <div class="sc-item-row sc-item-row--between">
+        <div>
+          <a class="sc-link-title" href="{{ job.get_absolute_url }}">{{ job.title }}</a>
+          <p class="sc-text--sm sc-text--muted">{{ job.get_status_display }}</p>
+        </div>
+      </div>
+      {% endfor %}
+      {% for challenge in challenges %}
+      <div class="sc-item-row sc-item-row--between">
+        <div>
+          <a class="sc-link-title" href="{{ challenge.get_absolute_url }}">{{ challenge.title }}</a>
+          <p class="sc-text--sm sc-text--muted">{{ challenge.get_status_display }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

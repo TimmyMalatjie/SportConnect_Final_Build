@@ -1,0 +1,16 @@
+{% comment %}
+Edit/Delete action links for a post comment or reply. Replaces the
+hand-rolled "Edit · <form>Delete</form>" blocks scattered across
+post/article/video/reel/livestream detail templates and comment_list.
+
+  {% include "posts/partials/_comment_actions.html" with comment=comment %}
+  {% include "posts/partials/_comment_actions.html" with comment=reply message="Delete this reply?" %}
+
+Context:
+  comment   Comment instance (required)
+  message   optional confirm() text; defaults to "Delete this comment?"
+{% endcomment %}
+{% if comment.author == user or user.is_staff %}
+<a href="{% url 'posts:comment_update' comment.pk %}" class="sc-link--back">Edit</a>
+· <form method="post" action="{% url 'posts:comment_delete' comment.pk %}" class="sc-inline-form" onsubmit="return confirm('{{ message|default:'Delete this comment?'|escapejs }}')">{% csrf_token %}<button type="submit" class="sc-btn sc-btn--link sc-btn--link--danger">Delete</button></form>
+{% endif %}

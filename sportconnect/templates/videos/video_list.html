@@ -1,0 +1,86 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}Videos - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <h1>Video Library</h1>
+  {% if perms.videos.add_video %}
+  <a href="{% url 'videos:video_create' %}" class="sc-btn sc-btn--primary">Upload Video</a>
+  {% endif %}
+</div>
+
+<div class="sc-page-header__actions">
+  {% if user.is_authenticated %}
+  <a href="{% url 'videos:video_list' %}{% if request.GET.scope == 'mine' %}{% else %}?scope=mine{% endif %}" class="sc-btn sc-btn--secondary">
+    {% if request.GET.scope == 'mine' %}Browse all{% else %}My uploads{% endif %}
+  </a>
+  {% endif %}
+</div>
+
+<form method="get" class="sc-form sc-form--filters">
+  {% if request.GET.scope == 'mine' %}<input type="hidden" name="scope" value="mine"><input type="hidden" name="status" value="{{ current }}">{% endif %}
+  <div class="sc-form__group"><input name="topic" value="{{ request.GET.topic }}" class="sc-input" placeholder="Technique, sport or topic"></div>
+  <div class="sc-form__group">
+    <select name="skill_level" class="sc-input">
+      <option value="">All skill levels</option>
+      <option value="beginner" {% if request.GET.skill_level == 'beginner' %}selected{% endif %}>Beginner</option>
+      <option value="intermediate" {% if request.GET.skill_level == 'intermediate' %}selected{% endif %}>Intermediate</option>
+      <option value="advanced" {% if request.GET.skill_level == 'advanced' %}selected{% endif %}>Advanced</option>
+    </select>
+  </div>
+  <button type="submit" class="sc-btn sc-btn--secondary">Filter</button>
+</form>
+
+{% if scope == 'mine' %}{% include "includes/_status_tabs.html" %}{% endif %}
+{% if scope == 'mine' %}{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search your videos…" %}{% endif %}
+
+{% if continue_watching %}
+<div class="sc-card">
+  <div class="sc-card__header"><h2>Continue watching</h2></div>
+  <div class="sc-card-grid">
+    {% for item in continue_watching %}
+    <a href="{% url 'videos:video_detail' item.video.pk %}" class="sc-card__link">
+      <strong>{{ item.video.title }}</strong>
+      {% if item.percent %}<progress class="sc-progress" max="100" value="{{ item.percent }}"></progress>{% endif %}
+    </a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{% if video_list %}
+<div class="sc-card-grid">
+  {% for video in video_list %}
+  <div class="sc-card">
+    <div class="sc-card__thumbnail">
+      {% if video.thumbnail_asset %}<img src="{{ video.thumbnail_asset.file.url }}" alt="{{ video.title }}">{% else %}<div class="sc-video-placeholder">▶</div>{% endif %}
+    </div>
+    <div class="sc-card__body">
+      <h3 class="sc-card__title">{{ video.title }}</h3>
+      {% if request.GET.scope == 'mine' %}
+        <p class="sc-card__meta">{{ video.get_status_display }}</p>
+        {% if video.processing_status %}
+        <p class="sc-card__meta">
+          {% if video.processing_status == 'ready' %}<span class="sc-badge sc-badge--active">Media ready</span>
+          {% elif video.processing_status == 'failed' %}<span class="sc-badge sc-badge--danger">Processing failed{% if video.processing_error %} — {{ video.processing_error|truncatechars:60 }}{% endif %}</span>
+          {% else %}<span class="sc-badge">Processing…</span>{% endif %}
+        </p>
+        {% endif %}
+      {% endif %}
+      {% if video.expert_verified %}<p>{% include "includes/_verification_badge.html" with kind="expert" label="Expert verified" %}</p>{% endif %}
+      {% if video.topic %}<p class="sc-card__meta">{{ video.topic }}</p>{% endif %}
+      <p class="sc-card__meta">{{ video.get_skill_level_display }}</p>
+      <p class="sc-card__text">{{ video.description|truncatewords:15 }}</p>
+    </div>
+    <div class="sc-card__footer">
+      <a href="{% url 'videos:video_detail' video.id %}" class="sc-btn sc-btn--text">Watch</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% include "includes/_empty_state.html" with icon="🎬" headline="No videos found." message="Training tips, game highlights and athlete stories will appear here." %}
+{% endif %}
+{% endblock %}

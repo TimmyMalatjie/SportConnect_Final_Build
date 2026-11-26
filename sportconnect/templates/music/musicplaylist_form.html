@@ -1,0 +1,27 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}{% if playlist %}Edit {{ playlist.name }}{% else %}New music playlist{% endif %} - SportConnect{% endblock %}
+{% block dashboard_content %}
+<div class="sc-page-header">
+  {% if playlist %}
+  <a href="{% url 'music:musicplaylist_detail' pk=playlist.pk %}" class="sc-link--back">&larr; Back to playlist</a>
+  <h1>Edit playlist</h1>
+  {% else %}
+  <a href="{% url 'music:musicplaylist_list' %}" class="sc-link--back">&larr; My playlists</a>
+  <h1>New music playlist</h1>
+  {% endif %}
+</div>
+<div class="sc-card sc-card--form">
+  <form method="post" class="sc-form">
+    {% csrf_token %}
+    {% include "includes/_form_fields.html" %}
+    <div class="sc-form__actions">
+      <button type="submit" class="sc-btn sc-btn--primary">{% if playlist %}Save changes{% else %}Create playlist{% endif %}</button>
+      {% if playlist %}
+      <a href="{% url 'music:musicplaylist_detail' pk=playlist.pk %}" class="sc-btn sc-btn--secondary">Cancel</a>
+      {% else %}
+      <a href="{% url 'music:musicplaylist_list' %}" class="sc-btn sc-btn--secondary">Cancel</a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+{% endblock %}

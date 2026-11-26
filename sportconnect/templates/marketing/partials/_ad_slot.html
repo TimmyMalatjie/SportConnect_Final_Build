@@ -1,0 +1,19 @@
+{% if placement %}
+<aside class="sc-ad-slot sc-mb-2" aria-label="Sponsored" data-slot="{{ slot }}" >
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <p class="sc-card__meta sc-label--caps">Sponsored</p>
+      {% if placement.image_asset %}
+      <img src="{{ placement.image_asset.file.url }}" alt="{{ placement.image_asset.alt_text|default:placement.title }}" loading="lazy" class="sc-cover-art">
+      {% endif %}
+      <h3 class="sc-card__title sc-text--sm">{{ placement.title }}</h3>
+      {% if placement.body %}<p class="sc-text--sm">{{ placement.body|truncatewords:24 }}</p>{% endif %}
+    </div>
+    {% if placement.target_url %}
+    <div class="sc-card__footer">
+      <a href="{% url 'marketing:ad_click' pk=placement.pk %}" target="_blank" rel="noopener sponsored" class="sc-btn sc-btn--secondary sc-btn--sm">Learn more</a>
+    </div>
+    {% endif %}
+  </div>
+</aside>
+{% endif %}

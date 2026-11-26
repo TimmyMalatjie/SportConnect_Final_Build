@@ -1,0 +1,78 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}My progress - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'gamification:badgeaward_list' as badges_url %}
+{% include "includes/_page_header.html" with title="My progress" subtitle="Points, levels, streaks and badges." action_url=badges_url action_label="My badges" action_class="sc-btn--secondary" %}
+
+<div class="sc-card-grid">
+  <article class="sc-card">
+    <div class="sc-card__body">
+      <h2 class="sc-card__title">Level</h2>
+      {% if progress.level %}
+      <p class="sc-card__text"><strong>{{ progress.level.name }}</strong> <span class="sc-status sc-status--active">Level {{ progress.level.level }}</span></p>
+      {% else %}
+      <p class="sc-card__text sc-text--muted">No level yet — earn points to reach the first level.</p>
+      {% endif %}
+      {% if progress.next_level %}
+      <p class="sc-card__meta">Next: {{ progress.next_level.name }} at {{ progress.next_level.min_points }} points</p>
+      <div class="sc-progress" role="progressbar" aria-valuenow="{{ progress.percent }}" aria-valuemin="0" aria-valuemax="100">
+        <div class="sc-progress__bar" style="width: {{ progress.percent }}%"></div>
+      </div>
+      <p class="sc-card__meta">{{ progress.percent }}% — {{ progress.points_into_level }} / {{ progress.points_needed }} points to go</p>
+      {% endif %}
+    </div>
+  </article>
+
+  <article class="sc-card">
+    <div class="sc-card__body">
+      <h2 class="sc-card__title">Points</h2>
+      <p class="sc-card__text"><strong>{{ progress.points }}</strong> total points</p>
+      {% if streak %}
+      <p class="sc-card__meta">🔥 {{ streak.current_streak }}-day streak{% if streak.longest_streak %} · best {{ streak.longest_streak }}{% endif %}</p>
+      {% endif %}
+      <p class="sc-card__meta">🏅 {{ badge_count }} badge{{ badge_count|pluralize }} earned</p>
+    </div>
+  </article>
+</div>
+
+{% if recent_badges %}
+<div class="sc-card sc-mt-2">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Recent badges</h2>
+    <ul class="sc-list--plain">
+      {% for award in recent_badges %}
+      <li><a href="{% url 'gamification:badge_detail' slug=award.badge.slug %}">{{ award.badge.name }}</a> — {{ award.awarded_at|sc_date }}</li>
+      {% endfor %}
+    </ul>
+    <a href="{% url 'gamification:badgeaward_list' %}" class="sc-link">View all badges</a>
+  </div>
+</div>
+{% endif %}
+
+<div class="sc-card sc-mt-2">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Points history</h2>
+    {% if pointsentry_list %}
+    <div class="sc-table-responsive">
+      <table class="sc-table">
+        <thead><tr><th>When</th><th>Points</th><th>Reason</th></tr></thead>
+        <tbody>
+          {% for entry in pointsentry_list %}
+          <tr>
+            <td>{{ entry.created_at|sc_datetime }}</td>
+            <td>{% if entry.points > 0 %}+{% endif %}{{ entry.points }}</td>
+            <td>{{ entry.reason }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include 'includes/_pagination.html' %}
+    {% else %}
+    <p class="sc-text--muted">No points earned yet. Publish posts, complete bookings and attend events to start earning.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

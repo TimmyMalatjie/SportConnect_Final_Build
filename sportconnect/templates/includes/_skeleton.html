@@ -1,0 +1,16 @@
+{% comment %}
+Generic skeleton placeholder for loading states.
+
+  {% include "includes/_skeleton.html" %}                          → 3 text lines
+  {% include "includes/_skeleton.html" with lines=5 %}
+  {% include "includes/_skeleton.html" with kind="block" %}        → media-sized block
+  {% include "includes/_skeleton.html" with kind="pill" %}         → button-shaped pill
+
+Params: kind (line|pill|block, default line), lines (count, default 3),
+        class (extra classes appended to each skeleton element).
+{% endcomment %}
+{% if kind == "block" or kind == "pill" %}
+<span class="sc-skeleton sc-skeleton--{{ kind }}{% if class %} {{ class }}{% endif %}" aria-hidden="true"></span>
+{% else %}
+{% for i in "123456789"|make_list %}{% if forloop.counter <= lines %}<span class="sc-skeleton sc-skeleton--line{% if class %} {{ class }}{% endif %}" aria-hidden="true"></span>{% endif %}{% endfor %}
+{% endif %}

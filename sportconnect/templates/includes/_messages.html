@@ -1,0 +1,12 @@
+{% if messages %}
+<div class="sc-messages">
+  {% for message in messages %}
+    <div class="sc-message sc-message--{{ message.tags }}" role="alert">
+      <div class="sc-message__content">
+        <p>{{ message }}</p>
+      </div>
+      <button type="button" class="sc-message__close" aria-label="Close message">&times;</button>
+    </div>
+  {% endfor %}
+</div>
+{% endif %}

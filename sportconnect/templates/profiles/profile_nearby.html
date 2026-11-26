@@ -1,0 +1,41 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}People near you – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <h1>📍 People training near you</h1>
+    <p>Athletes and professionals in your area.</p>
+  </div>
+  <form method="get" class="sc-form sc-row">
+    <input type="text" name="near" value="{{ near_term }}" placeholder="City, province…" class="sc-input sc-input--w240">
+    <button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Search</button>
+  </form>
+</div>
+
+{% if profile_list %}
+<div class="sc-card-grid">
+  {% for profile in profile_list %}
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <div class="sc-flex sc-row--spaced">
+        {% include "includes/_avatar.html" with user=profile.user size='sm' %}
+        <div>
+          <h3 class="sc-card__title sc-m-0"><a class="sc-text-main" href="{% url 'profiles:profile_detail' profile.slug %}">{{ profile.user|display_name }}</a></h3>
+          {% if profile.show_location %}<p class="sc-card__meta">{{ profile.location }}</p>{% endif %}
+        </div>
+      </div>
+      {% if profile.bio %}<p class="sc-text--sm sc-mt-1" >{{ profile.bio|truncatewords:20 }}</p>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+<div class="sc-empty-state">
+  <p>{% if near_term %}No one found near "{{ near_term }}".{% else %}Set your location in your profile to find people near you.{% endif %}</p>
+  <a href="{% url 'profiles:profile_update' %}" class="sc-btn sc-btn--primary">Edit my profile</a>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,126 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% load marketing_tags %}
+
+{% block title %}{{ joblisting.title }} - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <a href="{% url 'jobs:joblisting_list' %}" class="sc-link--back">&larr; Back to jobs</a>
+    <h1>{{ joblisting.title }}</h1>
+  </div>
+</div>
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <p class="sc-card__meta">{{ joblisting.get_listing_type_display }} · {{ joblisting.get_status_display }}</p>
+    {% if joblisting.employer %}<p>{{ joblisting.employer.name }}</p>{% endif %}
+    {% if joblisting.location_text %}<p>{{ joblisting.location_text }}</p>{% endif %}
+    {% if joblisting.city %}<p>{{ joblisting.city.name }}</p>{% endif %}
+    <dl>
+      {% if joblisting.salary_min_amount or joblisting.salary_max_amount %}
+      <dt>Salary</dt>
+      <dd>{{ joblisting.salary_currency_code }} {% if joblisting.salary_min_amount %}{{ joblisting.salary_min_amount|floatformat:"-2" }}{% endif %}{% if joblisting.salary_min_amount and joblisting.salary_max_amount %} – {% endif %}{% if joblisting.salary_max_amount %}{{ joblisting.salary_max_amount|floatformat:"-2" }}{% endif %}</dd>
+      {% endif %}
+      {% if joblisting.closes_on %}<dt>Applications close</dt><dd>{{ joblisting.closes_on|sc_date }}</dd>{% endif %}
+      {% if joblisting.work_arrangement %}<dt>Work arrangement</dt><dd>{{ joblisting.get_work_arrangement_display }}</dd>{% endif %}
+      {% if joblisting.experience_level %}<dt>Experience level</dt><dd>{{ joblisting.get_experience_level_display }}</dd>{% endif %}
+      {% if joblisting.compensation_structure %}<dt>Compensation</dt><dd>{{ joblisting.compensation_structure }}</dd>{% endif %}
+      {% if joblisting.employer_type %}<dt>Employer type</dt><dd>{{ joblisting.employer_type }}</dd>{% endif %}
+      {% if joblisting.company_size %}<dt>Company size</dt><dd>{{ joblisting.company_size }}</dd>{% endif %}
+    </dl>
+    <section class="sc-section">
+      <h2>Description</h2>
+      {{ joblisting.description|linebreaks }}
+    </section>
+    {% if joblisting.requirements %}
+    <section class="sc-section">
+      <h2>Requirements</h2>
+      {{ joblisting.requirements|linebreaks }}
+    </section>
+    {% endif %}
+    {% if joblisting.qualifications %}<h3>Qualifications</h3><p>{{ joblisting.qualifications|linebreaksbr }}</p>{% endif %}
+    {% if joblisting.certifications_required %}<h3>Certifications</h3><p>{{ joblisting.certifications_required|linebreaksbr }}</p>{% endif %}
+    {% if joblisting.benefits %}<h3>Benefits and perks</h3><p>{{ joblisting.benefits|linebreaksbr }}</p>{% endif %}
+  </div>
+  <div class="sc-card__footer">
+    {% if can_manage %}
+    <a href="{% url 'jobs:joblisting_update' joblisting.slug %}" class="sc-btn sc-btn--secondary">Edit listing</a>
+    <a href="{% url 'jobs:joblisting_delete' joblisting.slug %}" class="sc-btn sc-btn--danger">Delete listing</a>
+    {% elif user.is_authenticated and not has_applied and joblisting.status == "active" %}
+    {% if not joblisting.closes_on or joblisting.closes_on >= today %}
+    <form method="post" enctype="multipart/form-data" action="{% url 'jobs:joblisting_apply' joblisting.slug %}" class="sc-form">
+      {% csrf_token %}
+      {% for field in application_form %}
+      <div class="sc-form__group">
+        {{ field.label_tag }}
+        {{ field }}
+        {% if field.errors %}<ul class="sc-form__errors">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+      {% endfor %}
+      <button type="submit" class="sc-btn sc-btn--primary">Apply now</button>
+    </form>
+    {% else %}
+    <span class="sc-card__meta">The application deadline has passed.</span>
+    {% endif %}
+    {% elif has_applied %}
+    <span class="sc-card__meta">You have already applied for this listing.</span>
+    {% elif joblisting.status != "active" %}
+    <span class="sc-card__meta">This listing is no longer accepting applications.</span>
+    {% endif %}
+  </div>
+</div>
+
+{% ad_slot "job_listing" %}
+
+{% if can_manage and applications %}
+<section class="sc-section">
+  <h2>Applications</h2>
+  <div class="sc-card-grid">
+    {% for application in applications %}
+    <article class="sc-card">
+      <div class="sc-card__body">
+        <h3 class="sc-card__title">{{ application.applicant|display_name }}</h3>
+        <p class="sc-card__meta">{{ application.get_status_display }}</p>
+        {% if application.cover_letter %}<p>{{ application.cover_letter|linebreaksbr }}</p>{% endif %}
+      </div>
+      <div class="sc-card__footer">
+        {% if application.pk %}
+        <a href="{% url 'messaging:conversation_create' %}?user={{ application.applicant.pk }}" class="sc-btn sc-btn--secondary sc-btn--sm">Message applicant</a>
+        <a href="{% url 'jobs:interview_create' application.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">Schedule interview</a>
+        <a href="{% url 'jobs:reference_create' application.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Request references</a>
+        {% endif %}
+        {% if application.interviews.all %}
+        <ul class="sc-text--sm">
+          {% for interview in application.interviews.all %}
+          <li>Interview {{ interview.starts_at|sc_datetime }} — {{ interview.get_status_display }}
+            <a href="{% url 'jobs:interview_update' interview.pk %}">edit</a></li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+        {% if application.reference_requests.all %}
+        <ul class="sc-text--sm">
+          {% for reference in application.reference_requests.all %}
+          <li>Reference: {{ reference.referee_name }} — {{ reference.get_status_display }}
+            <a href="{% url 'jobs:reference_update' reference.pk %}">edit</a></li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+        <form method="post" action="{% url 'jobs:application_status' application.pk %}">
+          {% csrf_token %}
+          <label for="status-{{ application.pk }}">Update status</label>
+          <select id="status-{{ application.pk }}" name="status" class="sc-input">
+            {% for value, label in application_statuses %}
+            <option value="{{ value }}"{% if application.status == value %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="sc-btn sc-btn--secondary">Save status</button>
+        </form>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

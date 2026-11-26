@@ -1,0 +1,61 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+
+{% block title %}Payment - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'payments:payment_list' as ph_url %}
+{% include "includes/_page_header.html" with back_url=ph_url back_label="Payments" title="Payment details" %}
+
+{% if payment.status == 'paid' %}
+<div class="sc-card sc-mb-2">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Payment received</h2>
+    <p>Thank you — your payment of {{ payment.currency_code }} {{ payment.amount|floatformat:2 }} was successful.</p>
+    <dl class="sc-dl">
+      <dt>Receipt reference</dt><dd>{{ receipt_reference }}</dd>
+      {% if payment.paid_at %}<dt>Paid at</dt><dd>{{ payment.paid_at|sc_datetime }}</dd>{% endif %}
+      {% if booking %}<dt>Booking</dt><dd><a href="{% url 'bookings:booking_detail' booking.pk %}">{{ booking.service.name }}</a></dd>{% endif %}
+    </dl>
+  </div>
+</div>
+{% endif %}
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <dl>
+      <dt>Amount</dt><dd>{{ payment.currency_code }} {{ payment.amount|floatformat:2 }}</dd>
+      <dt>Status</dt><dd><span class="sc-badge sc-badge--{{ payment.status }}">{{ payment.get_status_display }}</span></dd>
+      <dt>Purpose</dt><dd>{{ payment.get_purpose_display }}</dd>
+      <dt>Date</dt><dd>{{ payment.created_at|sc_datetime }}</dd>
+      {% if payment.payer %}<dt>Payer</dt><dd>{{ payment.payer|display_name }}</dd>{% endif %}
+      {% if payment.payee %}<dt>Payee</dt><dd>{{ payment.payee|display_name }}</dd>{% endif %}
+      {% if payment.description %}<dt>Description</dt><dd>{{ payment.description }}</dd>{% endif %}
+      {% if payment.paid_at %}<dt>Paid at</dt><dd>{{ payment.paid_at|sc_datetime }}</dd>{% endif %}
+      {% if payment.failure_reason %}<dt>Failure reason</dt><dd>{{ payment.failure_reason }}</dd>{% endif %}
+    </dl>
+
+    {% if refunds %}
+    <h3>Refunds</h3>
+    <ul>
+      {% for refund in refunds %}
+      <li>{{ refund.currency_code }} {{ refund.amount|floatformat:2 }} — <span class="sc-badge sc-badge--{{ refund.status }}">{{ refund.get_status_display }}</span> ({{ refund.created_at|sc_datetime }})</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+  {% if payment.status == 'pending' %}
+  <div class="sc-card__footer">
+    <form method="post" action="{% url 'payments:payment_capture' public_id=payment.public_id %}">
+      {% csrf_token %}
+      <button type="submit" class="sc-btn sc-btn--primary">Capture payment</button>
+    </form>
+  </div>
+  {% endif %}
+  {% if can_request_refund %}
+  <div class="sc-card__footer">
+    <a href="{% url 'payments:payment_refund_request' public_id=payment.public_id %}" class="sc-btn sc-btn--secondary">Request refund</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

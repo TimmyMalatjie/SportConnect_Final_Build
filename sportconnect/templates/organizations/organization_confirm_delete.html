@@ -1,0 +1,10 @@
+{% extends 'generic/confirm_delete.html' %}
+
+{% block title %}Delete {{ organization.name }} – SportConnect{% endblock %}
+
+{% block heading %}Delete organization{% endblock %}
+{% block back_url %}{% url 'organizations:organization_detail' organization.slug %}{% endblock %}
+{% block back_label %}Back to organization{% endblock %}
+{% block warning_body %}<p>Deleting <strong>{{ organization.name }}</strong> cannot be undone. Organization memberships will also be deleted.</p>{% endblock %}
+{% block confirm_label %}Delete organization{% endblock %}
+{% block cancel_url %}{% url 'organizations:organization_detail' organization.slug %}{% endblock %}

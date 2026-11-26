@@ -1,0 +1,105 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+
+{% block title %}{{ trainingplan.title }} - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'training:trainingplan_list' as ph_url %}
+{% include "includes/_page_header.html" with back_url=ph_url back_label="Back" title=trainingplan.title %}
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <h2>Details</h2>
+    <dl>
+      <dt>Sport:</dt><dd>{{ trainingplan.sport }}</dd>
+      <dt>Period:</dt><dd>{{ trainingplan.starts_on }} &ndash; {{ trainingplan.ends_on }}</dd>
+      <dt>Status:</dt><dd>{{ trainingplan.get_status_display }}</dd>
+      <dt>Description:</dt><dd>{{ trainingplan.description }}</dd>
+    </dl>
+  </div>
+  <div class="sc-card__footer">
+    <a href="{% url 'training:trainingplan_update' trainingplan.id %}" class="sc-btn sc-btn--secondary">Edit</a>
+    <a href="{% url 'training:trainingplan_delete' trainingplan.id %}" class="sc-btn sc-btn--danger">Delete</a>
+  </div>
+</div>
+
+<section class="sc-section">
+  <div class="sc-flex sc-item-row--between sc-mb-2">
+    <h2>Periodization</h2>
+    <a href="{% url 'training:trainingphase_create' trainingplan.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">+ Add phase</a>
+  </div>
+  {% for phase in phases %}
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <div class="sc-flex sc-item-row--between sc-gap-2">
+        <h3 class="sc-card__title">{{ phase.name }}</h3>
+        <div class="sc-flex sc-gap-1">
+          <a href="{% url 'training:trainingphase_update' trainingplan.pk phase.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+          <form method="post" action="{% url 'training:trainingphase_delete' trainingplan.pk phase.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger">Delete</button>
+          </form>
+        </div>
+      </div>
+      {% if phase.starts_on or phase.ends_on %}<p class="sc-card__meta">{{ phase.starts_on|sc_date|default:"Start flexible" }} — {{ phase.ends_on|sc_date|default:"End flexible" }}</p>{% endif %}
+      {% if phase.focus %}<p>{{ phase.focus }}</p>{% endif %}
+      {% for session in phase.planned_sessions.all %}
+      <p class="sc-text--sm">• {{ session.title }}{% if session.scheduled_on %} — {{ session.scheduled_on|sc_date }}{% endif %}{% if session.duration_minutes %} ({{ session.duration_minutes }} min){% endif %}</p>
+      {% endfor %}
+    </div>
+  </div>
+  {% empty %}
+  {% include "includes/_empty_state.html" with message="No training phases created." %}
+  {% endfor %}
+</section>
+
+<section class="sc-section">
+  <div class="sc-flex sc-item-row--between sc-mb-2">
+    <h2>Planned sessions</h2>
+    <a href="{% url 'training:plannedsession_create' trainingplan.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">+ Add session</a>
+  </div>
+  {% for session in planned_sessions %}
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <div class="sc-flex sc-item-row--between sc-gap-2">
+        <h3 class="sc-card__title">{{ session.title }}</h3>
+        <div class="sc-flex sc-gap-1">
+          <a href="{% url 'training:plannedsession_update' trainingplan.pk session.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+          <form method="post" action="{% url 'training:plannedsession_delete' trainingplan.pk session.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger">Delete</button>
+          </form>
+        </div>
+      </div>
+      {% if session.phase %}<p class="sc-card__meta">{{ session.phase.name }}</p>{% endif %}
+      <p>{% if session.scheduled_on %}{{ session.scheduled_on|sc_date }}{% else %}Date flexible{% endif %}{% if session.duration_minutes %} · {{ session.duration_minutes }} minutes{% endif %}</p>
+      {% if session.notes %}<p>{{ session.notes|linebreaksbr }}</p>{% endif %}
+
+      <h4 class="sc-text--sm sc-fw-600 sc-mt-2">Exercises</h4>
+      {% for item in session.exercises.all %}
+      <div class="sc-flex sc-item-row--between sc-gap-2 sc-text--sm">
+        <span>
+          {{ item.exercise.name }}
+          {% if item.target_sets or item.target_reps or item.target_weight %}
+          — {% if item.target_sets %}{{ item.target_sets }}×{% endif %}{% if item.target_reps %}{{ item.target_reps }} reps{% endif %}{% if item.target_weight %} @ {{ item.target_weight }}{{ item.unit }}{% endif %}
+          {% endif %}
+        </span>
+        <span class="sc-flex sc-gap-1">
+          <a href="{% url 'training:plannedsessionexercise_update' trainingplan.pk session.pk item.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+          <form method="post" action="{% url 'training:plannedsessionexercise_delete' trainingplan.pk session.pk item.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger">Remove</button>
+          </form>
+        </span>
+      </div>
+      {% empty %}
+      <p class="sc-text--sm sc-text--muted">No exercises planned.</p>
+      {% endfor %}
+      <a href="{% url 'training:plannedsessionexercise_create' trainingplan.pk session.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm sc-mt-1">+ Add exercise</a>
+    </div>
+  </div>
+  {% empty %}
+  {% include "includes/_empty_state.html" with message="No sessions planned." %}
+  {% endfor %}
+</section>
+{% endblock %}

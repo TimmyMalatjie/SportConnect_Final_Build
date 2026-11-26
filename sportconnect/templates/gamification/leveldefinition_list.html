@@ -1,0 +1,50 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Levels - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <a href="{% url 'gamification:progress' %}" class="sc-link--back">&larr; My progress</a>
+  <div>
+    <h1>Level definitions</h1>
+    <p>Point thresholds that determine member levels.</p>
+  </div>
+  {% if user.is_staff %}
+  <div class="sc-page-header__actions">
+    <a href="{% url 'gamification:leveldefinition_create' %}" class="sc-btn sc-btn--primary">New level</a>
+  </div>
+  {% endif %}
+</div>
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search levels…" %}
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    {% if leveldefinition_list %}
+    <div class="sc-table-responsive">
+      <table class="sc-table">
+        <thead><tr><th>Level</th><th>Name</th><th>Min points</th><th>Max points</th><th></th></tr></thead>
+        <tbody>
+          {% for level in leveldefinition_list %}
+          <tr>
+            <td>{{ level.level }}</td>
+            <td>{{ level.name }}</td>
+            <td>{{ level.min_points }}</td>
+            <td>{{ level.max_points|default:"—" }}</td>
+            <td>
+              {% if user.is_staff %}
+              <a href="{% url 'gamification:leveldefinition_update' pk=level.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+              <a href="{% url 'gamification:leveldefinition_delete' pk=level.pk %}" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger">Delete</a>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include 'includes/_pagination.html' %}
+    {% else %}
+    <div class="sc-empty-state"><p>No level definitions yet.</p></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

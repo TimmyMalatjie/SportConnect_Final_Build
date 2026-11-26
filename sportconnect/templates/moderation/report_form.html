@@ -1,0 +1,41 @@
+{% extends "layouts/dashboard.html" %}
+{% block title %}Report Content – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'moderation:guidelines' as ph_url %}
+{% include "includes/_page_header.html" with title="🚩 Report Content" action_url=ph_url action_label="📋 Community Guidelines" action_class="sc-btn--text sc-btn--sm" %}
+
+<div  class="sc-max-w-sm sc-col sc-col--xl">
+
+  <div class="sc-card">
+    <div class="sc-card__header">
+      <span class="sc-text--bold">Why are you reporting this?</span>
+    </div>
+    <div class="sc-card__body">
+      <p class="sc-text--sm sc-text--muted sc-mb-2" >
+        Reports are reviewed by our moderation team. False or malicious reports may result in action against your account.
+        For urgent safety concerns, select <strong>Bullying or targeted abuse</strong> or <strong>Hate speech</strong> — these are escalated immediately.
+      </p>
+
+      <form class="sc-form" method="post">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.GET.next|default:'' }}">
+        {% include "includes/_form_fields.html" %}
+
+        <div class="sc-row sc-row--spaced">
+          <button type="submit" class="sc-btn sc-btn--primary">Submit report</button>
+          <a href="{{ request.GET.next|default:'/' }}" class="sc-btn sc-btn--text">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="sc-card">
+    <div class="sc-card__body sc-col sc-col-04">
+      <p class="sc-text--sm sc-text--muted">Need help understanding our policies?</p>
+      <a href="{% url 'moderation:guidelines' %}" class="sc-btn sc-btn--secondary sc-btn--sm sc-self-start">Read Community Guidelines →</a>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

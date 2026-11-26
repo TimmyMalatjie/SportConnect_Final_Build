@@ -1,0 +1,66 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+
+{% block title %}Edit Medical Profile - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <a href="{% url 'health:medicalprofile_list' %}" class="sc-link--back">&larr; Medical profile</a>
+    <h1>Edit medical profile</h1>
+    <p class="sc-text--muted">This information is private and only visible to you and people you explicitly authorize.</p>
+  </div>
+</div>
+
+<div class="sc-card sc-card--form">
+  <form method="post" class="sc-form">
+    {% csrf_token %}
+    {% include "includes/_form_fields.html" %}
+    <div class="sc-form__actions">
+      <button type="submit" class="sc-btn sc-btn--primary">Save changes</button>
+      <a href="{% url 'health:medicalprofile_list' %}" class="sc-btn sc-btn--secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+
+<section class="sc-section">
+  <h2>Share medical summary</h2>
+  <p class="sc-text--muted sc-text--sm">Sharing requires health data sharing to be enabled in your <a href="{% url 'privacy:privacysetting_update' %}">privacy settings</a>. You must confirm consent, and every share is recorded.</p>
+  <p class="sc-text--sm sc-mb-2">
+    <a href="{% url 'health:shared_list' %}">Data shared with you</a> ·
+    <a href="{% url 'health:access_log' %}">Access log</a>
+  </p>
+  <div class="sc-card sc-card--form">
+    <form method="post" action="{% url 'health:health_share_create' %}" class="sc-form">
+      {% csrf_token %}
+      {% include "includes/_form_fields.html" with form=share_form %}
+      <button type="submit" class="sc-btn sc-btn--primary">Share data</button>
+    </form>
+  </div>
+</section>
+
+{% if shares %}
+<section class="sc-section">
+  <h2>Active sharing</h2>
+  {% for share in shares %}
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <p><strong>{{ share.recipient|display_name }}</strong> — {{ share.purpose }}</p>
+      <p class="sc-card__meta">Granted {{ share.granted_on|sc_date }}{% if share.expires_on %} · expires {{ share.expires_on|sc_date }}{% endif %}{% if share.emergency_access %} · Emergency access enabled{% endif %}</p>
+      {% with scope_labels|get_item:share.pk as labels %}
+      {% if labels %}<p class="sc-card__meta">Can see: {{ labels|join:", " }}</p>{% endif %}
+      {% endwith %}
+    </div>
+    {% if share.is_active %}
+    <div class="sc-card__footer">
+      <form method="post" action="{% url 'health:health_share_revoke' share.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="sc-btn sc-btn--danger sc-btn--sm">Revoke</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+{% endblock %}

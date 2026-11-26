@@ -1,0 +1,146 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Shared medical data – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <a href="{% url 'health:shared_list' %}" class="sc-link--back">&larr; Shared health data</a>
+    <h1>{{ share.medical_profile.profile.user|display_name }}</h1>
+    <p class="sc-card__meta">Shared for: {{ share.purpose }} · access expires {{ share.expires_on|default:"manual revocation" }}</p>
+  </div>
+</div>
+
+{% if profile %}
+<div class="sc-card sc-mb-2">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Profile</h2>
+    <dl class="sc-dl">
+      {% if profile.blood_type %}<dt>Blood type</dt><dd>{{ profile.blood_type }}</dd>{% endif %}
+      {% if profile.notes %}<dt>Notes</dt><dd>{{ profile.notes|linebreaksbr }}</dd>{% endif %}
+    </dl>
+  </div>
+</div>
+{% endif %}
+
+{% if injuries %}
+<div class="sc-card sc-mb-2">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Injury history</h2>
+    <ul class="sc-list--plain">
+      {% for i in injuries %}
+      <li><strong>{{ i.title }}</strong>{% if i.body_part %} — {{ i.body_part }}{% endif %} · {{ i.get_severity_display }}{% if i.occurred_on %} · {{ i.occurred_on|sc_date }}{% endif %}{% if i.recovered_on %} → recovered {{ i.recovered_on|sc_date }}{% endif %}{% if i.description %}<br><span class="sc-text--sm">{{ i.description }}</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endif %}
+
+{% if medications %}
+<div class="sc-card sc-mb-2">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Medications</h2>
+    <ul class="sc-list--plain">
+      {% for m in medications %}
+      <li><strong>{{ m.name }}</strong>{% if m.dosage %} {{ m.dosage }}{% endif %}{% if m.frequency %} · {{ m.frequency }}{% endif %}{% if not m.is_current %} <span class="sc-status sc-status--cancelled">ended</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endif %}
+
+{% if allergies %}
+<div class="sc-card sc-mb-2">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Allergies</h2>
+    <ul class="sc-list--plain">
+      {% for a in allergies %}
+      <li><strong>{{ a.substance }}</strong> — {{ a.get_severity_display }}{% if a.notes %} · {{ a.notes }}{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endif %}
+
+{% if vaccinations %}
+<div class="sc-card sc-mb-2">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Vaccinations</h2>
+    <ul class="sc-list--plain">
+      {% for v in vaccinations %}
+      <li>{{ v.name }} · {{ v.administered_on|sc_date }}{% if v.next_due_on %} · next due {{ v.next_due_on|sc_date }}{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endif %}
+
+{% if medical_clearances %}
+<div class="sc-card sc-mb-2">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Medical clearances</h2>
+    <ul class="sc-list--plain">
+      {% for c in medical_clearances %}
+      <li><strong>{{ c.cleared_for }}</strong> · issued {{ c.issued_on|sc_date }}{% if c.expires_on %} · expires {{ c.expires_on|sc_date }}{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endif %}
+
+{% if emergency_contacts or insurance_details %}
+<div class="sc-card sc-mb-2">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Emergency information</h2>
+    {% if emergency_contacts %}
+    <h3 class="sc-text--sm">Emergency contacts</h3>
+    <ul class="sc-list--plain">
+      {% for c in emergency_contacts %}
+      <li><strong>{{ c.name }}</strong>{% if c.relationship %} — {{ c.relationship }}{% endif %} · {{ c.phone }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if insurance_details %}
+    <h3 class="sc-text--sm">Insurance</h3>
+    <ul class="sc-list--plain">
+      {% for i in insurance_details %}
+      <li><strong>{{ i.provider_name }}</strong>{% if i.medical_scheme %} — {{ i.medical_scheme }}{% endif %}{% if i.policy_number %} · Policy {{ i.policy_number }}{% endif %}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+{% if physio_session_notes %}
+<div class="sc-card sc-mb-2">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Physio session notes</h2>
+    <ul class="sc-list--plain">
+      {% for n in physio_session_notes %}
+      <li><strong>{{ n.session_on|sc_date }}</strong> — {{ n.notes|linebreaksbr }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endif %}
+
+{% if rehabilitation_programs %}
+<div class="sc-card sc-mb-2">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Rehabilitation programs</h2>
+    {% for p in rehabilitation_programs %}
+    <div class="sc-card__body">
+      <h3>{{ p.name }} <span class="sc-status sc-status--active">{{ p.get_status_display }}</span></h3>
+      {% if p.goal %}<p>{{ p.goal|linebreaksbr }}</p>{% endif %}
+      <p class="sc-card__meta">{% if p.starts_on %}{{ p.starts_on|sc_date }}{% endif %}{% if p.ends_on %} → {{ p.ends_on|sc_date }}{% endif %}</p>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{% if not profile and not injuries and not medications and not allergies and not vaccinations and not medical_clearances and not emergency_contacts and not physio_session_notes and not rehabilitation_programs %}
+<div class="sc-card"><div class="sc-card__body"><p class="sc-text--muted">This share does not include any viewable sections yet.</p></div></div>
+{% endif %}
+{% endblock %}

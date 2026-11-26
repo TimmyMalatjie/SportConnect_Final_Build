@@ -1,0 +1,36 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}Cities - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <h1>Cities</h1>
+  {% if perms.locations.add_city %}
+  <a href="{% url 'locations:city_create' %}" class="sc-btn sc-btn--primary">Add City</a>
+  {% endif %}
+</div>
+
+{% if city_list %}
+<div class="sc-table-responsive">
+  <table class="sc-table">
+    <thead><tr><th>Name</th><th>Province</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for city in city_list %}
+      <tr>
+        <td>{{ city.name }}</td>
+        <td><a href="{% url 'locations:province_detail' city.province.id %}">{{ city.province.name }}</a></td>
+        <td>
+          <a href="{% url 'locations:city_detail' city.id %}" class="sc-btn sc-btn--text sc-btn--sm">View</a>
+          {% if perms.locations.change_city %}<a href="{% url 'locations:city_update' city.id %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>{% endif %}
+          {% if perms.locations.delete_city %}<a href="{% url 'locations:city_delete' city.id %}" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger">Delete</a>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% include "includes/_empty_state.html" with icon="🏙" headline="No cities found." message="Cities and suburbs power local discovery across SportConnect." %}
+{% endif %}
+{% endblock %}

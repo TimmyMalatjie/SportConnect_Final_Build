@@ -1,0 +1,37 @@
+{% extends "layouts/dashboard.html" %}
+{% load core_tags %}
+{% block title %}Notification – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'notifications:notification_list' as ph_url %}
+{% include "includes/_page_header.html" with title="🔔 Notification" action_url=ph_url action_label="← All notifications" action_class="sc-btn--text sc-btn--sm" %}
+
+<div class="sc-card sc-max-w-600">
+  <div class="sc-card__body">
+    <p class="sc-text--sm sc-text--muted sc-mb-025">
+      <span class="sc-status sc-status--draft sc-step-index">{{ notification.get_kind_display }}</span>
+      {{ notification.created_at|date:"d M Y, H:i" }}
+    </p>
+    <p class="sc-text--bold sc-text-pre">{{ notification.title }}</p>
+    {% if notification.body %}<p class="sc-text--sm sc-mt-1" >{{ notification.body }}</p>{% endif %}
+    {% if notification.actor %}
+    <p class="sc-text--sm sc-text--muted sc-mt-1" >
+      From: {{ notification.actor|display_name }}
+    </p>
+    {% endif %}
+    {% if notification.url %}
+    <div class="sc-mt-2" >
+      <a href="{{ notification.url }}" class="sc-btn sc-btn--primary sc-btn--sm">View →</a>
+    </div>
+    {% endif %}
+    {% if not notification.is_read %}
+    <div class="sc-mt-2">
+      <form method="post" action="{% url 'notifications:notification_mark_read' notification.public_id %}">
+        {% csrf_token %}
+        <button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">Mark as read</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}{{ playlist.name }} - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'videos:playlist_list' as ph_url %}
+{% include "includes/_page_header.html" with back_url=ph_url back_label="Back" title=playlist.name %}
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    {% if playlist.description %}<p>{{ playlist.description|linebreaks }}</p>{% endif %}
+    <p class="sc-card__meta">{{ playlist.get_visibility_display }}</p>
+    {% if can_edit %}
+    <p class="sc-row">
+      <a href="{% url 'videos:playlist_update' pk=playlist.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit playlist</a>
+      <form method="post" action="{% url 'videos:playlist_delete' pk=playlist.pk %}" onsubmit="return confirm('Delete this playlist?')">
+        {% csrf_token %}<button type="submit" class="sc-btn sc-btn--danger sc-btn--sm">Delete playlist</button>
+      </form>
+    </p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="sc-card sc-mt-2" >
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Videos</h2>
+    {% if items %}
+    <ul class="sc-list--plain">
+      {% for item in items %}
+      <li class="sc-item-row">
+        <a href="{{ item.video.get_absolute_url }}">{{ item.video.title }}</a>
+        {% if can_edit %}
+        <form class="sc-ml-auto" method="post" action="{% url 'videos:playlist_remove_item' pk=playlist.pk item_id=item.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="sc-btn sc-btn--danger sc-btn--sm">Remove</button>
+        </form>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="sc-text--muted">No videos in this playlist yet.</p>
+    {% endif %}
+  </div>
+</div>
+
+{% if can_edit %}
+<div class="sc-card sc-card--form sc-mt-2" >
+  <div class="sc-card__body">
+    <h3 class="sc-card__title">Add video</h3>
+    <form method="post" action="{% url 'videos:playlist_add_video' pk=playlist.pk %}" class="sc-form">
+      {% csrf_token %}
+      {% for field in add_form %}
+      <div class="sc-form__group">
+        {{ field.label_tag }}
+        {{ field }}
+        {% if field.errors %}<ul class="sc-form__errors" role="alert">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+      {% endfor %}
+      <div class="sc-form__actions">
+        <button type="submit" class="sc-btn sc-btn--primary">Add</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

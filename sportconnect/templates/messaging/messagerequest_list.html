@@ -1,0 +1,47 @@
+{% extends "layouts/dashboard.html" %}
+{% load core_tags %}
+{% block title %}Message Requests – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'messaging:conversation_list' as ph_url %}
+{% include "includes/_page_header.html" with title="📥 Message Requests" action_url=ph_url action_label="← Back" action_class="sc-btn--text sc-btn--sm" %}
+
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search requests…" %}
+{% include "includes/_status_tabs.html" %}
+
+{% if message_request_list %}
+<div class="sc-card">
+  <ul class="sc-list--plain">
+    {% for message_request in message_request_list %}
+    <li class="sc-item-row sc-item-row--top sc-item-row--between sc-gap-2">
+      <div class="sc-flex-1 sc-min-w-0">
+        <p class="sc-text-bold-m0">{{ message_request.sender|display_name }}</p>
+        {% if message_request.message %}
+        <p class="sc-text--sm sc-text--muted sc-m-02-0">{{ message_request.message|truncatewords:20 }}</p>
+        {% endif %}
+        <p class="sc-text--sm sc-text--muted sc-m-02-0">{{ message_request.created_at|time_ago }}</p>
+      </div>
+      <div class="sc-row sc-flex sc-flex-shrink-0">
+        <span class="sc-status sc-status--{% if message_request.status == 'pending' %}draft{% elif message_request.status == 'accepted' %}published{% else %}cancelled{% endif %} sc-text-2xs">
+          {{ message_request.get_status_display }}
+        </span>
+        {% if message_request.status == "pending" %}
+        <form method="post" action="{% url 'messaging:message_request_respond' message_request.pk 'accept' %}">
+          {% csrf_token %}
+          <button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Accept</button>
+        </form>
+        <form method="post" action="{% url 'messaging:message_request_respond' message_request.pk 'decline' %}">
+          {% csrf_token %}
+          <button type="submit" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger" >Decline</button>
+        </form>
+        {% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% else %}
+{% url 'messaging:conversation_list' as cta_url %}
+{% include "includes/_empty_state.html" with icon="📥" headline="No message requests." message="When someone who doesn't follow you messages you, their request will appear here." cta_url=cta_url cta_label="Back to messages" %}
+{% endif %}
+{% endblock %}

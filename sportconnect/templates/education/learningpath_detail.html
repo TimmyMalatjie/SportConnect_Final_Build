@@ -1,0 +1,71 @@
+{% extends "layouts/dashboard.html" %}
+{% load core_tags %}
+{% block title %}{{ object.title }} - SportConnect{% endblock %}
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <a href="{% url 'education:learningpath_list' %}" class="sc-link--back">&larr; Learning paths</a>
+  <div class="sc-row">
+    {% if can_manage %}
+    <a href="{% url 'education:learningpath_update' slug=object.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit</a>
+    <a href="{% url 'education:learningpath_delete' slug=object.slug %}" class="sc-btn sc-btn--danger sc-btn--sm">Delete</a>
+    {% endif %}
+  </div>
+</div>
+<h1>{{ object.title }}</h1>
+{% if expert_verified %}<p>{% include "includes/_verification_badge.html" with kind="expert" label="Expert verified" %}</p>{% endif %}
+<p>{{ object.get_skill_level_display }} · {{ object.estimated_hours }} hours{% if object.sport %} · {{ object.sport.name }}{% endif %}</p>
+{% if object.description %}<p>{{ object.description|linebreaks }}</p>{% endif %}
+
+{% if user.is_authenticated and not can_manage %}
+<div class="sc-card sc-mb-2">
+  <div class="sc-card__body sc-row sc-row--spaced">
+    <div>
+      {% if enrollment %}
+      <p class="sc-text-bold-m0">Enrolled · {{ progress_percent }}% complete</p>
+      <div class="sc-progress"><div class="sc-progress__bar" style="width: {{ progress_percent }}%"></div></div>
+      {% else %}
+      <p class="sc-text-bold-m0">Not enrolled yet</p>
+      <p class="sc-text--sm sc-text--muted sc-m-0">Track your progress through this path.</p>
+      {% endif %}
+    </div>
+    <form method="post" action="{% url 'education:learningpath_enroll' slug=object.slug %}">
+      {% csrf_token %}
+      <button type="submit" class="sc-btn {% if enrollment %}sc-btn--secondary{% else %}sc-btn--primary{% endif %} sc-btn--sm">
+        {% if enrollment %}Unenroll{% else %}Enroll{% endif %}
+      </button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<section class="sc-section">
+  <div class="sc-page-header">
+    <h2>Steps</h2>
+    {% if can_manage %}<a href="{% url 'education:learningpathstep_create' slug=object.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">+ Add step</a>{% endif %}
+  </div>
+  <ol>
+  {% for step in steps %}
+    <li>
+      {% if enrollment %}
+      <form method="post" action="{% url 'education:learningpathstep_toggle' slug=object.slug step_id=step.pk %}" class="sc-inline">
+        {% csrf_token %}
+        <button type="submit" class="sc-btn sc-btn--ghost sc-btn--sm" title="Toggle complete">{% if step.pk in completed_step_ids %}✅{% else %}⬜{% endif %}</button>
+      </form>
+      {% endif %}
+      <strong>{{ step.title }}</strong> - {{ step.description }}
+      {% if step.article %} (<a href="{{ step.article.get_absolute_url }}">Article</a>){% endif %}
+      {% if step.video %} (<a href="{{ step.video.get_absolute_url }}">Video</a>){% endif %}
+      {% if can_manage %}
+      <span class="sc-row">
+        <a href="{% url 'education:learningpathstep_update' slug=object.slug step_id=step.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+        {% url 'education:learningpathstep_delete' slug=object.slug step_id=step.pk as step_delete_url %}
+        {% include "includes/_confirm_dialog.html" with label="Remove" message="Remove this step?" url=step_delete_url confirm_label="Yes, remove" %}
+      </span>
+      {% endif %}
+    </li>
+  {% empty %}
+    <li>No steps yet.</li>
+  {% endfor %}
+  </ol>
+</section>
+{% endblock %}

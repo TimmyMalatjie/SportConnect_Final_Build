@@ -1,0 +1,17 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}{{ title }} - SportConnect{% endblock %}
+{% block dashboard_content %}
+
+{% url 'training:trainingplan_detail' plan.pk as ph_url %}
+{% include "includes/_page_header.html" with back_url=ph_url back_label=plan.title title=title %}
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <form method="post" class="sc-form">
+      {% csrf_token %}
+      {% include "includes/_form_fields.html" %}
+      <button type="submit" class="sc-btn sc-btn--primary">Save</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

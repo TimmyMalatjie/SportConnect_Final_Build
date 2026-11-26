@@ -1,0 +1,35 @@
+{% extends 'layouts/dashboard.html' %}
+{% load static %}
+
+{% block title %}{% if booking %}Edit Booking{% else %}New Booking{% endif %} - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  {% if booking %}
+  <a href="{% url 'bookings:booking_detail' pk=booking.pk %}" class="sc-link--back">&larr; Booking details</a>
+  <h1>Edit booking request</h1>
+  {% else %}
+  <a href="{% url 'bookings:booking_list' %}" class="sc-link--back">&larr; Bookings</a>
+  <h1>Request a booking</h1>
+  {% endif %}
+</div>
+
+<div class="sc-card sc-card--form">
+  <form method="post" class="sc-form">
+    {% csrf_token %}
+    {% include "includes/_form_fields.html" %}
+    <div class="sc-form__actions">
+      <button type="submit" class="sc-btn sc-btn--primary">{% if booking %}Save changes{% else %}Request booking{% endif %}</button>
+      {% if booking %}
+      <a href="{% url 'bookings:booking_detail' pk=booking.pk %}" class="sc-btn sc-btn--secondary">Cancel</a>
+      {% else %}
+      <a href="{% url 'bookings:booking_list' %}" class="sc-btn sc-btn--secondary">Cancel</a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+{% if not booking %}
+<script>window.BOOKING_SLOTS_URL = "{% url 'bookings:availability_slots' %}";</script>
+<script src="{% static 'bookings/js/slot_picker.js' %}" defer></script>
+{% endif %}
+{% endblock %}

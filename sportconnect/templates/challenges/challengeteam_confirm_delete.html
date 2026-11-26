@@ -1,0 +1,10 @@
+{% extends 'generic/confirm_delete.html' %}
+
+{% block title %}Remove team – SportConnect{% endblock %}
+
+{% block heading %}Remove team{% endblock %}
+{% block back_url %}{% url 'challenges:challenge_detail' challenge.slug %}{% endblock %}
+{% block back_label %}Back{% endblock %}
+{% block warning_body %}<p>Remove <strong>{{ challenge_team.team.name }}</strong> from <strong>{{ challenge.title }}</strong>?</p>{% endblock %}
+{% block confirm_label %}Remove{% endblock %}
+{% block cancel_url %}{% url 'challenges:challenge_detail' challenge.slug %}{% endblock %}

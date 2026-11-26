@@ -1,0 +1,202 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Athlete Dashboard - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'athletes:progress_charts' as ph_url %}
+{% include "includes/_page_header.html" with title="Athlete dashboard" subtitle="Performance, training, goals and competition in one view." action_url=ph_url action_label="View progress charts" action_class="sc-btn--primary" %}
+
+<section class="sc-card-grid">
+  {% include "includes/_stat_card.html" with meta="Personal records" value=records|length url_name='athletes:personalrecord_list' link_label='View records' %}
+  {% include "includes/_stat_card.html" with meta="Active goals" value=goals|length url_name='athletes:goal_list' link_label='Manage goals' %}
+  {% include "includes/_stat_card.html" with meta="Upcoming competitions" value=upcoming_competitions|length url_name='athletes:competitionentry_list' link_label='Open calendar' %}
+  {% include "includes/_stat_card.html" with meta="Recent workouts" value=recent_workouts|length url_name='training:workoutsession_list' link_label='View training log' %}
+  {% include "includes/_stat_card.html" with meta="Latest training load" value=load_latest|default:"—" sparkline_values=load_sparkline sparkline_color="#30d158" url_name='athletes:trainingloadsnapshot_list' link_label='View load' %}
+</section>
+
+<section class="sc-section">
+  <div class="sc-section__header">
+    <h2>Training load and recovery</h2>
+    <a href="{% url 'athletes:trainingloadsnapshot_create' %}" class="sc-btn sc-btn--secondary sc-btn--sm">Record load</a>
+  </div>
+  {% if recent_load %}
+  <canvas id="trainingLoadChart" height="90"></canvas>
+  <div class="sc-table-responsive">
+    <table class="sc-table">
+      <thead><tr><th>Date</th><th>Load</th><th>Source</th></tr></thead>
+      <tbody>
+        {% for snapshot in recent_load %}
+        <tr>
+          <td>{{ snapshot.recorded_on|sc_date }}</td>
+          <td>{{ snapshot.value|floatformat:-2 }} {{ snapshot.unit }}</td>
+          <td>{{ snapshot.source|default:"Not recorded" }}</td>
+          <td class="sc-row">
+            <a href="{% url 'athletes:trainingloadsnapshot_update' snapshot.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+            <a href="{% url 'athletes:trainingloadsnapshot_delete' snapshot.pk %}" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger">Delete</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="sc-empty-state">No training load snapshots yet.</p>
+  {% endif %}
+  {% if weekly_sessions %}
+  <h3 class="sc-mt-2">Sessions per week</h3>
+  <canvas id="weeklySessionsChart" height="80"></canvas>
+  {% endif %}
+</section>
+
+<script type="application/json" id="training-load-data">[{% for snapshot in recent_load %}{{ forloop.first|yesno:"" }},{"date":"{{ snapshot.recorded_on|date:'Y-m-d' }}","value":{{ snapshot.value|floatformat:2 }}}{% endfor %}]</script>
+{{ weekly_sessions|json_script:"weekly-sessions-data" }}
+{{ goal_progress|json_script:"goal-progress-data" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  var el = document.getElementById("trainingLoadChart");
+  var node = document.getElementById("training-load-data");
+  if (!el || !node) return;
+  var points = JSON.parse(node.textContent).sort(function (a, b) {
+    return a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
+  });
+  if (!points.length) return;
+  new Chart(el, {
+    type: "line",
+    data: {
+      labels: points.map(function (p) { return p.date; }),
+      datasets: [{
+        label: "Training load",
+        data: points.map(function (p) { return p.value; }),
+        borderColor: "#30d158",
+        backgroundColor: "rgba(48, 209, 88, 0.12)",
+        tension: 0.3,
+        fill: true
+      }]
+    },
+    options: { responsive: true }
+  });
+})();
+
+(function () {
+  function scC(n){return getComputedStyle(document.documentElement).getPropertyValue("--sc-chart-"+n).trim();}
+  function readJson(id) {
+    var node = document.getElementById(id);
+    return node ? JSON.parse(node.textContent) : null;
+  }
+  var weekly = readJson("weekly-sessions-data");
+  var weeklyEl = document.getElementById("weeklySessionsChart");
+  if (weeklyEl && weekly && weekly.length) {
+    new Chart(weeklyEl, {
+      type: "bar",
+      data: {
+        labels: weekly.map(function (w) { return w.week.slice(5); }),
+        datasets: [{ label: "Sessions", data: weekly.map(function (w) { return w.sessions; }), backgroundColor: scC(1) }]
+      },
+      options: { responsive: true }
+    });
+  }
+  var goals = readJson("goal-progress-data");
+  var goalEl = document.getElementById("goalProgressChart");
+  if (goalEl && goals && goals.length) {
+    new Chart(goalEl, {
+      type: "doughnut",
+      data: {
+        labels: goals.map(function (g) { return g.title; }),
+        datasets: [{ data: goals.map(function (g) { return g.progress; }), backgroundColor: [scC(1), scC(2), scC(3), scC(4), scC(5), scC(6)] }]
+      },
+      options: { responsive: true }
+    });
+  }
+})();
+</script>
+
+<section class="sc-section">
+  <div class="sc-section__header">
+    <h2>Personal records and recent metrics</h2>
+    <a href="{% url 'athletes:performancemetric_create' %}" class="sc-btn sc-btn--secondary sc-btn--sm">Record metric</a>
+  </div>
+  <div class="sc-card-grid">
+    {% for record in records|slice:":6" %}
+    {% url 'athletes:personalrecord_update' record.pk as edit_url %}
+    {% url 'athletes:personalrecord_delete' record.pk as delete_url %}
+    {% include "includes/_metric_card.html" with meta=record.metric_type.name value=record.value|floatformat:"-3" unit=record.unit date=record.achieved_on verified=record.is_verified url=edit_url link_label="Edit" url_danger=delete_url link_label_danger="Delete" %}
+    {% empty %}
+    {% include "includes/_empty_state.html" with message="No personal records have been set." %}
+    {% endfor %}
+  </div>
+</section>
+
+<section class="sc-section">
+  <h2>Goal milestones</h2>
+  {% if goal_progress %}
+  <canvas id="goalProgressChart" height="90"></canvas>
+  {% endif %}
+  {% for goal in goals|slice:":8" %}
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <h3 class="sc-card__title">{{ goal.title }}</h3>
+      {% if goal.target_value %}<p>Target: {{ goal.target_value|floatformat:-3 }} {{ goal.target_unit }}</p>{% endif %}
+      {% if goal.ends_on %}<p class="sc-card__meta">Target date: {{ goal.ends_on|sc_date }}</p>{% endif %}
+      {% for milestone in goal.milestones.all|slice:":5" %}
+      <p class="sc-text--sm sc-row--spaced">
+        <span>{% if milestone.completed_on %}✅{% else %}⬜{% endif %} {{ milestone.title }}</span>
+        <form method="post" action="{% url 'athletes:goalmilestone_toggle' milestone.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="sc-btn sc-btn--text sc-btn--sm">{% if milestone.completed_on %}Reopen{% else %}Complete{% endif %}</button>
+        </form>
+      </p>
+      {% endfor %}
+    </div>
+  </div>
+  {% empty %}
+  {% include "includes/_empty_state.html" with message="No goals created yet." %}
+  {% endfor %}
+</section>
+
+<section class="sc-section">
+  <div class="sc-section__header">
+    <h2>Competition calendar</h2>
+    <a href="{% url 'athletes:competitionentry_create' %}" class="sc-btn sc-btn--secondary sc-btn--sm">Register</a>
+  </div>
+  {% for entry in upcoming_competitions %}
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <h3 class="sc-card__title">{{ entry.event.title }}</h3>
+      <p class="sc-card__meta">{{ entry.event.starts_at|sc_datetime }}{% if entry.event.venue %} · {{ entry.event.venue.name }}{% endif %}</p>
+      {% if entry.event.venue and entry.event.venue.weather_snapshots.first %}
+      <p class="sc-text--sm">Weather update: {{ entry.event.venue.weather_snapshots.first.condition }}, {{ entry.event.venue.weather_snapshots.first.temperature_c }}°C</p>
+      {% endif %}
+      <p>Status: {{ entry.get_status_display }}{% if entry.bib_number %} · Bib {{ entry.bib_number }}{% endif %}</p>
+      <p class="sc-row">
+        <a href="{% url 'athletes:competitionentry_update' entry.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+        <a href="{% url 'athletes:competitionentry_delete' entry.pk %}" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger">Delete</a>
+      </p>
+    </div>
+  </div>
+  {% empty %}
+  {% include "includes/_empty_state.html" with message="No upcoming competitions." %}
+  {% endfor %}
+</section>
+
+<section class="sc-section">
+  <h2>Recent results and reflection</h2>
+  {% for entry in past_competitions %}
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <h3 class="sc-card__title">{{ entry.event.title }}</h3>
+      <p class="sc-card__meta">{{ entry.event.starts_at|sc_date }}</p>
+      {% if entry.placement %}<p>Placement: #{{ entry.placement }}</p>{% endif %}
+      {% if entry.result_notes %}<p>{{ entry.result_notes|truncatewords:30 }}</p>{% endif %}
+      {% if entry.reflection %}<p><strong>Reflection:</strong> {{ entry.reflection.body|truncatewords:30 }}</p>{% endif %}
+      <p class="sc-row">
+        <a href="{% url 'athletes:competitionentry_update' entry.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+        <a href="{% url 'athletes:competitionentry_delete' entry.pk %}" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger">Delete</a>
+      </p>
+    </div>
+  </div>
+  {% empty %}
+  {% include "includes/_empty_state.html" with message="No past competition results." %}
+  {% endfor %}
+</section>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Provider bookings – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% include "includes/_page_header.html" with title="Bookings on my services" subtitle="Clients who booked your services." %}
+
+{% include "includes/_status_tabs.html" with items=items %}
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search services or clients…" %}
+
+{% if booking_list %}
+<div class="sc-card">
+  <div class="sc-card__body">
+    <table class="sc-table">
+      <thead><tr><th>Client</th><th>Service</th><th>Starts</th><th>Mode</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for booking in booking_list %}
+        <tr>
+          <td>{{ booking.owner|display_name }}</td>
+          <td>{{ booking.service.name }}</td>
+          <td>{{ booking.starts_at|sc_datetime }}</td>
+          <td>{{ booking.get_session_mode_display }}</td>
+          <td><span class="sc-badge sc-badge--{{ booking.status }}">{{ booking.get_status_display }}</span></td>
+          <td><a href="{% url 'bookings:booking_detail' booking.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">Manage</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% include "includes/_empty_state.html" with icon="📋" headline="No bookings found." message="When clients book your services they'll appear here. Try a different status filter." %}
+{% endif %}
+{% endblock %}

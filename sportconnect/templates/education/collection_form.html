@@ -1,0 +1,27 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}{% if collection %}Edit {{ collection.name }}{% else %}New collection{% endif %} - SportConnect{% endblock %}
+{% block dashboard_content %}
+<div class="sc-page-header">
+  {% if collection %}
+  <a href="{% url 'education:collection_detail' pk=collection.pk %}" class="sc-link--back">&larr; Back to collection</a>
+  <h1>Edit collection</h1>
+  {% else %}
+  <a href="{% url 'education:collection_list' %}" class="sc-link--back">&larr; My collections</a>
+  <h1>New collection</h1>
+  {% endif %}
+</div>
+<div class="sc-card sc-card--form">
+  <form method="post" class="sc-form">
+    {% csrf_token %}
+    {% include "includes/_form_fields.html" %}
+    <div class="sc-form__actions">
+      <button type="submit" class="sc-btn sc-btn--primary">{% if collection %}Save changes{% else %}Create collection{% endif %}</button>
+      {% if collection %}
+      <a href="{% url 'education:collection_detail' pk=collection.pk %}" class="sc-btn sc-btn--secondary">Cancel</a>
+      {% else %}
+      <a href="{% url 'education:collection_list' %}" class="sc-btn sc-btn--secondary">Cancel</a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,252 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags static %}
+{% load marketing_tags %}
+{% block title %}Feed – SportConnect{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'posts/css/post_card.css' %}">
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-feed-layout">
+
+  {# ── Main feed column ── #}
+  <div class="sc-feed-main">
+
+    {# Page header #}
+    <div class="sc-page-header">
+      <h1>Your Feed</h1>
+      <div class="sc-row">
+        <a href="{% url 'posts:post_create' %}" class="sc-btn sc-btn--primary sc-btn--sm">✍️ New Post</a>
+        <a href="{% url 'discovery:feed_preferences' %}" class="sc-btn sc-btn--secondary sc-btn--sm">⚙️ Preferences</a>
+      </div>
+    </div>
+
+    {# Quick compose card #}
+    <div class="sc-card sc-mb-2" >
+      <div class="sc-card__body sc-card__body--slim">
+        <a href="{% url 'posts:post_create' %}" class="sc-compose-trigger">
+          {% include "includes/_avatar.html" with user=request.user size='sm' %}
+          <span class="sc-compose-placeholder">What's on your mind, {{ request.user.get_short_name }}?</span>
+        </a>
+      </div>
+    </div>
+
+    {# ── Filter bar ── #}
+    <form method="get" action="" class="sc-card sc-mb-2" >
+      <div class="sc-card__body sc-card__body--filters">
+        <div>
+          <label class="sc-label sc-text-xs2">Sport</label>
+          {{ filter_form.sport }}
+        </div>
+        <div>
+          <label class="sc-label sc-text-xs2">Interest</label>
+          {{ filter_form.interest }}
+        </div>
+        <div>
+          <label class="sc-label sc-text-xs2">Content type</label>
+          {{ filter_form.content_type_filter }}
+        </div>
+        <div>
+          <label class="sc-label sc-text-xs2">Topic</label>
+          {{ filter_form.topic }}
+        </div>
+        <div>
+          <label class="sc-label sc-text-xs2">Area</label>
+          {{ filter_form.suburb }}
+        </div>
+        <button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Filter</button>
+        <a href="{% url 'discovery:feed' %}" class="sc-btn sc-btn--text sc-btn--sm">Clear</a>
+      </div>
+    </form>
+
+    {# ── 1. Following ── #}
+    {% if algo_feed.following %}
+    <div class="sc-feed-section sc-mb-3" >
+      <h2 class="sc-feed-section__title">
+        👥 From People &amp; Communities You Follow
+      </h2>
+      {% for item in algo_feed.following %}
+        {% if item.kind == "post" %}
+          {% include "posts/partials/_post_card.html" with post=item.object variant="feed" reason=item.reason feed_ctx=feed_ctx %}
+        {% else %}
+          {% include "discovery/partials/_feed_card.html" with kind=item.kind object=item.object reason=item.reason %}
+        {% endif %}
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {# ── 2. Local & Regional ── #}
+    {% if algo_feed.local %}
+    <div class="sc-feed-section sc-mb-3" >
+      <h2 class="sc-feed-section__title">
+        📍 Local &amp; Regional Updates
+      </h2>
+      {% for item in algo_feed.local %}
+        {% if item.kind == "post" %}
+          {% include "posts/partials/_post_card.html" with post=item.object variant="feed" reason=item.reason feed_ctx=feed_ctx %}
+        {% else %}
+          {% include "discovery/partials/_feed_card.html" with kind=item.kind object=item.object reason=item.reason %}
+        {% endif %}
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% ad_slot "feed_inline" %}
+
+    {# ── 3. Trending Achievements & Challenges ── #}
+    {% if algo_feed.trending %}
+    <div class="sc-feed-section sc-mb-3" >
+      <h2 class="sc-feed-section__title">
+        🔥 Trending Achievements &amp; Challenges
+      </h2>
+      {% for item in algo_feed.trending %}
+        {% if item.kind == "post" %}
+          {% include "posts/partials/_post_card.html" with post=item.object variant="feed" reason=item.reason feed_ctx=feed_ctx %}
+        {% else %}
+          {% include "discovery/partials/_feed_card.html" with kind=item.kind object=item.object reason=item.reason %}
+        {% endif %}
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {# ── 4. Recommended ── #}
+    {% if algo_feed.recommended %}
+    <div class="sc-feed-section sc-mb-3" >
+      <h2 class="sc-feed-section__title">
+        ✨ Recommended for You
+      </h2>
+      {% for item in algo_feed.recommended %}
+        {% include "posts/partials/_post_card.html" with post=item.object variant="feed" reason=item.reason feed_ctx=feed_ctx %}
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {# ── 5. Educational ── #}
+    {% if algo_feed.educational %}
+    <div class="sc-feed-section sc-mb-3" >
+      <h2 class="sc-feed-section__title">
+        📚 Educational &amp; Informational
+      </h2>
+      {% for item in algo_feed.educational %}
+        {% if item.kind == "post" %}
+          {% include "posts/partials/_post_card.html" with post=item.object variant="feed" reason=item.reason feed_ctx=feed_ctx %}
+        {% else %}
+          {% include "discovery/partials/_feed_card.html" with kind=item.kind object=item.object reason=item.reason %}
+        {% endif %}
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {# Empty state #}
+    {% if not algo_feed.following and not algo_feed.local and not algo_feed.trending and not algo_feed.recommended and not algo_feed.educational %}
+    <div class="sc-empty-state">
+      <p class="sc-icon-lg">📰</p>
+      <p>No posts yet. Follow some athletes or <a href="{% url 'posts:post_create' %}">create your first post</a>.</p>
+      <a href="{% url 'profiles:profile_list' %}" class="sc-btn sc-btn--primary sc-mt-2" >Find Athletes to Follow</a>
+    </div>
+    {% endif %}
+
+  </div>
+
+  {# ── Right sidebar ── #}
+  <aside class="sc-feed-sidebar">
+
+    {% ad_slot "feed_sidebar" %}
+    {% adsense_slot %}
+
+    {# Upcoming events #}
+    {% if upcoming_events %}
+    <div class="sc-card sc-mb-2" >
+      <div class="sc-card__header">
+        <span class="sc-text--bold">📅 Upcoming Events</span>
+        <a href="{% url 'events:event_list' %}" class="sc-btn sc-btn--text sc-btn--sm">See all</a>
+      </div>
+      <div class="sc-card__body sc-card__body--compact sc-col">
+        {% for event in upcoming_events %}
+        <div>
+          <a href="{{ event.get_absolute_url }}" class="sc-link-title sc-text--sm">{{ event.title }}</a>
+          <p class="sc-text--sm sc-text--muted">{{ event.starts_at|sc_date }}</p>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if recommended_communities %}
+    <div class="sc-card sc-mb-2" >
+      <div class="sc-card__header"><span class="sc-text--bold">🌐 Communities for your interests</span></div>
+      <div class="sc-card__body sc-card__body--compact">
+        {% for community in recommended_communities %}
+          <p><a href="{{ community.get_absolute_url }}">{{ community.name }}</a></p>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {# People you may know #}
+    {% if suggested_profiles %}
+    <div class="sc-card sc-mb-2" >
+      <div class="sc-card__header"><span class="sc-text--bold">👥 People you may know</span></div>
+      <div class="sc-card__body sc-card__body--compact sc-col">
+        {% for profile in suggested_profiles %}
+        <div class="sc-row sc-flex">
+          <a href="{{ profile.get_absolute_url }}" class="sc-row sc-flex sc-flex-1 sc-min-w-0 sc-link-plain">
+            {% include "includes/_avatar.html" with user=profile.user size='sm' %}
+            <span class="sc-min-w-0">
+              <span class="sc-text--sm sc-text--bold sc-truncate">{{ profile.display_name }}</span>
+              {% if profile.athlete_profile.sport %}<span class="sc-text--sm sc-text--muted">{{ profile.athlete_profile.sport.name }}</span>{% endif %}
+            </span>
+          </a>
+          <form method="post" action="{% url 'connections:user_follow' profile.user_id %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{% url 'discovery:feed' %}">
+            <button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">Follow</button>
+          </form>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {# Recommendations #}
+    {% if recommendations %}
+    <div class="sc-card sc-mb-2" >
+      <div class="sc-card__header">
+        <span class="sc-text--bold">✨ Suggested for You</span>
+        <form method="post" action="{% url 'discovery:generate_recommendations' %}">
+          {% csrf_token %}
+          <button type="submit" class="sc-btn sc-btn--text sc-btn--sm">🔄</button>
+        </form>
+      </div>
+      <div class="sc-card__body sc-card__body--compact sc-col">
+        {% for rec in recommendations|slice:":5" %}
+        <div>
+          <span class="sc-status sc-status--draft sc-text-2xs">{{ rec.get_kind_display }}</span>
+          <p class="sc-text--sm sc-mt-02">{{ rec.target }}</p>
+          {% if rec.reason %}<p class="sc-text--sm sc-text--muted">{{ rec.reason }}</p>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {# Quick links #}
+    <div class="sc-card">
+      <div class="sc-card__body sc-col sc-col--tight sc-card__body--slim">
+        <a href="{% url 'communities:community_list' %}" class="sc-btn sc-btn--secondary sc-btn--sm sc-btn--block">🌐 Browse Communities</a>
+        <a href="{% url 'locations:map_explorer' %}" class="sc-btn sc-btn--secondary sc-btn--sm sc-btn--block">🗺️ Nearby map</a>
+        <a href="{% url 'taxonomy:my_interests' %}" class="sc-btn sc-btn--secondary sc-btn--sm sc-btn--block">🏷️ My interests</a>
+        <a href="{% url 'challenges:challenge_list' %}" class="sc-btn sc-btn--secondary sc-btn--sm sc-btn--block">🎯 Challenges</a>
+        <a href="{% url 'jobs:joblisting_list' %}" class="sc-btn sc-btn--secondary sc-btn--sm sc-btn--block">💼 Jobs Board</a>
+        <a href="{% url 'discovery:savedsearch_list' %}" class="sc-btn sc-btn--text sc-btn--sm sc-btn--block">🔖 Saved Searches</a>
+        <a href="{% url 'education:article_list' %}" class="sc-btn sc-btn--text sc-btn--sm sc-btn--block">📰 Saved Articles</a>
+      </div>
+    </div>
+
+  </aside>
+
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script src="{% static 'posts/js/post_card.js' %}" defer></script>
+{% endblock %}

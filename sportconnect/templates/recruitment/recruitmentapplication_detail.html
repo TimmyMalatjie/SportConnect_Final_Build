@@ -1,0 +1,84 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Application – {{ post.title }} – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <a href="{% url 'recruitment:recruitmentapplication_list' %}" class="sc-link--back">&larr; My applications</a>
+    <h1>{{ post.title }}</h1>
+    <p class="sc-card__meta">{{ post.team.name }} · {{ application.get_status_display }}</p>
+  </div>
+</div>
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Application status</h2>
+    {% include "includes/_status_stepper.html" with steps=steps %}
+    {% if application.position %}<p class="sc-card__meta">Position: {{ application.position }}</p>{% endif %}
+    {% if application.message %}<p>{{ application.message|linebreaksbr }}</p>{% endif %}
+    <p class="sc-card__meta">Applied {{ application.created_at|sc_datetime }}</p>
+  </div>
+  {% if can_withdraw %}
+  <div class="sc-card__footer">
+    <form method="post" action="{% url 'recruitment:recruitmentapplication_withdraw' application.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="sc-btn sc-btn--danger">Withdraw application</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+
+{% if invitations %}
+<div class="sc-card sc-mt-2">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Trial invitations</h2>
+    {% for invitation in invitations %}
+    <div class="sc-card__body">
+      <h3>{{ invitation.trial_session.title }}</h3>
+      <p class="sc-card__meta">{{ invitation.trial_session.starts_at|sc_datetime }} · {{ invitation.get_status_display }}</p>
+      {% if invitation.trial_session.venue %}<p class="sc-text--sm">{{ invitation.trial_session.venue.name }}</p>{% endif %}
+      {% if invitation.status == "invited" %}
+      <form method="post" action="{% url 'recruitment:trialinvitation_respond' invitation.pk %}" class="sc-form sc-form--inline">
+        {% csrf_token %}
+        <button type="submit" name="status" value="accepted" class="sc-btn sc-btn--primary sc-btn--sm">Accept</button>
+        <button type="submit" name="status" value="declined" class="sc-btn sc-btn--secondary sc-btn--sm">Decline</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{% if evaluation_results %}
+<div class="sc-card sc-mt-2">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Assessments</h2>
+    {% for result in evaluation_results %}
+    <div class="sc-card__body">
+      <h3>{{ result.get_outcome_display }}{% if result.overall_score %} · Score {{ result.overall_score }}{% endif %}</h3>
+      <p class="sc-card__meta">
+        {% if result.form %}{{ result.form.name }}{% endif %}
+        · by {{ result.evaluator|display_name }}
+        · {{ result.created_at|sc_datetime }}
+      </p>
+      {% if result.scores %}
+      <ul class="sc-text--sm">
+        {% for name, score in result.scores.items %}<li>{{ name }}: {{ score }}</li>{% endfor %}
+      </ul>
+      {% endif %}
+      {% if result.notes %}<p>{{ result.notes|linebreaksbr }}</p>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="sc-card__footer sc-mt-2">
+  <a href="{{ post.get_absolute_url }}" class="sc-btn sc-btn--secondary">View recruitment post</a>
+  {% if can_manage %}
+  <a href="{% url 'recruitment:evaluation_scorecard' application.pk %}" class="sc-btn sc-btn--primary">Score this applicant</a>
+  {% endif %}
+</div>
+{% endblock %}

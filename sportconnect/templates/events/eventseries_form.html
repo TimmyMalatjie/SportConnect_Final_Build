@@ -1,0 +1,49 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}{% if object %}Edit Series{% else %}New Event Series{% endif %} – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <a href="{% url 'events:eventseries_list' %}" class="sc-link--back">&larr; Back</a>
+  <h1>{% if object %}Edit Series{% else %}New Event Series{% endif %}</h1>
+</div>
+
+<div class="sc-card sc-card--form">
+  <form method="post" class="sc-form">
+    {% csrf_token %}
+    <fieldset class="sc-form__fieldset">
+      <legend>Series details</legend>
+      {% include "includes/_form_fields.html" with form=form %}
+    </fieldset>
+
+    {% if formset %}
+    {{ formset.management_form }}
+    <fieldset class="sc-form__fieldset">
+      <legend>Events in this series</legend>
+      {% for event_form in formset %}
+      <div class="sc-form__group">
+        <h3 class="sc-title-sm">Event {{ forloop.counter }}</h3>
+        {% if event_form.non_form_errors %}
+        <ul class="sc-form__errors" role="alert">{% for error in event_form.non_form_errors %}<li>{{ error }}</li>{% endfor %}</ul>
+        {% endif %}
+        {{ event_form.id }}
+        {% include "includes/_form_field.html" with field=event_form.title %}
+        {% include "includes/_form_field.html" with field=event_form.event_type %}
+        {% include "includes/_form_field.html" with field=event_form.starts_at %}
+        {% include "includes/_form_field.html" with field=event_form.venue %}
+      </div>
+      {% endfor %}
+      <p class="sc-text--sm sc-text--muted">Leave an event blank to skip it. Events are created as drafts linked to this series.</p>
+    </fieldset>
+    {% endif %}
+
+    <div class="sc-form__actions">
+      <button type="submit" class="sc-btn sc-btn--primary">{% if object %}Save{% else %}Create series &amp; events{% endif %}</button>
+      {% if object %}
+      <a href="{{ object.get_absolute_url }}" class="sc-btn sc-btn--secondary">Cancel</a>
+      {% else %}
+      <a href="{% url 'events:eventseries_list' %}" class="sc-btn sc-btn--secondary">Cancel</a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+{% endblock %}

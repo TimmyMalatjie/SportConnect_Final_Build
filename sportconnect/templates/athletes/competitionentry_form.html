@@ -1,0 +1,54 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}{% if object %}Edit Competition{% else %}Add Competition{% endif %} - SportConnect{% endblock %}
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <a href="{% url 'athletes:competitionentry_list' %}" class="sc-link--back">&larr; Competitions</a>
+  <h1>{% if object %}Competition preparation{% else %}Add competition entry{% endif %}</h1>
+</div>
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <form method="post" class="sc-form">
+      {% csrf_token %}
+      {% include "includes/_form_fields.html" %}
+      <button type="submit" class="sc-btn sc-btn--primary">Save</button>
+    </form>
+  </div>
+</div>
+
+{% if object %}
+<section class="sc-section">
+  <h2>Preparation checklist</h2>
+  {% for item in checklist_items %}
+  <form method="post" action="{% url 'athletes:competitionchecklist_toggle' item.pk %}" class="sc-row sc-flex">
+    {% csrf_token %}
+    <button type="submit" class="sc-btn sc-btn--text">{% if item.is_completed %}✅{% else %}⬜{% endif %}</button>
+    <span{% if item.is_completed %} class="sc-text--line-through"{% endif %}>{{ item.title }}</span>
+  </form>
+  {% empty %}
+  {% include "includes/_empty_state.html" with message="No preparation tasks yet." %}
+  {% endfor %}
+  <form method="post" action="{% url 'athletes:competitionchecklist_create' object.pk %}" class="sc-form sc-mt-075">
+    {% csrf_token %}
+    <input type="text" name="title" class="sc-input" placeholder="Add preparation task" required>
+    <button type="submit" class="sc-btn sc-btn--secondary">Add task</button>
+  </form>
+</section>
+
+<section class="sc-section">
+  <h2>Post-competition reflection</h2>
+  <form method="post" action="{% url 'athletes:competitionreflection_save' object.pk %}" class="sc-form">
+    {% csrf_token %}
+    <textarea name="body" class="sc-input" rows="4" placeholder="What went well? What will you change?" required>{{ reflection.body|default:'' }}</textarea>
+    <label for="reflection-rating">Rating</label>
+    <select id="reflection-rating" name="rating" class="sc-input">
+      <option value="">Not rated</option>
+      {% for number in "12345" %}
+      <option value="{{ number }}" {% if reflection.rating|stringformat:'s' == number %}selected{% endif %}>{{ number }}/5</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="sc-btn sc-btn--primary">Save reflection</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,69 @@
+{% comment %}Shared social share buttons.
+   Optional context: share_url, share_title, share_text.
+   share_url defaults to the current absolute URI.{% endcomment %}
+{% with share_url|default:request.build_absolute_uri as share_url %}
+<div class="sc-share sc-row sc-flex--wrap" data-share-url="{{ share_url }}" data-share-title="{{ share_title|default:'' }}" data-share-text="{{ share_text|default:'' }}">
+  <a class="sc-btn sc-btn--secondary sc-btn--sm" href="https://www.facebook.com/sharer/sharer.php?u={{ share_url|urlencode }}" target="_blank" rel="noopener noreferrer">Facebook</a>
+  <a class="sc-btn sc-btn--secondary sc-btn--sm" href="https://twitter.com/intent/tweet?text={{ share_title|default:share_text|urlencode }}&amp;url={{ share_url|urlencode }}" target="_blank" rel="noopener noreferrer">X</a>
+  <a class="sc-btn sc-btn--secondary sc-btn--sm" href="https://www.linkedin.com/sharing/share-offsite/?url={{ share_url|urlencode }}" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+  <a class="sc-btn sc-btn--secondary sc-btn--sm" href="https://api.whatsapp.com/send?text={{ share_title|default:share_text|urlencode }}%20{{ share_url|urlencode }}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+  <button type="button" class="sc-btn sc-btn--secondary sc-btn--sm sc-share-instagram" title="Copies the link — paste it into Instagram">Instagram</button>
+  <button type="button" class="sc-btn sc-btn--secondary sc-btn--sm sc-share-copy">Copy link</button>
+  <button type="button" class="sc-btn sc-btn--secondary sc-btn--sm sc-share-native" hidden>Share…</button>
+</div>
+{% endwith %}
+<script>
+(function () {
+  if (window.__scShareInit) return;
+  window.__scShareInit = true;
+
+  function shareData(btn) {
+    const wrap = btn.closest(".sc-share");
+    return {
+      url: wrap.dataset.shareUrl,
+      title: wrap.dataset.shareTitle,
+      text: wrap.dataset.shareText,
+    };
+  }
+
+  async function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return;
+    }
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+  }
+
+  function flash(btn, label) {
+    const original = btn.textContent;
+    btn.textContent = label;
+    setTimeout(function () { btn.textContent = original; }, 2000);
+  }
+
+  document.addEventListener("click", function (event) {
+    const btn = event.target.closest(".sc-share-copy, .sc-share-instagram, .sc-share-native");
+    if (!btn) return;
+    const data = shareData(btn);
+    if (btn.classList.contains("sc-share-native")) {
+      navigator.share({ title: data.title, text: data.text, url: data.url }).catch(function () {});
+      return;
+    }
+    copyText(data.url).then(function () {
+      flash(btn, btn.classList.contains("sc-share-instagram") ? "Link copied — paste in Instagram" : "Link copied");
+    }).catch(function () {
+      flash(btn, "Copy failed");
+    });
+  });
+
+  document.querySelectorAll(".sc-share-native").forEach(function (btn) {
+    if (navigator.share) btn.hidden = false;
+  });
+})();
+</script>

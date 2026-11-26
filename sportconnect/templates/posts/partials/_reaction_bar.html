@@ -1,0 +1,27 @@
+{% load posts_tags %}
+{% get_reaction_choices as reaction_choices %}
+{% comment %}
+Reaction bar for a post. Rendered via {% render_reaction_bar post %}.
+
+Context (supplied by the inclusion tag):
+  post          Post instance
+  my_reactions  set of reaction_type values the current user has set
+  mode          "full" — submit form with labels | "summary" — emoji strip
+{% endcomment %}
+{% if mode == "summary" %}
+<span class="sc-post-card__reaction-emojis" aria-hidden="true">
+  {% for emoji, label, rtype in reaction_choices %}{% if rtype in my_reactions %}{{ emoji }}{% endif %}{% endfor %}
+</span>
+{% else %}
+<form method="post" action="{% url 'posts:post_react' post.pk %}" class="sc-post-card__reaction-form">
+  {% csrf_token %}
+  {% for emoji, label, rtype in reaction_choices %}
+  <button type="submit" name="reaction_type" value="{{ rtype }}"
+          class="sc-post-card__reaction{% if rtype in my_reactions %} sc-post-card__reaction--active{% endif %}"
+          data-reaction="{{ rtype }}" aria-pressed="{% if rtype in my_reactions %}true{% else %}false{% endif %}">
+    <span class="sc-post-card__reaction-emoji">{{ emoji }}</span>
+    <span class="sc-post-card__reaction-label">{{ label }}</span>
+  </button>
+  {% endfor %}
+</form>
+{% endif %}

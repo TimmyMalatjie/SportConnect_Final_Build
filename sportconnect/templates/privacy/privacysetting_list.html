@@ -1,0 +1,51 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}Privacy Settings - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'privacy:privacysetting_update' as ph_url %}
+{% include "includes/_page_header.html" with title="Privacy & data" subtitle="Control who can see your profile and how other members can interact with you." action_url=ph_url action_label="Edit settings" action_class="sc-btn--primary" %}
+
+<div class="sc-card-grid">
+  <article class="sc-card">
+    <div class="sc-card__body">
+      <h2 class="sc-card__title">Profile visibility</h2>
+      <p class="sc-card__text">{{ privacysetting.get_visibility_display }}</p>
+      <p class="sc-card__meta">Controls who can view your profile.</p>
+    </div>
+  </article>
+  <article class="sc-card">
+    <div class="sc-card__body">
+      <h2 class="sc-card__title">Messages</h2>
+      <p class="sc-card__text">{% if privacysetting.allow_messages %}Allowed{% else %}Not allowed{% endif %}</p>
+      <p class="sc-card__meta">Whether other members can message you. Messages are stored securely and are visible to our moderation team only when needed to keep the community safe.</p>
+    </div>
+  </article>
+  <article class="sc-card">
+    <div class="sc-card__body">
+      <h2 class="sc-card__title">Online status</h2>
+      <p class="sc-card__text">{% if privacysetting.show_online_status %}Visible{% else %}Hidden{% endif %}</p>
+      <p class="sc-card__meta">Whether other members can see when you are active.</p>
+    </div>
+  </article>
+  <article class="sc-card">
+    <div class="sc-card__body">
+      <h2 class="sc-card__title">Health data sharing</h2>
+      <p class="sc-card__text">{% if privacysetting.allow_health_data_sharing %}Allowed{% else %}Not allowed{% endif %}</p>
+      <p class="sc-card__meta">Sharing is off by default.</p>
+    </div>
+  </article>
+</div>
+
+<section class="sc-card">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Your privacy tools</h2>
+    <ul class="sc-list">
+      <li><a href="{% url 'privacy:dataexportrequest_list' %}">Request or download a copy of your data</a></li>
+      <li><a href="{% url 'privacy:datadeletionrequest_list' %}">Review your data deletion requests</a></li>
+      <li><a href="{% url 'privacy:consentrecord_list' %}">Review your consent records</a></li>
+      <li><a href="{% url 'privacy:legaldocument_list' %}">Read privacy and legal documents</a></li>
+    </ul>
+  </div>
+</section>
+{% endblock %}

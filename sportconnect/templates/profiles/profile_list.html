@@ -1,0 +1,67 @@
+{% extends "layouts/dashboard.html" %}
+{% load core_tags %}
+{% block title %}Athletes – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <h1>👥 Athletes &amp; Members</h1>
+  <a href="{% url 'profiles:profile_nearby' %}" class="sc-btn sc-btn--secondary sc-btn--sm">📍 Nearby</a>
+  {% if user.is_authenticated %}
+  <a href="{% url 'profiles:profile_update' %}" class="sc-btn sc-btn--secondary sc-btn--sm">✏️ Edit My Profile</a>
+  {% endif %}
+</div>
+
+{% include "includes/_search_bar.html" with q=search_form.q.value placeholder="Search by name or location…" %}
+
+{% if profile_list %}
+<div class="sc-card-grid">
+  {% for profile in profile_list %}
+  <div class="sc-card">
+    <div class="sc-card__body sc-card__body--center">
+
+      {% include "includes/_avatar.html" with avatar=profile.avatar name=profile.user|display_name size='lg' extra_class='sc-avatar--center' placeholder_class='sc-avatar--center-lg' %}
+
+      <h3 class="sc-card__title sc-card__title--flush">
+        {{ profile.user|display_name }}
+      </h3>
+      <p class="sc-text--sm sc-text--muted sc-mb-035">@{{ profile.user.username }}</p>
+
+      {% if profile.location and profile.show_location %}
+        <p class="sc-text--sm sc-text--muted">📍 {{ profile.location }}</p>
+      {% endif %}
+
+      {% if profile.bio %}
+        <p class="sc-card__text sc-mt-1" >{{ profile.bio|truncatewords:12 }}</p>
+      {% endif %}
+
+      {% with specs=profile.specializations.all %}
+        {% if specs %}
+        <div class="sc-tag-row sc-tag-row--center">
+          {% for s in specs|slice:":3" %}
+            <span class="sc-status sc-status--active sc-text-xs">{{ s.name }}</span>
+          {% endfor %}
+        </div>
+        {% endif %}
+      {% endwith %}
+
+    </div>
+    <div class="sc-card__footer sc-card__footer--center">
+      <a href="{% url 'profiles:profile_detail' profile.slug %}" class="sc-btn sc-btn--primary sc-btn--sm">View Profile</a>
+      {% if user.is_authenticated and user != profile.user %}
+        <form method="post" action="{% url 'connections:user_follow' profile.user.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">Follow</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% include "includes/_pagination.html" %}
+
+{% else %}
+{% include "includes/_empty_state.html" with icon="👥" headline="No athletes found." message="Athletes, coaches and enthusiasts will appear here as they join — or try different search keywords." %}
+{% if request.GET.q %}<p><a href="{% url 'profiles:profile_list' %}" class="sc-btn sc-btn--secondary">Clear search</a></p>{% endif %}
+{% endif %}
+{% endblock %}

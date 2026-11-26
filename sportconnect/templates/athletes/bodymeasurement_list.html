@@ -1,0 +1,28 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}Body Measurements - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'athletes:bodymeasurement_create' as ph_url %}
+{% include "includes/_page_header.html" with title="Body Measurements" action_url=ph_url action_label="Record Measurement" action_class="sc-btn--primary" %}
+
+{% if bodymeasurement_list %}
+<div class="sc-table-responsive">
+  <table class="sc-table">
+    <thead><tr><th>Date</th><th>Weight</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for measurement in bodymeasurement_list %}
+      <tr>
+        <td>{{ measurement.measured_on|date:"M d, Y" }}</td>
+        <td>{{ measurement.value }} {{ measurement.unit }}</td>
+        <td><a href="{% url 'athletes:bodymeasurement_detail' measurement.id %}" class="sc-btn sc-btn--text sc-btn--sm">View</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% include "includes/_empty_state.html" with icon="📏" headline="No measurements yet." message="Record body measurements to track changes over time." cta_url=ph_url cta_label="Record a measurement" %}
+{% endif %}
+{% endblock %}

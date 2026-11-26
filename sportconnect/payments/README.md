@@ -1,0 +1,1 @@
+Owns all money movement: Payment, Invoice, InvoiceLine, Refund, SubscriptionPlan, Subscription and PaymentWebhookEvent. Bookings, event registrations and subscriptions hold a payment foreign key; donations are payments with a purpose.

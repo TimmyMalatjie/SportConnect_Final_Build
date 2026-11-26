@@ -1,0 +1,12 @@
+{% comment %}
+Renders a single bound form field: label, widget, help text and errors.
+Usage: {% include "includes/_form_field.html" with field=form.title %}
+{% endcomment %}
+{% if field.is_hidden %}{{ field }}{% else %}
+<div class="sc-form__group{% if field.field.widget.input_type == 'checkbox' and not field.field.widget.allow_multiple_selected %} sc-form__group--check{% endif %}">
+  {{ field.label_tag }}{% if field.field.required %}<span class="sc-form__required" aria-hidden="true">*</span>{% endif %}
+  {{ field }}
+  {% if field.help_text %}<small class="sc-form__help">{{ field.help_text }}</small>{% endif %}
+  {% if field.errors %}<ul class="sc-form__errors" role="alert">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+</div>
+{% endif %}

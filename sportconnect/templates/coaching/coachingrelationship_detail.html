@@ -1,0 +1,205 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Coaching Relationship – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <a href="{% url 'coaching:coachingrelationship_list' %}" class="sc-link--back">&larr; Relationships</a>
+  <div class="sc-row">
+    {% if can_manage %}
+    <a href="{% url 'coaching:coachingrelationship_update' relationship.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit</a>
+    {% if relationship.status == 'active' %}
+    <form method="post" action="{% url 'coaching:coachingrelationship_pause' relationship.pk %}">
+      {% csrf_token %}<button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">Pause</button>
+    </form>
+    {% endif %}
+    {% if relationship.status == 'paused' %}
+    <form method="post" action="{% url 'coaching:coachingrelationship_resume' relationship.pk %}">
+      {% csrf_token %}<button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">Resume</button>
+    </form>
+    {% endif %}
+    {% if relationship.status != 'ended' %}
+    <form method="post" action="{% url 'coaching:coachingrelationship_end' relationship.pk %}">
+      {% csrf_token %}<button type="submit" class="sc-btn sc-btn--danger sc-btn--sm">End</button>
+    </form>
+    {% endif %}
+    {% endif %}
+  </div>
+
+  {% if client_metrics or client_load or client_records %}
+  <section class="sc-section">
+    <h2>Client Progress</h2>
+    <div class="sc-card">
+      <div class="sc-card__body">
+        {% if client_records %}
+        <h3 class="sc-card__title">Personal records</h3>
+        {% for record in client_records %}
+        <p>{{ record.metric_type.name }}: {{ record.value|floatformat:"-3" }} {{ record.unit }} · {{ record.achieved_on|sc_date }}</p>
+        {% endfor %}
+        {% endif %}
+        {% if client_load %}
+        <h3 class="sc-card__title sc-mt-075">Latest training load</h3>
+        {% for snapshot in client_load|slice:":5" %}
+        <p>{{ snapshot.recorded_on|sc_date }}: {{ snapshot.value|floatformat:"-2" }} {{ snapshot.unit }}</p>
+        {% endfor %}
+        {% endif %}
+        {% if client_metrics %}
+        <h3 class="sc-card__title sc-mt-075">Recent metrics</h3>
+        {% for metric in client_metrics|slice:":8" %}
+        <p>{{ metric.metric_type.name }}: {{ metric.value|floatformat:"-3" }} {{ metric.unit }} · {{ metric.recorded_on|sc_date }}</p>
+        {% endfor %}
+        {% endif %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
+</div>
+
+<div class="sc-card sc-mb-2" >
+  <div class="sc-card__body">
+    <dl class="sc-dl">
+      <dt>Coach</dt><dd>{{ relationship.coach|display_name }}</dd>
+      <dt>Client</dt><dd>{{ relationship.client|display_name }}</dd>
+      <dt>Focus</dt><dd>{{ relationship.get_focus_display }}</dd>
+      <dt>Status</dt><dd><span class="sc-status sc-status--{{ relationship.status }}">{{ relationship.get_status_display }}</span></dd>
+      {% if relationship.started_on %}<dt>Started</dt><dd>{{ relationship.started_on|sc_date }}</dd>{% endif %}
+      {% if relationship.rate_amount %}<dt>Rate</dt><dd>{{ relationship.rate_currency_code }} {{ relationship.rate_amount }}</dd>{% endif %}
+    </dl>
+    {% if relationship.goals %}<p class="sc-mt-2" ><strong>Goals:</strong> {{ relationship.goals|linebreaks }}</p>{% endif %}
+  </div>
+</div>
+
+<section class="sc-section">
+  <h2>Training Plan Assignments</h2>
+  {% if plan_assignments %}
+  <div class="sc-card">
+    <table class="sc-table">
+      <thead><tr class="sc-border-b">
+        <th>Plan</th>
+        <th>Status</th>
+        <th>Due</th>
+        {% if can_manage %}<th></th>{% endif %}
+      </tr></thead>
+      <tbody>
+        {% for a in plan_assignments %}
+        <tr class="sc-border-b">
+          <td>{{ a.plan }}</td>
+          <td><span class="sc-status sc-status--{{ a.status }}">{{ a.get_status_display }}</span></td>
+          <td>{{ a.due_on|sc_date|default:"–" }}</td>
+          {% if can_manage %}
+          <td class="sc-row">
+            <a href="{% url 'coaching:trainingplanassignment_update' relationship.pk a.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+            <form method="post" action="{% url 'coaching:trainingplanassignment_remove' relationship.pk a.pk %}" onsubmit="return confirm('Remove this plan assignment?')">
+              {% csrf_token %}<button type="submit" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger">Remove</button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="sc-empty-state"><p>No plans assigned.</p></div>
+  {% endif %}
+  {% if can_manage %}
+  <div class="sc-card sc-card--form sc-mt-075">
+    <form method="post" action="{% url 'coaching:trainingplanassignment_create' relationship.pk %}" class="sc-form">
+      {% csrf_token %}
+      <div class="sc-form__row">
+        <div class="sc-form__group">{{ assignment_form.plan.label_tag }}{{ assignment_form.plan }}</div>
+        <div class="sc-form__group">{{ assignment_form.due_on.label_tag }}{{ assignment_form.due_on }}</div>
+      </div>
+      <div class="sc-form__actions">
+        <button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Assign Plan</button>
+      </div>
+    </form>
+  </div>
+  {% endif %}
+</section>
+
+<section class="sc-section">
+  <h2>Milestones</h2>
+  {% if milestones %}
+  <div class="sc-card-grid">
+    {% for m in milestones %}
+    <div class="sc-card">
+      <div class="sc-card__body">
+        <h3 class="sc-card__title">{{ m.title }}</h3>
+        {% if m.description %}<p class="sc-card__text">{{ m.description }}</p>{% endif %}
+        {% if m.achieved %}<span class="sc-status sc-status--completed">Achieved {{ m.achieved_on|sc_date|default:"" }}</span>{% endif %}
+        {% if can_manage %}
+        <div class="sc-row sc-mt-1">
+          <form method="post" action="{% url 'coaching:clientmilestone_toggle' relationship.pk m.pk %}">
+            {% csrf_token %}<button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">{% if m.achieved %}Mark not achieved{% else %}Mark achieved{% endif %}</button>
+          </form>
+          <a href="{% url 'coaching:clientmilestone_update' relationship.pk m.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+          <form method="post" action="{% url 'coaching:clientmilestone_delete' relationship.pk m.pk %}" onsubmit="return confirm('Delete this milestone?')">
+            {% csrf_token %}<button type="submit" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger">Delete</button>
+          </form>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="sc-empty-state"><p>No milestones yet.</p></div>
+  {% endif %}
+  {% if can_manage %}
+  <div class="sc-card sc-card--form sc-mt-075">
+    <form method="post" action="{% url 'coaching:clientmilestone_create' relationship.pk %}" class="sc-form">
+      {% csrf_token %}
+      <div class="sc-form__row">
+        <div class="sc-form__group">{{ milestone_form.title.label_tag }}{{ milestone_form.title }}</div>
+        <div class="sc-form__group">{{ milestone_form.achieved_on.label_tag }}{{ milestone_form.achieved_on }}</div>
+      </div>
+      <div class="sc-form__group">{{ milestone_form.description.label_tag }}{{ milestone_form.description }}</div>
+      <div class="sc-form__actions">
+        <button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Add Milestone</button>
+      </div>
+    </form>
+  </div>
+  {% endif %}
+</section>
+
+<section class="sc-section">
+  <h2>Client Notes</h2>
+  {% if notes %}
+  <div class="sc-comments">
+    {% for note in notes %}
+    <div class="sc-comment">
+      <div class="sc-comment__body">
+        <strong>{{ note.author|display_name }}</strong>
+        {% if note.is_private %}<span class="sc-text--sm sc-text--muted">(private)</span>{% endif %}
+        <p>{{ note.body }}</p>
+        <small>{{ note.created_at|time_ago }}</small>
+        {% if can_manage or note.author == user %}
+        <span class="sc-row">
+          <a href="{% url 'coaching:clientnote_update' relationship.pk note.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+          <form method="post" action="{% url 'coaching:clientnote_delete' relationship.pk note.pk %}" onsubmit="return confirm('Delete this note?')">
+            {% csrf_token %}<button type="submit" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger">Delete</button>
+          </form>
+        </span>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="sc-empty-state"><p>No notes yet.</p></div>
+  {% endif %}
+  {% if can_manage %}
+  <div class="sc-card sc-card--form sc-mt-075">
+    <form method="post" action="{% url 'coaching:clientnote_create' relationship.pk %}" class="sc-form">
+      {% csrf_token %}
+      <div class="sc-form__group">{{ note_form.body.label_tag }}{{ note_form.body }}</div>
+      <div class="sc-form__group">{{ note_form.is_private.label_tag }}{{ note_form.is_private }}</div>
+      <div class="sc-form__actions">
+        <button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Add Note</button>
+      </div>
+    </form>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}Webhook endpoints - SportConnect{% endblock %}
+{% block dashboard_content %}
+{% url 'api:webhookendpoint_create' as ph_url %}
+{% include "includes/_page_header.html" with title="Webhook endpoints" subtitle="Manage where event notifications are delivered." action_url=ph_url action_label="Add webhook" action_class="sc-btn--primary" %}
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search endpoints…" %}
+{% include "includes/_status_tabs.html" %}
+{% if user.is_staff %}
+<form method="post" action="{% url 'api:webhook_deliveries_process' %}" class="sc-section">
+  {% csrf_token %}
+  <button type="submit" class="sc-btn sc-btn--secondary">Process pending deliveries</button>
+</form>
+{% endif %}
+{% if webhookendpoint_list %}
+<div class="sc-card-grid">
+  {% for endpoint in webhookendpoint_list %}
+  <article class="sc-card">
+    <div class="sc-card__body">
+      <h2 class="sc-card__title">{{ endpoint.description|default:endpoint.url }}</h2>
+      {% if endpoint.description %}<p class="sc-card__text">{{ endpoint.url }}</p>{% endif %}
+      <p class="sc-card__meta">{% if endpoint.is_active %}Active{% else %}Inactive{% endif %}</p>
+      {% if endpoint.subscribed_events %}
+      <p class="sc-card__meta">Events: {{ endpoint.subscribed_events|join:", " }}</p>
+      {% else %}
+      <p class="sc-card__meta">All events</p>
+      {% endif %}
+    </div>
+    <div class="sc-card__footer">
+      <a href="{% url 'api:webhookendpoint_update' pk=endpoint.pk %}" class="sc-btn sc-btn--secondary">Edit</a>
+      <a href="{% url 'api:webhookendpoint_delete' pk=endpoint.pk %}" class="sc-btn sc-btn--danger">Delete</a>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% url 'api:webhookendpoint_create' as cta_url %}
+{% include "includes/_empty_state.html" with icon="🪝" headline="No webhook endpoints yet." message="Receive real-time events like new posts and published events in your own systems." cta_url=cta_url cta_label="Add a webhook endpoint" %}
+{% endif %}
+
+<section class="sc-section">
+  <h2>Public API endpoints</h2>
+  <ul>
+    <li><a href="{% url 'api:public_health' %}">Health</a></li>
+    <li><a href="{% url 'api:public_events' %}">Events</a></li>
+    <li><a href="{% url 'api:public_jobs' %}">Jobs</a></li>
+    <li><a href="{% url 'api:public_articles' %}">Articles</a></li>
+  </ul>
+</section>
+{% endblock %}

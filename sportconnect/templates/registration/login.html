@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Log in - SportConnect{% endblock %}
+
+{% block content %}
+<div class="sc-container sc-auth-page">
+  <div class="sc-auth-card">
+    <h1>Log in to SportConnect</h1>
+    
+    <form method="post" class="sc-form">
+      {% csrf_token %}
+
+      {% include "includes/_form_fields.html" %}
+
+      <div class="sc-form__group">
+        <label class="sc-check-label" for="id_remember_me">
+          <input type="checkbox" name="remember_me" id="id_remember_me">
+          Remember me for 14 days
+        </label>
+      </div>
+
+      <div class="sc-form__actions">
+        <button type="submit" class="sc-btn sc-btn--primary">Log in</button>
+      </div>
+    </form>
+    
+    <div class="sc-auth__links">
+      <p>Don't have an account? <a href="{% url 'accounts:signup' %}">Sign up</a></p>
+      <p><a href="{% url 'accounts:password_reset' %}">Forgot your password?</a></p>
+    </div>
+  </div>
+</div>
+{% endblock %}

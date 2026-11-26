@@ -1,0 +1,497 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% load core_tags marketing_tags %}
+{% block title %}{{ event.title }} – SportConnect{% endblock %}
+{% block meta_description %}{{ event.meta_description|default:event.summary|default:event.description|striptags|truncatechars:300 }}{% endblock %}
+{% block og_type %}event{% endblock %}
+{% block og_title %}{{ event.meta_title|default:event.title }}{% endblock %}
+{% block og_description %}{{ event.meta_description|default:event.summary|default:event.description|striptags|truncatechars:300 }}{% endblock %}
+{% block og_url %}{{ request.build_absolute_uri }}{% endblock %}
+{% block twitter_title %}{{ event.meta_title|default:event.title }}{% endblock %}
+{% block twitter_description %}{{ event.meta_description|default:event.summary|default:event.description|striptags|truncatechars:300 }}{% endblock %}
+{% block twitter_card %}{% if social_image_url %}summary_large_image{% else %}summary{% endif %}{% endblock %}
+{% block extra_head %}
+{% if structured_data %}<script type="application/ld+json">{% json_ld structured_data %}</script>{% endif %}
+{% if event.visibility != "public" or event.status != "published" %}<meta name="robots" content="noindex,nofollow">{% endif %}
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <a href="{% url 'events:event_list' %}" class="sc-link--back">&larr; Events</a>
+  <div class="sc-flex sc-row">
+    <span class="sc-status sc-status--{{ event.status }}">{{ event.get_status_display }}</span>
+    {% if user.is_authenticated %}
+    <a href="{% url 'events:event_chat' event.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">Event chat</a>
+    {% endif %}
+    {% if can_manage %}
+    <a href="{% url 'events:event_manage' event.slug %}" class="sc-btn sc-btn--primary sc-btn--sm">Manage event</a>
+    <a href="{% url 'events:event_update' event.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit</a>
+    <a href="{% url 'events:event_delete' event.slug %}" class="sc-btn sc-btn--danger sc-btn--sm">Delete</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="sc-card sc-mb-2" >
+  <div class="sc-card__body">
+    <p class="sc-text--sm sc-text--muted">{{ event.get_event_type_display }}</p>
+    <h1 class="sc-title-xl">{{ event.title }}</h1>
+    <dl class="sc-dl">
+      <dt>Starts</dt><dd>{{ event.starts_at|sc_datetime }}</dd>
+      {% if event.ends_at %}<dt>Ends</dt><dd>{{ event.ends_at|sc_datetime }}</dd>{% endif %}
+      {% if event.team %}<dt>Team</dt><dd><a href="{% url 'teams:team_detail' event.team.slug %}">{{ event.team.name }}</a></dd>{% endif %}
+      {% if event.place_name %}<dt>Location</dt><dd>{{ event.place_name }}</dd>{% endif %}
+      {% if event.organizer %}<dt>Organiser</dt><dd>{{ event.organizer|display_name }}</dd>{% endif %}
+      {% if event.capacity %}<dt>Capacity</dt><dd>{{ event.capacity }}</dd>{% endif %}
+      {% if event.expected_participants %}<dt>Expected participants</dt><dd>{{ event.expected_participants }}</dd>{% endif %}
+      {% if event.registration_deadline %}<dt>Registration deadline</dt><dd>{{ event.registration_deadline|sc_datetime }}</dd>{% endif %}
+      {% if event.entry_fee %}<dt>Entry fee</dt><dd>{{ event.fee_currency_code }} {{ event.entry_fee }}</dd>{% endif %}
+    </dl>
+    <p id="event-countdown" class="sc-card__meta" data-start="{{ event.starts_at|date:'c' }}"></p>
+    <p class="sc-text--sm">
+      {% if event.latitude and event.longitude %}
+      <a href="https://www.google.com/maps/search/?api=1&query={{ event.latitude }},{{ event.longitude }}" target="_blank" rel="noopener" class="sc-link">View on map</a>
+      {% endif %}
+    </p>
+    {% if event.latitude and event.longitude %}
+    <iframe
+      title="Event location map"
+      src="https://maps.google.com/maps?q={{ event.latitude }},{{ event.longitude }}&z=14&output=embed"
+      class="sc-embed-frame sc-embed-frame--h280 sc-mt-075"
+      loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+    {% endif %}
+    {% if weather_snapshot %}
+    <div class="sc-alert {% if weather_alert %}sc-alert--warning{% else %}sc-alert--info{% endif %} sc-mt-075">
+      <strong>Weather:</strong> {{ weather_snapshot.temperature_c }}&deg;C, {{ weather_snapshot.condition }}
+      <span class="sc-text--sm sc-text--muted">(as at {{ weather_snapshot.recorded_at|sc_datetime }})</span>
+      {% if weather_alert %}<div class="sc-text--sm sc-mt-025">Poor weather expected &ndash; check conditions before travelling.</div>{% endif %}
+    </div>
+    {% endif %}
+    {% if event.description %}<p class="sc-mt-2" >{{ event.description }}</p>{% endif %}
+    {% if event.rules %}<h3 class="sc-mt-2" >Rules and requirements</h3><p>{{ event.rules|linebreaksbr }}</p>{% endif %}
+    {% if event.parking_info %}<h3 class="sc-mt-2" >Parking and logistics</h3><p>{{ event.parking_info|linebreaksbr }}</p>{% if event.logistics %}<p>{{ event.logistics|linebreaksbr }}</p>{% endif %}{% elif event.logistics %}<h3 class="sc-mt-2" >Logistics</h3><p>{{ event.logistics|linebreaksbr }}</p>{% endif %}
+    {% if event.course_profile_url %}<p><a href="{{ event.course_profile_url }}" target="_blank" rel="noopener" class="sc-btn sc-btn--secondary sc-btn--sm">View course profile</a></p>{% endif %}
+  </div>
+  <div class="sc-card__footer">
+    {% if event.registration_url %}
+    <a href="{{ event.registration_url }}" target="_blank" rel="noopener" class="sc-btn sc-btn--primary">Register externally</a>
+    {% endif %}
+    <a href="{% url 'events:event_calendar' event.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">Add to calendar</a>
+    <a href="https://calendar.google.com/calendar/render?action=TEMPLATE&text={{ event.title|urlencode }}&dates={% if event.starts_at %}{{ event.starts_at|date:'Ymd' }}T{{ event.starts_at|date:'His' }}Z{% endif %}/{% if event.ends_at %}{{ event.ends_at|date:'Ymd' }}T{{ event.ends_at|date:'His' }}Z{% else %}{{ event.starts_at|date:'Ymd' }}T{{ event.starts_at|date:'His' }}Z{% endif %}&details={{ event.summary|default:event.description|urlencode }}&location={{ event.place_name|urlencode }}" target="_blank" rel="noopener" class="sc-btn sc-btn--text sc-btn--sm">Google Calendar</a>
+    {% if event.visibility == "public" and event.status == "published" %}
+    {% include "includes/_share_buttons.html" with share_title=event.meta_title|default:event.title share_text=event.summary|default:event.description|striptags|truncatechars:160 %}
+    {% endif %}
+    {% if user.is_authenticated %}
+      {% if registration %}
+        <span class="sc-status sc-status--{{ registration.status }}">{{ registration.get_status_display }}</span>
+        {% if registration.payment and registration.payment.status == 'pending' %}
+        <a href="{% url 'payments:payment_detail' registration.payment.public_id %}" class="sc-btn sc-btn--primary sc-btn--sm">Complete payment</a>
+        {% endif %}
+        <form method="post" action="{% url 'events:event_rsvp' event.slug %}">
+          {% csrf_token %}<input type="hidden" name="status" value="cancelled">
+          <button type="submit" class="sc-btn sc-btn--danger sc-btn--sm">Cancel RSVP</button>
+        </form>
+      {% elif event.status == 'published' %}
+        <form method="post" action="{% url 'events:event_rsvp' event.slug %}">
+          {% csrf_token %}<input type="hidden" name="status" value="going">
+          <button type="submit" class="sc-btn sc-btn--primary">RSVP – Going</button>
+        </form>
+        <form method="post" action="{% url 'events:event_rsvp' event.slug %}">
+          {% csrf_token %}<input type="hidden" name="status" value="interested">
+          <button type="submit" class="sc-btn sc-btn--secondary">Interested</button>
+        </form>
+      {% endif %}
+    {% else %}
+      <a href="{% url 'accounts:login' %}" class="sc-btn sc-btn--primary">Log in to RSVP</a>
+    {% endif %}
+  </div>
+</div>
+
+{% ad_slot "event_detail" %}
+
+{% if event_sponsors %}
+<section class="sc-section">
+  <h2>Event partners</h2>
+  <div class="sc-row sc-row--spaced sc-flex--wrap">
+    {% for sponsorship in event_sponsors %}
+    <span class="sc-status sc-status--active">{{ sponsorship.sponsor.name }}</span>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if can_manage %}
+<section class="sc-section">
+  <h2>Organizer analytics</h2>
+  <div class="sc-card">
+    <div class="sc-card__body sc-grid-auto-120">
+      <div><strong>{{ organizer_analytics.registrations }}</strong><br><span class="sc-text--sm sc-text--muted">Registrations</span></div>
+      <div><strong>{{ organizer_analytics.going }}</strong><br><span class="sc-text--sm sc-text--muted">Going</span></div>
+      <div><strong>{{ organizer_analytics.attended }}</strong><br><span class="sc-text--sm sc-text--muted">Attended</span></div>
+      <div><strong>{{ organizer_analytics.results }}</strong><br><span class="sc-text--sm sc-text--muted">Results</span></div>
+      <div><strong>{{ organizer_analytics.certificates }}</strong><br><span class="sc-text--sm sc-text--muted">Certificates</span></div>
+      <div><strong>{{ organizer_analytics.volunteers }}</strong><br><span class="sc-text--sm sc-text--muted">Volunteer signups</span></div>
+    </div>
+  </div>
+  <a href="{% url 'marketing:sponsorship_create' %}?type=event&id={{ event.pk }}" class="sc-btn sc-btn--secondary sc-btn--sm sc-mt-075">Manage sponsors</a>
+</section>
+{% endif %}
+
+{% if updates %}
+<section class="sc-section">
+  <h2>Updates</h2>
+  <div class="sc-feed">
+    {% for update in updates %}
+    <div class="sc-card">
+      <div class="sc-card__body">
+        <p>{{ update.body }}</p>
+        <p class="sc-text--sm sc-text--muted">{{ update.author|display_name }} · {{ update.created_at|time_ago }}</p>
+        {% if can_manage %}
+        <span class="sc-row">
+          <a href="{% url 'events:eventupdate_update' event.slug update.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+          <form method="post" action="{% url 'events:eventupdate_delete' event.slug update.pk %}" onsubmit="return confirm('Delete this update?')">
+            {% csrf_token %}<button type="submit" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger">Delete</button>
+          </form>
+        </span>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if can_manage %}
+<section class="sc-section">
+  <h2>Post Update</h2>
+  <div class="sc-card sc-card--form">
+    <form method="post" action="{% url 'events:event_update_create' event.slug %}" class="sc-form">
+      {% csrf_token %}
+      <div class="sc-form__group">
+        <label for="id_body">Update message</label>
+        {{ update_form.body }}
+      </div>
+      <div class="sc-form__actions">
+        <button type="submit" class="sc-btn sc-btn--primary">Post Update</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section class="sc-section">
+  <h2>Add Result</h2>
+  <div class="sc-card sc-card--form">
+    <form method="post" action="{% url 'events:event_result_create' event.slug %}" class="sc-form">
+      {% csrf_token %}
+      <div class="sc-form__row">
+        <div class="sc-form__group">{{ result_form.user.label_tag }}{{ result_form.user }}</div>
+        <div class="sc-form__group">{{ result_form.position.label_tag }}{{ result_form.position }}</div>
+      </div>
+      <div class="sc-form__row">
+        <div class="sc-form__group">{{ result_form.finish_time.label_tag }}{{ result_form.finish_time }}</div>
+        <div class="sc-form__group">{{ result_form.is_personal_best.label_tag }}{{ result_form.is_personal_best }}</div>
+      </div>
+      <div class="sc-form__actions">
+        <button type="submit" class="sc-btn sc-btn--primary">Save Result</button>
+      </div>
+    </form>
+  </div>
+</section>
+{% endif %}
+
+{% if results %}
+<section class="sc-section">
+  <h2>Results</h2>
+  <div class="sc-card">
+    <table class="sc-table">
+      <thead><tr class="sc-border-b">
+        <th>Pos</th>
+        <th>Athlete</th>
+        <th>Time</th>
+        <th>PB</th>
+        {% if can_manage %}<th></th>{% endif %}
+      </tr></thead>
+      <tbody>
+        {% for result in results %}
+        <tr class="sc-border-b">
+          <td>{{ result.position|default:"–" }}</td>
+          <td>{{ result.user|display_name }}</td>
+          <td>{{ result.finish_time|default:"–" }}</td>
+          <td>{% if result.is_personal_best %}🏅{% endif %}</td>
+          {% if can_manage %}
+          <td class="sc-row">
+            <a href="{% url 'events:eventresult_update' event.slug result.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+            <form method="post" action="{% url 'events:eventresult_delete' event.slug result.pk %}" onsubmit="return confirm('Delete this result?')">
+              {% csrf_token %}<button type="submit" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger">Delete</button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+{% if gallery_items %}
+<section class="sc-section">
+  <h2>Gallery</h2>
+  <div class="sc-card-grid">
+    {% for item in gallery_items %}
+    <div class="sc-card">
+      <img src="{{ item.media.file.url }}" alt="{{ item.caption|default:'Event photo' }}" loading="lazy" style="width:100%;border-radius:8px">
+      <div class="sc-card__body">
+        {% if item.caption %}<p>{{ item.caption }}</p>{% endif %}
+        {% if can_manage %}
+        <span class="sc-row">
+          <a href="{% url 'events:eventgalleryitem_update' event.slug item.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+          <form method="post" action="{% url 'events:eventgalleryitem_delete' event.slug item.pk %}" onsubmit="return confirm('Remove this photo from the gallery?')">
+            {% csrf_token %}<button type="submit" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger">Remove</button>
+          </form>
+        </span>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if can_manage %}
+<section class="sc-section">
+  <h2>Add Gallery Photo</h2>
+  <div class="sc-card sc-card--form">
+    <form method="post" action="{% url 'events:event_gallery_add' event.slug %}" enctype="multipart/form-data" class="sc-form">
+      {% csrf_token %}
+      <div class="sc-form__row">
+        <div class="sc-form__group">{{ gallery_form.image.label_tag }}{{ gallery_form.image }}</div>
+        <div class="sc-form__group">{{ gallery_form.caption.label_tag }}{{ gallery_form.caption }}</div>
+      </div>
+      <div class="sc-form__group">{{ gallery_form.position.label_tag }}{{ gallery_form.position }}</div>
+      <div class="sc-form__actions">
+        <button type="submit" class="sc-btn sc-btn--primary">Add Photo</button>
+      </div>
+    </form>
+  </div>
+</section>
+{% endif %}
+
+{% if certificates %}
+<section class="sc-section">
+  <h2>Certificates</h2>
+  <div class="sc-card">
+    <table class="sc-table">
+      <thead><tr class="sc-border-b">
+        <th>Athlete</th>
+        <th>Certificate #</th>
+        <th>Issued</th>
+        <th></th>
+      </tr></thead>
+      <tbody>
+        {% for cert in certificates %}
+        <tr class="sc-border-b">
+          <td>{{ cert.user|display_name }}</td>
+          <td>{{ cert.certificate_number }}</td>
+          <td>{{ cert.issued_on|sc_date|default:"–" }}</td>
+          <td>{% if cert.file %}<a href="{{ cert.file.file.url }}" target="_blank" rel="noopener" class="sc-btn sc-btn--text sc-btn--sm">View</a>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+{% if can_manage %}
+<section class="sc-section">
+  <h2>Issue Certificate</h2>
+  <div class="sc-card sc-card--form">
+    <form method="post" action="{% url 'events:event_certificate_create' event.slug %}" enctype="multipart/form-data" class="sc-form">
+      {% csrf_token %}
+      <div class="sc-form__row">
+        <div class="sc-form__group">{{ certificate_form.user.label_tag }}{{ certificate_form.user }}</div>
+        <div class="sc-form__group">{{ certificate_form.certificate_number.label_tag }}{{ certificate_form.certificate_number }}</div>
+      </div>
+      <div class="sc-form__row">
+        <div class="sc-form__group">{{ certificate_form.issued_on.label_tag }}{{ certificate_form.issued_on }}</div>
+        <div class="sc-form__group">{{ certificate_form.file.label_tag }}{{ certificate_form.file }}</div>
+      </div>
+      <div class="sc-form__actions">
+        <button type="submit" class="sc-btn sc-btn--primary">Issue Certificate</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section class="sc-section">
+  <h2>Add Volunteer Shift</h2>
+  <div class="sc-card sc-card--form">
+    <form method="post" action="{% url 'events:volunteer_shift_create' event.slug %}" class="sc-form">
+      {% csrf_token %}
+      <div class="sc-form__row">
+        <div class="sc-form__group">{{ shift_form.title.label_tag }}{{ shift_form.title }}</div>
+        <div class="sc-form__group">{{ shift_form.slots.label_tag }}{{ shift_form.slots }}</div>
+      </div>
+      <div class="sc-form__row">
+        <div class="sc-form__group">{{ shift_form.starts_at.label_tag }}{{ shift_form.starts_at }}</div>
+        <div class="sc-form__group">{{ shift_form.ends_at.label_tag }}{{ shift_form.ends_at }}</div>
+      </div>
+      <div class="sc-form__actions">
+        <button type="submit" class="sc-btn sc-btn--primary">Add Shift</button>
+      </div>
+    </form>
+  </div>
+</section>
+{% endif %}
+
+{% if volunteer_shifts %}
+<section class="sc-section">
+  <h2>Volunteer Shifts</h2>
+  <div class="sc-feed">
+    {% for shift in volunteer_shifts %}
+    <div class="sc-card">
+      <div class="sc-card__body">
+        <strong>{{ shift.title }}</strong>
+        <p class="sc-text--sm sc-text--muted">{{ shift.starts_at|date:"j M, H:i" }} – {{ shift.ends_at|date:"H:i" }} · {{ shift.signups.count }}/{{ shift.slots }} filled</p>
+        {% if can_manage %}
+        <span class="sc-row">
+          <a href="{% url 'events:volunteershift_update' event.slug shift.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+          <form method="post" action="{% url 'events:volunteershift_delete' event.slug shift.pk %}" onsubmit="return confirm('Delete this shift? Shifts with signups cannot be deleted.')">
+            {% csrf_token %}<button type="submit" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger">Delete</button>
+          </form>
+        </span>
+        {% endif %}
+      </div>
+      <div class="sc-card__footer">
+        {% if user.is_authenticated %}
+          {% if shift.pk in my_volunteer_signups %}
+            <form method="post" action="{% url 'events:volunteer_signup_cancel' event.slug shift.pk %}">
+              {% csrf_token %}<button type="submit" class="sc-btn sc-btn--danger sc-btn--sm">Cancel signup</button>
+            </form>
+          {% else %}
+            <form method="post" action="{% url 'events:volunteer_signup_create' event.slug shift.pk %}">
+              {% csrf_token %}<button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Sign up</button>
+            </form>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="sc-section">
+  <h2>Carpool</h2>
+  {% if carpool_offers %}
+  <div class="sc-feed">
+    {% for offer in carpool_offers %}
+    <div class="sc-card">
+      <div class="sc-card__body">
+        <strong>{{ offer.driver|display_name }}</strong>
+        <p class="sc-text--sm sc-text--muted">
+          Leaves {{ offer.leaves_at|sc_datetime }}{% if offer.leaves_from %} from {{ offer.leaves_from }}{% endif %}
+          &middot; {{ offer.passengers.count }}/{{ offer.seats_available }} seats filled
+        </p>
+        {% if offer.notes %}<p>{{ offer.notes }}</p>{% endif %}
+        <p class="sc-text--sm sc-text--muted">Passengers: {% for passenger in offer.passengers.all %}{{ passenger.user.username }}{% if not forloop.last %}, {% endif %}{% empty %}None yet{% endfor %}</p>
+      </div>
+      <div class="sc-card__footer sc-flex sc-row">
+        {% if user.is_authenticated %}
+          {% if offer.pk in my_carpool_seat_ids %}
+            <form method="post" action="{% url 'events:carpool_leave' event.slug offer.pk %}">
+              {% csrf_token %}<button type="submit" class="sc-btn sc-btn--danger sc-btn--sm">Leave seat</button>
+            </form>
+          {% elif offer.pk in my_carpool_offer_ids %}
+            <span class="sc-text--sm sc-text--muted">Your offer</span>
+            <form method="post" action="{% url 'events:carpool_offer_delete' event.slug offer.pk %}">
+              {% csrf_token %}<button type="submit" class="sc-btn sc-btn--danger sc-btn--sm">Remove</button>
+            </form>
+          {% elif offer.passengers.count < offer.seats_available %}
+            <form method="post" action="{% url 'events:carpool_join' event.slug offer.pk %}">
+              {% csrf_token %}<button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Request seat</button>
+            </form>
+          {% else %}
+            <span class="sc-text--sm sc-text--muted">Full</span>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="sc-text--muted">No carpool offers yet.</p>
+  {% endif %}
+
+  {% if user.is_authenticated %}
+  <div class="sc-card sc-card--form sc-mt-2" >
+    <form method="post" action="{% url 'events:carpool_offer_create' event.slug %}" class="sc-form">
+      {% csrf_token %}
+      <div class="sc-form__row">
+        <div class="sc-form__group">{{ carpool_form.leaves_at.label_tag }}{{ carpool_form.leaves_at }}</div>
+        <div class="sc-form__group">{{ carpool_form.seats_available.label_tag }}{{ carpool_form.seats_available }}</div>
+      </div>
+      <div class="sc-form__group">{{ carpool_form.leaves_from.label_tag }}{{ carpool_form.leaves_from }}</div>
+      <div class="sc-form__group">{{ carpool_form.notes.label_tag }}{{ carpool_form.notes }}</div>
+      <div class="sc-form__actions">
+        <button type="submit" class="sc-btn sc-btn--primary">Offer a lift</button>
+      </div>
+    </form>
+  </div>
+  {% endif %}
+</section>
+
+{% if can_manage and attendee_list %}
+<section class="sc-section">
+  <h2>Attendees</h2>
+  <div class="sc-card">
+    <table class="sc-table">
+      <thead><tr class="sc-border-b">
+        <th>Name</th>
+        <th>Status</th>
+        <th></th>
+      </tr></thead>
+      <tbody>
+        {% for registration in attendee_list %}
+        <tr class="sc-border-b">
+          <td>{{ registration.user|display_name }}</td>
+          <td><span class="sc-status sc-status--{{ registration.status }}">{{ registration.get_status_display }}</span></td>
+          <td>
+            <form class="sc-d-flex sc-gap-025" method="post" action="{% url 'events:event_registration_status' event.slug registration.pk %}">
+              {% csrf_token %}
+              <select name="status" class="sc-input sc-input--sm">
+                {% for value, label in registration_statuses %}
+                <option value="{{ value }}" {% if registration.status == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">Save</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+<script>
+(function () {
+  const countdown = document.getElementById("event-countdown");
+  if (!countdown) return;
+  const startsAt = new Date(countdown.dataset.start);
+  function updateCountdown() {
+    const remaining = startsAt.getTime() - Date.now();
+    if (remaining <= 0) {
+      countdown.textContent = "Event has started";
+      return;
+    }
+    const days = Math.floor(remaining / 86400000);
+    const hours = Math.floor((remaining % 86400000) / 3600000);
+    const minutes = Math.floor((remaining % 3600000) / 60000);
+    countdown.textContent = `Starts in ${days}d ${hours}h ${minutes}m`;
+  }
+  updateCountdown();
+  setInterval(updateCountdown, 60000);
+})();
+</script>
+{% endblock %}

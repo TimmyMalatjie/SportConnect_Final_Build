@@ -1,0 +1,29 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}{% if joblisting %}Edit Job{% else %}Post Job{% endif %} - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  {% if joblisting %}
+  <a href="{% url 'jobs:joblisting_detail' joblisting.slug %}" class="sc-link--back">&larr; Back to listing</a>
+  {% else %}
+  <a href="{% url 'jobs:joblisting_list' %}" class="sc-link--back">&larr; Back to jobs</a>
+  {% endif %}
+  <h1>{% if joblisting %}Edit listing{% else %}Post a listing{% endif %}</h1>
+</div>
+
+<div class="sc-card sc-card--form">
+  <form method="post" class="sc-form">
+    {% csrf_token %}
+    {% include "includes/_form_fields.html" %}
+    <div class="sc-form__actions">
+      <button type="submit" class="sc-btn sc-btn--primary">{% if joblisting %}Save changes{% else %}Post listing{% endif %}</button>
+      {% if joblisting %}
+      <a href="{% url 'jobs:joblisting_detail' joblisting.slug %}" class="sc-btn sc-btn--secondary">Cancel</a>
+      {% else %}
+      <a href="{% url 'jobs:joblisting_list' %}" class="sc-btn sc-btn--secondary">Cancel</a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+{% endblock %}

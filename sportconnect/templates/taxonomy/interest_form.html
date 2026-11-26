@@ -1,0 +1,24 @@
+{% extends 'layouts/dashboard.html' %}
+{% load static %}
+
+{% block title %}{% if interest %}Edit Interest{% else %}Add Interest{% endif %} - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <a href="{% url 'taxonomy:interest_list' %}" class="sc-link--back">&larr; Back</a>
+  <h1>{% if interest %}Edit Interest{% else %}Add Interest{% endif %}</h1>
+</div>
+
+<div class="sc-card sc-card--form">
+  <form method="post" class="sc-form">
+    {% csrf_token %}
+
+    {% include "includes/_form_fields.html" %}
+
+    <div class="sc-form__actions">
+      <button type="submit" class="sc-btn sc-btn--primary">Save</button>
+      <a href="{% url 'taxonomy:interest_list' %}" class="sc-btn sc-btn--secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,185 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Manage {{ event.title }} - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <a href="{{ event.get_absolute_url }}" class="sc-link--back">&larr; {{ event.title }}</a>
+    <h1>Manage {{ event.title }}</h1>
+    <p>{{ event.starts_at|sc_datetime }} · {{ event.get_status_display }}</p>
+  </div>
+  <div class="sc-row sc-flex--wrap">
+    <a href="{% url 'events:event_update' event.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit event</a>
+    <a href="{% url 'events:event_chat' event.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">Event chat</a>
+    <a href="{% url 'events:event_calendar' event.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">Calendar</a>
+  </div>
+</div>
+
+<section class="sc-card-grid">
+  {% for value, label in reg_status_choices %}
+  {% if value != 'cancelled' %}
+  {% include "includes/_stat_card.html" with meta=label value=status_counts|get_item:value|default:0 %}
+  {% endif %}
+  {% endfor %}
+  {% include "includes/_stat_card.html" with meta="Revenue collected" value=revenue %}
+</section>
+
+<section class="sc-section">
+  <div class="sc-page-header sc-mb-075">
+    <h2>Registrants</h2>
+  </div>
+  {% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search registrants…" %}
+  <div class="sc-tabs" role="tablist" aria-label="Registration status">
+    <a href="?" class="sc-tab {% if not reg_status %}sc-tab--active{% endif %}">All</a>
+    {% for value, label in reg_status_choices %}
+    <a href="?reg_status={{ value }}" class="sc-tab {% if reg_status == value %}sc-tab--active{% endif %}">{{ label }} ({{ status_counts|get_item:value|default:0 }})</a>
+    {% endfor %}
+  </div>
+
+  {% if registrations %}
+  <div class="sc-card" data-bulk-scope data-bulk-name="registration_ids">
+      <div class="sc-table-responsive">
+        <table class="sc-table">
+          <thead>
+            <tr><th></th><th>Name</th><th>Status</th><th>Payment</th><th>Registered</th><th>Actions</th></tr>
+          </thead>
+          <tbody>
+            {% for reg in registrations %}
+            <tr>
+              <td>
+                {% if reg.status == 'going' %}
+                <input type="checkbox" name="registration_ids" value="{{ reg.pk }}" form="event-checkin-form" data-bulk-item>
+                {% endif %}
+              </td>
+              <td>{{ reg.user|display_name }}</td>
+              <td><span class="sc-status sc-status--{{ reg.status }}">{{ reg.get_status_display }}</span></td>
+              <td>
+                {% if reg.payment %}
+                  {{ reg.payment.amount }} {{ reg.payment.currency_code }} · {{ reg.payment.get_status_display }}
+                  <a href="{% url 'payments:payment_detail' reg.payment.public_id %}" class="sc-btn sc-btn--text sc-btn--sm">View</a>
+                {% else %}—{% endif %}
+              </td>
+              <td>{{ reg.created_at|sc_datetime }}</td>
+              <td>
+                <form method="post" action="{% url 'events:event_registration_status' event.slug reg.pk %}" class="sc-inline">
+                  {% csrf_token %}
+                  <select name="status" class="sc-input sc-input--sm" onchange="this.form.submit()">
+                    {% for value, label in reg_status_choices %}
+                    <option value="{{ value }}" {% if reg.status == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                  </select>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    <div class="sc-card__footer">
+      <form method="post" action="{% url 'events:event_checkin' event.slug %}" id="event-checkin-form">
+        {% csrf_token %}
+        <button type="submit" class="sc-btn sc-btn--primary sc-btn--sm" onclick="return confirm('Check in selected attendees?')">Check in selected</button>
+      </form>
+      {% include "includes/_bulk_bar.html" with bulk_url=checkin_url noun="attendees" actions=checkin_actions %}
+    </div>
+  </div>
+  {% else %}
+  {% include "includes/_empty_state.html" with message="No registrations match this filter." %}
+  {% endif %}
+</section>
+
+{% if unpaid_regs %}
+<section class="sc-section">
+  <h2>Outstanding payments</h2>
+  <div class="sc-card">
+    <ul class="sc-list--plain">
+      {% for reg in unpaid_regs %}
+      <li class="sc-item-row sc-item-row--between">
+        <span>{{ reg.user|display_name }} — {{ reg.payment.amount }} {{ reg.payment.currency_code }} ({{ reg.payment.get_status_display }})</span>
+        <a href="{% url 'payments:payment_detail' reg.payment.public_id %}" class="sc-btn sc-btn--text sc-btn--sm">View payment</a>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+{% endif %}
+
+<div class="sc-grid sc-grid--2col">
+  <section class="sc-section">
+    <div class="sc-page-header sc-mb-075">
+      <h2>Results</h2>
+      <a href="{% url 'events:event_result_create' event.slug %}" class="sc-btn sc-btn--primary sc-btn--sm">Add result</a>
+    </div>
+    {% for result in results %}
+    <div class="sc-item-row sc-item-row--between">
+      <div>
+        <p class="sc-text-bold-m0">{{ result.user|display_name }}</p>
+        <p class="sc-text--sm sc-text--muted">{% if result.position %}P{{ result.position }}{% endif %}{% if result.finish_time %} · {{ result.finish_time }}{% endif %}{% if result.is_personal_best %} · PB{% endif %}</p>
+      </div>
+      <a href="{% url 'events:eventresult_update' event.slug result.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+    </div>
+    {% empty %}
+    <p class="sc-text--muted sc-text--sm">No results recorded.</p>
+    {% endfor %}
+
+    <h3 class="sc-mt-3">Certificates</h3>
+    <a href="{% url 'events:event_certificate_create' event.slug %}" class="sc-btn sc-btn--primary sc-btn--sm">Issue certificate</a>
+    {% for cert in certificates %}
+    <div class="sc-item-row sc-item-row--between">
+      <div>
+        <p class="sc-text-bold-m0">{{ cert.user|display_name }}</p>
+        <p class="sc-text--sm sc-text--muted">{{ cert.certificate_number }} · {{ cert.issued_on|sc_date }}</p>
+      </div>
+    </div>
+    {% empty %}
+    <p class="sc-text--muted sc-text--sm sc-mt-1">No certificates issued.</p>
+    {% endfor %}
+  </section>
+
+  <section class="sc-section">
+    <div class="sc-page-header sc-mb-075">
+      <h2>Communications</h2>
+      <a href="{% url 'events:event_update_create' event.slug %}" class="sc-btn sc-btn--primary sc-btn--sm">Post update</a>
+    </div>
+    {% for update in updates %}
+    <div class="sc-card sc-mb-1">
+      <div class="sc-card__body">
+        <p>{{ update.body|truncatewords:30 }}</p>
+        <p class="sc-card__meta">{{ update.author|display_name }} · {{ update.created_at|sc_datetime }}</p>
+      </div>
+    </div>
+    {% empty %}
+    <p class="sc-text--muted sc-text--sm">No updates posted.</p>
+    {% endfor %}
+
+    <h3 class="sc-mt-3">Volunteer shifts</h3>
+    <a href="{% url 'events:volunteer_shift_create' event.slug %}" class="sc-btn sc-btn--primary sc-btn--sm">New shift</a>
+    {% for shift in shifts %}
+    <div class="sc-item-row sc-item-row--between">
+      <div>
+        <p class="sc-text-bold-m0">{{ shift.title }}</p>
+        <p class="sc-text--sm sc-text--muted">{{ shift.starts_at|sc_datetime }} · {{ shift.signups.count }}/{{ shift.slots }} signed up</p>
+      </div>
+      <a href="{% url 'events:volunteershift_update' event.slug shift.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+    </div>
+    {% empty %}
+    <p class="sc-text--muted sc-text--sm sc-mt-1">No volunteer shifts.</p>
+    {% endfor %}
+
+    <h3 class="sc-mt-3">Carpool offers</h3>
+    {% for offer in carpool_offers %}
+    <div class="sc-item-row sc-item-row--between">
+      <div>
+        <p class="sc-text-bold-m0">{{ offer.driver|display_name }}</p>
+        <p class="sc-text--sm sc-text--muted">{{ offer.leaves_at|sc_datetime }} · {{ offer.seats_available }} seats</p>
+      </div>
+      {% url 'events:carpool_offer_delete' event.slug offer.pk as offer_delete_url %}
+      {% include "includes/_confirm_dialog.html" with label="Cancel offer" message="Cancel this carpool offer?" url=offer_delete_url confirm_label="Yes, cancel" %}
+    </div>
+    {% empty %}
+    <p class="sc-text--muted sc-text--sm sc-mt-1">No carpool offers.</p>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

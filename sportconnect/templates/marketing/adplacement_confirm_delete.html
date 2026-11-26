@@ -1,0 +1,18 @@
+{% extends 'generic/confirm_delete.html' %}
+
+{% block title %}Delete ad placement – SportConnect{% endblock %}
+
+{% block back_url %}{% url 'marketing:adplacement_list' %}{% endblock %}
+{% block back_label %}Ad placements{% endblock %}
+{% block heading %}Delete ad placement{% endblock %}
+{% block card_variant %}{% endblock %}
+{% block card_class %} sc-max-w-sm{% endblock %}
+{% block warning_title %}{% endblock %}
+{% block warning_body %}<p>Delete the placement <strong>{{ object.title }}</strong>? This cannot be undone.</p>{% endblock %}
+{% block confirm_actions %}
+      <form class="sc-mt-2" method="post" >
+      {% csrf_token %}
+      <button type="submit" class="sc-btn sc-btn--danger">Delete</button>
+    </form>
+{% endblock %}
+{% block cancel_url %}{% url 'marketing:adplacement_list' %}{% endblock %}

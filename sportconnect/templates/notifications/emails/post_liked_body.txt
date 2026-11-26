@@ -1,0 +1,3 @@
+{{ actor.get_full_name }} liked your post: "{{ post.title }}"
+
+View the post: {{ post_url }}

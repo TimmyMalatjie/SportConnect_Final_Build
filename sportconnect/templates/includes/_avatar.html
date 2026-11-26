@@ -1,0 +1,25 @@
+{% load core_tags %}
+{% comment %}
+Avatar image with initials fallback.
+
+  {% include "includes/_avatar.html" with user=comment.author size='sm' %}
+  {% include "includes/_avatar.html" with avatar=profile.avatar name=profile.user|display_name size='lg' %}
+  {% include "includes/_avatar.html" with initial="#" size='sm' %}
+
+Params:
+  user               — User instance; avatar via user.profile.avatar, name via display_name
+  avatar             — media Asset; takes precedence over user.profile.avatar
+  name               — display name for alt text and initials (default: user|display_name)
+  initial            — explicit placeholder character (default: first letter of name)
+  size               — sm | md (default) | lg | xl
+  extra_class        — extra classes appended to the avatar element
+  placeholder_class  — classes for the placeholder only (default: extra_class)
+{% endcomment %}
+{% firstof avatar user.profile.avatar as sc_avatar_asset %}
+{% firstof name user|display_name "?" as sc_avatar_name %}
+{% firstof placeholder_class extra_class as sc_avatar_ph_class %}
+{% if sc_avatar_asset %}
+<img src="{{ sc_avatar_asset|thumbnail_url }}" alt="{{ sc_avatar_name }}" class="sc-avatar sc-avatar--{{ size|default:'md' }}{% if extra_class %} {{ extra_class }}{% endif %}" loading="lazy">
+{% else %}
+<div class="sc-avatar sc-avatar--{{ size|default:'md' }} sc-avatar--placeholder{% if sc_avatar_ph_class %} {{ sc_avatar_ph_class }}{% endif %}" aria-hidden="true">{% if initial %}{{ initial }}{% else %}{{ sc_avatar_name|first|upper }}{% endif %}</div>
+{% endif %}

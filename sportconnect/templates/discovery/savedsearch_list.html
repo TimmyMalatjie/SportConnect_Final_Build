@@ -1,0 +1,31 @@
+{% extends "layouts/dashboard.html" %}
+{% block title %}Saved Searches – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'discovery:search' as ph_url %}
+{% include "includes/_page_header.html" with title="🔖 Saved Searches" action_url=ph_url action_label="🔍 New Search" action_class="sc-btn--primary sc-btn--sm" %}
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search saved searches…" %}
+
+{% if savedsearch_list %}
+<div class="sc-card">
+  <ul class="sc-list--plain">
+    {% for savedsearch in savedsearch_list %}
+    <li class="sc-item-row sc-item-row--between">
+      <div>
+        <a class="sc-link-title" href="{% url 'discovery:savedsearch_detail' savedsearch.pk %}">{{ savedsearch.name }}</a>
+        <p class="sc-text--sm sc-text--muted">"{{ savedsearch.query }}"{% if savedsearch.alert_enabled %} · <span class="sc-status sc-status--published sc-text-2xs">alerts on</span>{% endif %}</p>
+      </div>
+      <div class="sc-row">
+        <a href="{% url 'discovery:search' %}?q={{ savedsearch.query|urlencode }}" class="sc-btn sc-btn--secondary sc-btn--sm">Run</a>
+        <a href="{% url 'discovery:savedsearch_update' savedsearch.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+        {% url 'discovery:savedsearch_delete' savedsearch.pk as ss_delete_url %}
+        {% include "includes/_confirm_dialog.html" with label="Delete" message="Delete this saved search?" url=ss_delete_url %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% else %}
+{% include "includes/_empty_state.html" with icon="🔖" headline="No saved searches yet." message="Search for athletes, events, jobs and more, then save your filters to re-run them anytime." cta_url=ph_url cta_label="Run a search" %}
+{% endif %}
+{% endblock %}

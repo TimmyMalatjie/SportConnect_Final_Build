@@ -1,0 +1,1 @@
+Owns services, packages, availability and reserved appointments: Service, ServicePackage, AvailabilityRule, AvailabilityException and Booking. Payment linkage goes through payments.Payment; session occurrences belong to training and teams.

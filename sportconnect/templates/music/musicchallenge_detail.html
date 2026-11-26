@@ -1,0 +1,60 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}{{ challenge.title }} - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'music:musicchallenge_list' as ph_url %}
+{% include "includes/_page_header.html" with back_url=ph_url back_label="Back" title=challenge.title %}
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <p>{{ challenge.description|linebreaks }}</p>
+    <p class="sc-card__meta">
+      Status: {{ challenge.get_status_display }}
+      {% if challenge.starts_on %} · {{ challenge.starts_on }} – {{ challenge.ends_on }}{% endif %}
+      · {% if challenge.cadence == "weekly" %}Weekly community challenge{% else %}Music challenge{% endif %}
+      {% if challenge.community %} · <a href="{% url 'communities:community_detail' slug=challenge.community.slug %}">{{ challenge.community.name }}</a>{% endif %}
+      {% if challenge.target_count %} · Target: {{ challenge.target_count }}{% endif %}
+    </p>
+  </div>
+</div>
+
+<div class="sc-card sc-mt-2" >
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Entries</h2>
+    {% if entries %}
+    <ul class="sc-list--plain">
+      {% for e in entries %}
+      <li class="sc-list-item">
+        {{ e.user.username }}{% if e.track %} — {{ e.track.title }}{% endif %}
+        {% if e.submitted_url %}<a href="{{ e.submitted_url }}" target="_blank" rel="noopener" class="sc-link">Link</a>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="sc-text--muted">No entries yet.</p>
+    {% endif %}
+  </div>
+</div>
+
+{% if user.is_authenticated %}
+<div class="sc-card sc-card--form sc-mt-2" >
+  <div class="sc-card__body">
+    <h3 class="sc-card__title">Join challenge</h3>
+    <form method="post" action="{% url 'music:music_challenge_join' slug=challenge.slug %}" class="sc-form">
+      {% csrf_token %}
+      {% for field in entry_form %}
+      <div class="sc-form__group">
+        {{ field.label_tag }}
+        {{ field }}
+        {% if field.errors %}<ul class="sc-form__errors" role="alert">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+      {% endfor %}
+      <div class="sc-form__actions">
+        <button type="submit" class="sc-btn sc-btn--primary">Submit entry</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}Request refund – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'payments:payment_detail' payment.public_id as ph_url %}
+{% include "includes/_page_header.html" with back_url=ph_url back_label="Payment" title="Request refund" %}
+
+<div class="sc-card sc-max-w-lg">
+  <div class="sc-card__body">
+    <p class="sc-card__text">Payment <strong>{{ payment.public_id }}</strong> — {{ payment.currency_code }} {{ payment.amount|floatformat:2 }}</p>
+    <form method="post" class="sc-form">
+      {% csrf_token %}
+      {% include "includes/_form_fields.html" %}
+      <div class="sc-form__actions">
+        <button type="submit" class="sc-btn sc-btn--primary">Submit refund request</button>
+        <a href="{{ ph_url }}" class="sc-btn sc-btn--secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

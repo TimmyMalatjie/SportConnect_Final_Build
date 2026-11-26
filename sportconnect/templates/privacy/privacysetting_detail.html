@@ -1,0 +1,25 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}Privacy Settings - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'privacy:privacysetting_list' as ph_url %}
+{% include "includes/_page_header.html" with back_url=ph_url back_label="Privacy & data" title="Privacy settings" %}
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <dl class="sc-dl">
+      <dt>Profile visibility</dt><dd>{{ privacysetting.get_visibility_display }}</dd>
+      <dt>Messages</dt><dd>{% if privacysetting.allow_messages %}Allowed{% else %}Not allowed{% endif %}</dd>
+      <dt>Online status</dt><dd>{% if privacysetting.show_online_status %}Visible{% else %}Hidden{% endif %}</dd>
+      <dt>Health data sharing</dt><dd>{% if privacysetting.allow_health_data_sharing %}Allowed{% else %}Not allowed{% endif %}</dd>
+      <dt>Public achievements</dt><dd>{% if privacysetting.public_achievement_sharing %}Visible publicly{% else %}Private{% endif %}</dd>
+      <dt>Training data visibility</dt><dd>{{ privacysetting.get_training_data_visibility_display }}</dd>
+      <dt>Location sharing</dt><dd>{{ privacysetting.get_location_sharing_display }}</dd>
+    </dl>
+  </div>
+  <div class="sc-card__footer">
+    <a href="{% url 'privacy:privacysetting_update' %}" class="sc-btn sc-btn--primary">Edit settings</a>
+  </div>
+</div>
+{% endblock %}

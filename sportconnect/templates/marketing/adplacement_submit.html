@@ -1,0 +1,18 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}{% if object %}Edit ad placement{% else %}Submit an ad placement{% endif %} – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'marketing:sponsor_list' as ph_url %}
+{% include "includes/_page_header.html" with back_url=ph_url back_label="Sponsors" title=object|yesno:"Edit ad placement,Submit an ad placement" %}
+<div class="sc-card sc-card--form sc-max-w-lg" >
+  <p class="sc-text--muted">Submissions are reviewed by our team and go live once approved.</p>
+  <form method="post" class="sc-form">
+    {% csrf_token %}
+    {% include "includes/_form_fields.html" %}
+    <div class="sc-form__actions">
+      <button type="submit" class="sc-btn sc-btn--primary">Submit for review</button>
+      <a href="{% url 'marketing:adplacement_mine' %}" class="sc-btn sc-btn--secondary">My submissions</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

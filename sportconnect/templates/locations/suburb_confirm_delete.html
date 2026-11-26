@@ -1,0 +1,10 @@
+{% extends 'generic/confirm_delete.html' %}
+
+{% block title %}Delete Suburb - SportConnect{% endblock %}
+
+{% block heading %}Delete Suburb{% endblock %}
+{% block back_url %}{% url 'locations:suburb_detail' suburb.id %}{% endblock %}
+{% block back_label %}Back{% endblock %}
+{% block warning_body %}<p>Deleting <strong>{{ suburb.name }}</strong> cannot be undone. Venues and community hubs in this suburb will also be removed.</p>{% endblock %}
+{% block confirm_label %}Delete{% endblock %}
+{% block cancel_url %}{% url 'locations:suburb_detail' suburb.id %}{% endblock %}

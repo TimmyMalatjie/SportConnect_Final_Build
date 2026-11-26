@@ -1,0 +1,67 @@
+{% extends "layouts/dashboard.html" %}
+{% load core_tags %}
+{% block title %}{% if conversation.kind == 'group' %}Manage Group{% else %}Conversation Settings{% endif %} – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'messaging:conversation_detail' conversation.public_id as ph_url %}
+{% include "includes/_page_header.html" with title="⚙ Conversation settings" action_url=ph_url action_label="← Back to chat" action_class="sc-btn--text sc-btn--sm" %}
+
+<div class="sc-card sc-max-w-520">
+  <div class="sc-card__body">
+    <p class="sc-text--sm sc-text--muted sc-m-02-0">
+      {{ members|length }} member{{ members|length|pluralize }}
+    </p>
+    <ul class="sc-list--plain sc-mb-2">
+      {% for member in members %}
+      <li class="sc-border-b sc-flex sc-row--spaced">
+        <span>{{ member.user|display_name }}{% if member.user == request.user %} (you){% endif %}</span>
+        <span class="sc-status sc-status--{% if member.role == 'admin' %}published{% else %}draft{% endif %} sc-text-2xs">{{ member.get_role_display }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+
+    {% if conversation.kind == 'group' %}
+    <form method="post" class="sc-form">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+      <ul class="sc-form__errors" role="alert">{% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>
+      {% endif %}
+      {% include "includes/_form_field.html" with field=form.title %}
+      {% include "includes/_form_field.html" with field=form.add_members %}
+      <div class="sc-form__group">
+        <label class="sc-label">{{ form.remove_members.label }}</label>
+        {{ form.remove_members }}
+        <small class="sc-form__help">Removing a member hides the group from them. You can't remove yourself. If you remove the last admin, the earliest member is promoted.</small>
+        {% if form.remove_members.errors %}<ul class="sc-form__errors" role="alert">{% for error in form.remove_members.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+      <div class="sc-form__actions">
+        <button type="submit" class="sc-btn sc-btn--primary">Save Changes</button>
+        <a href="{{ ph_url }}" class="sc-btn sc-btn--text">Cancel</a>
+      </div>
+    </form>
+    {% else %}
+    {% if other_participant %}
+    <div class="sc-card__footer sc-flex sc-item-row--between sc-gap-2">
+      <div>
+        <p class="sc-text--bold sc-text--sm">{{ other_participant.user|display_name }}</p>
+        <p class="sc-text--sm sc-text--muted">@{{ other_participant.user.username }}</p>
+      </div>
+      {% if other_participant.user.profile %}
+      <a href="{% url 'profiles:profile_detail' other_participant.user.profile.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">View profile</a>
+      {% endif %}
+    </div>
+    {% endif %}
+    <p class="sc-text--sm sc-text--muted sc-m-02-0">
+      Direct conversations can't be renamed. To stop seeing this chat, you can leave it — the other person will still have their copy.
+    </p>
+    <div class="sc-form__actions">
+      <form method="post" action="{% url 'messaging:conversation_leave' conversation.public_id %}">
+        {% csrf_token %}
+        <button type="submit" class="sc-btn sc-btn--danger">Leave conversation</button>
+      </form>
+      <a href="{{ ph_url }}" class="sc-btn sc-btn--text">Cancel</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+
+{% block title %}Attendance - {{ team.name }} - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <a href="{% url 'teams:session_list' slug=team.slug %}" class="sc-link--back">&larr; Back to sessions</a>
+  <h1>Attendance: {{ session.title }}</h1>
+  <p>{{ session.starts_at }}{% if session.venue %} at {{ session.venue }}{% endif %}</p>
+</div>
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <form method="post" class="sc-form">
+      {% csrf_token %}
+      <div class="sc-table-responsive">
+        <table class="sc-table">
+          <thead><tr><th>Member</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for row in rows %}
+            <tr>
+              <td>{{ row.membership.user|display_name }}</td>
+              <td>
+                <select name="status_{{ row.membership.user_id }}" class="sc-input">
+                  <option value="">--</option>
+                  {% for val,label in statuses %}
+                    <option value="{{ val }}" {% if row.record and row.record.status == val %}selected{% endif %}>{{ label }}</option>
+                  {% endfor %}
+                </select>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="2">No active members.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="sc-form__actions">
+        <button type="submit" class="sc-btn sc-btn--primary">Save attendance</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

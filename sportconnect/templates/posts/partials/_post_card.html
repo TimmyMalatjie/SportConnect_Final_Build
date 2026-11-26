@@ -1,0 +1,297 @@
+{% load core_tags posts_tags %}
+{% comment %}
+posts/partials/_post_card.html — canonical feed card.
+
+Context:
+  post        Post instance (required)
+  variant     "feed" (default) | "detail" | "compact"
+  reason      optional str — feed ranking reason
+  feed_ctx    optional dict from posts.selectors.attach_feed_context
+  music_playlist  optional (detail variant only, visibility-checked)
+{% endcomment %}
+{% with variant=variant|default:"feed" pctx=feed_ctx|dict_get:post.pk %}
+<article class="sc-card sc-post-card sc-post-card--{{ post.post_type }} sc-post-card--{{ variant }}{% if post.shared_post_id %} sc-post-card--repost{% endif %}">
+
+  {# ── Header ── #}
+  <header class="sc-post-card__header">
+    <a href="{% url 'profiles:profile_detail' post.author.profile.slug %}" class="sc-post-card__author">
+      {% include "includes/_avatar.html" with user=post.author size='sm' %}
+      <span class="sc-post-card__author-meta">
+        <span class="sc-post-card__name">
+          {{ post.author|display_name }}
+          {% if feed_ctx.verified_authors and post.author_id in feed_ctx.verified_authors %}
+          {% include "includes/_verification_badge.html" with kind="athlete" solid=1 title="Verified" %}
+          {% endif %}
+        </span>
+        <span class="sc-post-card__subline">
+          {% with role=post.author|author_role_label %}
+          {% if role %}<span class="sc-post-card__role">{{ role }}</span>{% endif %}
+          {% endwith %}
+          {% if post.place_name or post.suburb %}
+          <span class="sc-post-card__place">📍 {{ post.place_name|default:post.suburb.name }}</span>
+          {% endif %}
+          <span class="sc-post-card__time">{{ post.published_at|default:post.created_at|time_ago }}</span>
+          {% if reason %}<span class="sc-post-card__reason">· {{ reason }}</span>{% endif %}
+        </span>
+      </span>
+    </a>
+    <span class="sc-post-card__header-side">
+      <span class="sc-post-card__visibility" title="{{ post.visibility|visibility_label }}">
+        {{ post.visibility|visibility_icon }}
+      </span>
+      {% if post.status != 'published' %}
+      <span class="sc-status sc-status--{{ post.status }}">{{ post.get_status_display }}</span>
+      {% endif %}
+      <details class="sc-post-card__options">
+        <summary aria-label="Post options">⋯</summary>
+        <div class="sc-post-card__options-menu">
+          {% if user == post.author %}
+          <a href="{% url 'posts:post_update' post.pk %}">✏️ Edit</a>
+          <a href="{% url 'posts:post_delete' post.pk %}" class="sc-text-danger">🗑 Delete</a>
+          {% endif %}
+          <button type="button" class="sc-post-card__copy-link">🔗 Copy link</button>
+          <a href="{{ post.get_absolute_url }}">🔍 View post</a>
+        </div>
+      </details>
+    </span>
+  </header>
+
+  {# ── Repost embed ── #}
+  {% if post.shared_post_id %}
+  {% with original=post.shared_post %}
+  <div class="sc-post-card__repost-embed">
+    <p class="sc-post-card__repost-line">
+      🔁 <a href="{% url 'profiles:profile_detail' original.author.profile.slug %}">{{ original.author|display_name }}</a>
+      <span class="sc-text--sm sc-text--muted">· {{ original.get_post_type_display }}</span>
+    </p>
+    <p class="sc-post-card__repost-body">{{ original.body|truncatewords:60 }}</p>
+  </div>
+  {% endwith %}
+  {% endif %}
+
+  {# ── Metric callout ── #}
+  {% if post.metrics %}
+  <div class="sc-post-card__metrics{% if post.is_featured %} sc-post-card__metrics--pb{% endif %}">
+    {% if post.is_featured %}<span class="sc-post-card__metrics-eyebrow">★ Featured</span>{% endif %}
+    {% for metric in post.metrics %}
+    <span class="sc-post-card__metric">
+      <span class="sc-post-card__metric-value">{{ metric|metric_value }}</span>
+      {% if metric.label %}<span class="sc-post-card__metric-label">{{ metric.label }}</span>{% endif %}
+    </span>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {# ── Body ── #}
+  <div class="sc-post-card__body">
+    {% with body_html=post|rich_body %}
+    {% if body_html %}
+    <div class="sc-post-card__text sc-post-card__rich sc-prewrap{% if variant == 'feed' %} sc-post-card__text--clamp{% endif %}">{{ body_html }}</div>
+    {% else %}
+    <p class="sc-post-card__text sc-prewrap{% if variant == 'feed' %} sc-post-card__text--clamp{% endif %}">{{ post.body }}</p>
+    {% endif %}
+    {% endwith %}
+    {% if variant == 'feed' %}
+    <button type="button" class="sc-post-card__see-more" hidden>…more</button>
+    {% endif %}
+    {% if post.hashtags.exists %}
+    <p class="sc-post-card__tags">
+      {% for tag in post.hashtags.all %}
+      <a href="{% url 'discovery:search' %}?q=%23{{ tag.name }}" class="sc-hashtag">#{{ tag.name }}</a>
+      {% endfor %}
+    </p>
+    {% endif %}
+    {% if post.interests.exists %}
+    <p class="sc-post-card__tags">
+      {% for interest in post.interests.all %}
+      <a href="{% url 'discovery:search' %}?q={{ interest.name|urlencode }}&amp;interest={{ interest.pk }}&amp;category=interests" class="sc-status sc-status--active">{{ interest.name }}</a>
+      {% endfor %}
+    </p>
+    {% endif %}
+    {% if post.tagged_users.exists %}
+    <p class="sc-post-card__tagged">
+      with {% for u in post.tagged_users.all|slice:":10" %}<a href="{% url 'profiles:profile_detail' u.profile.slug %}">@{{ u.username }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}
+    </p>
+    {% endif %}
+
+    {# Music recommendation (detail variant, visibility-checked by view) #}
+    {% if variant == 'detail' and music_playlist %}
+    <section class="sc-card sc-post-card__music" aria-label="Music recommendation">
+      {% if music_playlist.cover_art_url %}
+      <img class="sc-media-cover sc-media-h-220" src="{{ music_playlist.cover_art_url }}" alt="{{ music_playlist.name }} cover art" loading="lazy">
+      {% endif %}
+      <div class="sc-card__body">
+        <p class="sc-card__meta">🎵 Music recommendation · {{ music_playlist.get_platform_display }}</p>
+        <h2 class="sc-card__title">{{ music_playlist.name }}</h2>
+        {% if music_playlist.embed_url %}
+        <div class="sc-ratio-16x9">
+          <iframe class="sc-embed" src="{{ music_playlist.embed_url }}" title="Preview {{ music_playlist.name }}" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        </div>
+        {% endif %}
+        {% if music_playlist.external_playlist_url %}
+        <a href="{{ music_playlist.external_playlist_url }}" target="_blank" rel="noopener noreferrer" class="sc-btn sc-btn--secondary sc-btn--sm">Open playlist</a>
+        {% endif %}
+      </div>
+    </section>
+    {% endif %}
+
+    {# Attached workout session #}
+    {% if post.workout_session %}
+    <section class="sc-card sc-post-card__workout" aria-label="Attached workout">
+      <div class="sc-card__body">
+        <p class="sc-card__meta">🏋️ Attached workout · {{ post.workout_session.started_at|date:"j M Y" }}</p>
+        <h2 class="sc-card__title">{{ post.workout_session.title|default:"Workout session" }}</h2>
+        <p class="sc-card__meta">
+          {{ post.workout_session.set_count }} set{{ post.workout_session.set_count|pluralize }}
+          {% if post.workout_session.total_volume %} · {{ post.workout_session.total_volume|floatformat:0 }} kg lifted{% endif %}
+        </p>
+        {% if user == post.author or user.is_staff %}
+        <a href="{% url 'training:workoutsession_detail' post.workout_session.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">View workout</a>
+        {% endif %}
+      </div>
+    </section>
+    {% endif %}
+
+    {# External video #}
+    {% if post.external_video_url %}
+    <div class="sc-post-card__video">
+      {% if 'youtube.com' in post.external_video_url or 'youtu.be' in post.external_video_url %}
+        {% with post.external_video_url|slice:":-1" as url %}
+        <iframe class="sc-embed-frame" width="560" height="315" src="https://www.youtube.com/embed/{{ url|cut:'https://www.youtube.com/watch?v='|cut:'https://youtu.be/' }}" frameborder="0" allowfullscreen loading="lazy"></iframe>
+        {% endwith %}
+      {% elif 'vimeo.com' in post.external_video_url %}
+      <a href="{{ post.external_video_url }}" target="_blank" rel="noopener" class="sc-btn sc-btn--secondary sc-btn--sm">▶ Watch video</a>
+      {% else %}
+      <a href="{{ post.external_video_url }}" target="_blank" rel="noopener" class="sc-btn sc-btn--secondary sc-btn--sm">▶ Watch video</a>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {# Geo link (detail shows map button) #}
+    {% if post.latitude != None and post.longitude != None %}
+    <p class="sc-card__meta sc-post-card__geo">
+      📍 {{ post.place_name|default:post.suburb.name }}
+      {% if variant == 'detail' %}
+      <a href="https://www.google.com/maps/search/?api=1&amp;query={{ post.latitude }},{{ post.longitude }}" target="_blank" rel="noopener noreferrer" class="sc-btn sc-btn--secondary sc-btn--sm">Open training location</a>
+      {% endif %}
+    </p>
+    {% endif %}
+  </div>
+
+  {# ── Rich media ── #}
+  {% with media_items=post.media_items.all %}
+  {% if media_items %}
+  <div class="sc-post-card__media">
+
+    {# Before/after pairs #}
+    {% for item in media_items %}
+      {% if item.pair_with_id and item.pk < item.pair_with.pk %}
+      <div class="sc-post-card__compare" data-compare>
+        <img class="sc-post-card__compare-img sc-post-card__compare-img--after" src="{{ item.pair_with.media.file.url }}" alt="{{ item.pair_with.media.alt_text|default:'After image' }}" loading="lazy">
+        <div class="sc-post-card__compare-before" style="clip-path: inset(0 calc(100% - var(--sc-compare-pos, 50%)) 0 0);">
+          <img class="sc-post-card__compare-img" src="{{ item.media.file.url }}" alt="{{ item.media.alt_text|default:'Before image' }}" loading="lazy">
+        </div>
+        <span class="sc-post-card__compare-label sc-post-card__compare-label--before">Before</span>
+        <span class="sc-post-card__compare-label sc-post-card__compare-label--after">After</span>
+        <span class="sc-post-card__compare-handle" aria-hidden="true"></span>
+      </div>
+      {% endif %}
+    {% endfor %}
+
+    {# Unpaired media: single or carousel #}
+    {% with singles=media_items %}
+    <div class="sc-post-card__carousel" data-carousel>
+      {% for item in singles %}
+        {% if not item.pair_with_id %}
+        <figure class="sc-post-card__slide">
+          {% if item.media.is_image %}
+          <a href="{{ post.get_absolute_url }}"><img src="{{ item.media.file.url }}" alt="{{ item.media.alt_text|default:item.media.original_filename }}" loading="lazy"></a>
+          {% elif item.media.is_video %}
+          <video src="{{ item.media.file.url }}" controls preload="metadata" playsinline></video>
+          {% else %}
+          <a href="{{ item.media.file.url }}" target="_blank" class="sc-btn sc-btn--secondary sc-btn--sm">📎 {{ item.media.file.name }}</a>
+          {% endif %}
+        </figure>
+        {% endif %}
+      {% endfor %}
+    </div>
+    {% endwith %}
+  </div>
+  {% endif %}
+  {% endwith %}
+
+  {# ── Actions ── #}
+  <div class="sc-post-card__actions">
+    {% if user.is_authenticated %}
+    {% render_reaction_bar post mode="full" %}
+    {% else %}
+    <div class="sc-post-card__actions-meta">
+      <span>❤️ {{ post.reaction_count }}</span>
+      <span>💬 {{ post.comment_count }}</span>
+    </div>
+    {% endif %}
+
+    <a href="{{ post.get_absolute_url }}#comments" class="sc-post-card__action-count">💬 {{ post.comment_count }}</a>
+
+    {% if user.is_authenticated %}
+    <details class="sc-post-card__repost">
+      <summary class="sc-post-card__action-btn">🔁 Repost</summary>
+      <form method="post" action="{% url 'posts:post_repost' post.pk %}" class="sc-post-card__repost-form">
+        {% csrf_token %}
+        <textarea name="commentary" rows="2" class="sc-input" placeholder="Add a comment to your repost (optional)…"></textarea>
+        <button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Repost</button>
+      </form>
+    </details>
+    {% if user != post.author %}
+    <a href="{% url 'posts:encouragement_create' %}?post={{ post.pk }}" class="sc-post-card__action-btn">💌 Encourage</a>
+    {% endif %}
+    {% endif %}
+
+    {% if post.visibility == 'public' %}
+    {% include "includes/_share_buttons.html" with share_title=post.meta_title|default:post.body|truncatechars:70 share_text=post.body|truncatechars:160 %}
+    {% endif %}
+  </div>
+
+  {# ── Engagement footer ── #}
+  <footer class="sc-post-card__engagement">
+    {% if post.reaction_count %}
+    <p class="sc-post-card__reactors">
+      {% if pctx.reactors %}
+      {% with first=pctx.reactors.0.user %}
+      <span class="sc-post-card__reactor-names">
+        {{ first|display_name }}{% if post.reaction_count > 1 %} and {{ post.reaction_count|add:"-1" }} others{% endif %}
+      </span>
+      {% endwith %}
+      {% else %}
+      <span class="sc-post-card__reactor-names">{{ post.reaction_count }} reaction{{ post.reaction_count|pluralize }}</span>
+      {% endif %}
+      {% render_reaction_bar post mode="summary" %}
+    </p>
+    {% endif %}
+
+    {% if pctx.top_comments %}
+    <div class="sc-post-card__comments-preview">
+      {% for comment in pctx.top_comments %}
+      <p class="sc-post-card__comment">
+        <a href="{% url 'profiles:profile_detail' comment.author.profile.slug %}" class="sc-post-card__comment-author">{{ comment.author|display_name }}</a>
+        <span class="sc-post-card__comment-body">{{ comment.body|truncatewords:30 }}</span>
+        <span class="sc-post-card__comment-time">{{ comment.created_at|time_ago }}</span>
+      </p>
+      {% endfor %}
+      {% if post.comment_count > 2 %}
+      <a href="{{ post.get_absolute_url }}#comments" class="sc-post-card__comments-more">View all {{ post.comment_count }} comments</a>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% if user.is_authenticated %}
+    <form method="post" action="{% url 'posts:post_comment' post.pk %}" class="sc-post-card__comment-form">
+      {% csrf_token %}
+      <textarea name="body" rows="1" class="sc-input sc-post-card__comment-input" placeholder="Add a comment…" required></textarea>
+      <button type="submit" class="sc-post-card__comment-send" aria-label="Post comment">➤</button>
+    </form>
+    {% endif %}
+  </footer>
+
+</article>
+{% endwith %}

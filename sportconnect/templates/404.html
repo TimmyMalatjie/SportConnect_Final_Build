@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Not Found - SportConnect{% endblock %}
+
+{% block content %}
+<div class="sc-container sc-error-page">
+  <div class="sc-error">
+    <div class="sc-error__code">404</div>
+    <h1 class="sc-error__title">Page Not Found</h1>
+    <p class="sc-error__message">We couldn't find what you were looking for.</p>
+    <a href="{% url 'core:home' %}" class="sc-btn sc-btn--primary">Go Home</a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends 'generic/confirm_delete.html' %}
+
+{% block title %}Delete {{ object.title }} - SportConnect{% endblock %}
+
+{% block heading %}Delete learning path{% endblock %}
+{% block back_url %}{% url 'education:learningpath_detail' slug=object.slug %}{% endblock %}
+{% block back_label %}Back to path{% endblock %}
+{% block warning_body %}<p>Deleting <strong>{{ object.title }}</strong> will also remove all of its steps.</p>{% endblock %}
+{% block confirm_label %}Delete path{% endblock %}
+{% block cancel_url %}{% url 'education:learningpath_detail' slug=object.slug %}{% endblock %}

@@ -1,0 +1,93 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}Job Board – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <h1>Job listings</h1>
+    <p>Find roles and opportunities in sport.</p>
+  </div>
+  {% if user.is_authenticated %}
+  <a href="{% url 'jobs:joblisting_create' %}" class="sc-btn sc-btn--primary">Post a listing</a>
+  {% endif %}
+</div>
+
+<div class="sc-filter-bar">
+  <form method="get" class="sc-form sc-form--inline">
+    <label for="job-search">Search listings</label>
+    <input id="job-search" type="search" name="q" placeholder="Title, employer or description" value="{{ request.GET.q }}" class="sc-input">
+    <select name="listing_type" class="sc-input" aria-label="Listing type">
+      <option value="">All listing types</option>
+      <option value="job" {% if request.GET.listing_type == 'job' %}selected{% endif %}>Job</option>
+      <option value="gig" {% if request.GET.listing_type == 'gig' %}selected{% endif %}>Gig</option>
+      <option value="internship" {% if request.GET.listing_type == 'internship' %}selected{% endif %}>Internship</option>
+      <option value="volunteer" {% if request.GET.listing_type == 'volunteer' %}selected{% endif %}>Volunteer</option>
+      <option value="ambassador" {% if request.GET.listing_type == 'ambassador' %}selected{% endif %}>Ambassador</option>
+      <option value="athlete_contract" {% if request.GET.listing_type == 'athlete_contract' %}selected{% endif %}>Athlete Contract</option>
+    </select>
+    <input type="text" name="location" placeholder="Location" value="{{ request.GET.location }}" class="sc-input">
+    <select name="work_arrangement" class="sc-input">
+      <option value="">Any arrangement</option>
+      <option value="in_person" {% if request.GET.work_arrangement == 'in_person' %}selected{% endif %}>In person</option>
+      <option value="remote" {% if request.GET.work_arrangement == 'remote' %}selected{% endif %}>Remote</option>
+      <option value="hybrid" {% if request.GET.work_arrangement == 'hybrid' %}selected{% endif %}>Hybrid</option>
+    </select>
+    <select name="experience_level" class="sc-input">
+      <option value="">Any experience level</option>
+      <option value="entry" {% if request.GET.experience_level == 'entry' %}selected{% endif %}>Entry</option>
+      <option value="mid" {% if request.GET.experience_level == 'mid' %}selected{% endif %}>Mid</option>
+      <option value="senior" {% if request.GET.experience_level == 'senior' %}selected{% endif %}>Senior</option>
+      <option value="executive" {% if request.GET.experience_level == 'executive' %}selected{% endif %}>Executive</option>
+    </select>
+    <input type="number" name="salary_min" placeholder="Minimum salary" value="{{ request.GET.salary_min }}" class="sc-input" step="100">
+    <input type="text" name="company_size" placeholder="Company size" value="{{ request.GET.company_size }}" class="sc-input">
+    <select name="posted" class="sc-input">
+      <option value="">Any posting date</option>
+      <option value="today" {% if request.GET.posted == 'today' %}selected{% endif %}>Posted today</option>
+      <option value="week" {% if request.GET.posted == 'week' %}selected{% endif %}>Past week</option>
+    </select>
+    <select name="gig_category" class="sc-input">
+      <option value="">All gig categories</option>
+      <option value="coaching" {% if request.GET.gig_category == 'coaching' %}selected{% endif %}>Coaching</option>
+      <option value="event_staff" {% if request.GET.gig_category == 'event_staff' %}selected{% endif %}>Event staffing</option>
+      <option value="content" {% if request.GET.gig_category == 'content' %}selected{% endif %}>Content creation</option>
+      <option value="photography" {% if request.GET.gig_category == 'photography' %}selected{% endif %}>Photography</option>
+      <option value="videography" {% if request.GET.gig_category == 'videography' %}selected{% endif %}>Videography</option>
+      <option value="social_media" {% if request.GET.gig_category == 'social_media' %}selected{% endif %}>Social media</option>
+      <option value="copywriting" {% if request.GET.gig_category == 'copywriting' %}selected{% endif %}>Copywriting</option>
+      <option value="sports_massage" {% if request.GET.gig_category == 'sports_massage' %}selected{% endif %}>Sports massage</option>
+      <option value="therapy" {% if request.GET.gig_category == 'therapy' %}selected{% endif %}>Therapy</option>
+      <option value="nutrition" {% if request.GET.gig_category == 'nutrition' %}selected{% endif %}>Nutrition consultation</option>
+    </select>
+    <button type="submit" class="sc-btn sc-btn--primary">Apply filters</button>
+    {% if request.GET.q or request.GET.listing_type %}
+    <a href="{% url 'jobs:joblisting_list' %}" class="sc-btn sc-btn--secondary">Clear</a>
+    {% endif %}
+  </form>
+</div>
+
+{% if joblisting_list %}
+<div class="sc-card-grid">
+  {% for job in joblisting_list %}
+  <article class="sc-card">
+    <div class="sc-card__body">
+      <p class="sc-text--sm sc-text--muted">{{ job.get_listing_type_display }}</p>
+      <h2 class="sc-card__title">{{ job.title }} {% include "includes/_whats_new_badge.html" with item=job %}</h2>
+      {% if job.employer %}<p class="sc-card__text">{{ job.employer.name }}</p>{% endif %}
+      <p class="sc-card__meta">{{ job.description|truncatewords:20 }}</p>
+    </div>
+    <div class="sc-card__footer">
+      <a href="{% url 'jobs:joblisting_detail' slug=job.slug %}" class="sc-btn sc-btn--primary">View listing</a>
+      <span class="sc-status sc-status--{{ job.status }}">{{ job.get_status_display }}</span>
+    </article>
+  </div>
+  {% endfor %}
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% include "includes/_empty_state.html" with icon="💼" headline="No job listings found." message="Try clearing your filters or check back soon for new opportunities in sport." %}
+{% if request.GET.q or request.GET.listing_type %}
+<p><a href="{% url 'jobs:joblisting_list' %}" class="sc-btn sc-btn--secondary">Clear filters</a></p>
+{% endif %}
+{% endif %}
+{% endblock %}

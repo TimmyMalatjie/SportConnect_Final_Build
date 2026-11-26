@@ -1,0 +1,9 @@
+Your booking has been confirmed!
+
+Service: {{ booking.service.name }}
+Professional: {{ booking.service.owner.get_full_name }}
+Date & Time: {{ booking.starts_at|date:"M d, Y H:i" }}
+Duration: {{ booking.service.duration_minutes }} minutes
+Mode: {{ booking.get_session_mode_display }}
+
+View your booking: {{ booking_url }}

@@ -1,0 +1,31 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Respond to review - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <a href="{% url 'reputation:review_detail' pk=review.pk %}" class="sc-link--back">&larr; Back to review</a>
+  <h1>{% if review.response %}Edit response{% else %}Respond to review{% endif %}</h1>
+</div>
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <p><strong>{{ review.reviewer|display_name }}</strong> reviewed you:</p>
+    {% if review.title %}<h2 class="sc-card__title">{{ review.title }}</h2>{% endif %}
+    <p>{{ review.body|linebreaksbr }}</p>
+  </div>
+</div>
+
+<div class="sc-card sc-card--form">
+  <div class="sc-card__body">
+    <form method="post" class="sc-form">
+      {% csrf_token %}
+      {% include "includes/_form_fields.html" %}
+      <div class="sc-form__actions">
+        <button type="submit" class="sc-btn sc-btn--primary">Save response</button>
+        <a href="{% url 'reputation:review_detail' pk=review.pk %}" class="sc-btn sc-btn--secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

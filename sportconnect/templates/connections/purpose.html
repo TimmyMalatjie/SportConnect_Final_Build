@@ -1,0 +1,179 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Connect with Purpose - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+
+{% include "includes/_page_header.html" with title="Connect with purpose" subtitle="Find training partners, specialists, mentorship, tryouts and brand opportunities." %}
+
+<form method="get" class="sc-form sc-form--filters">
+  <div class="sc-form__group">
+    <select name="purpose" class="sc-input">
+      <option value="">All purposes</option>
+      <option value="training_partner" {% if purpose_type == 'training_partner' %}selected{% endif %}>Training partner</option>
+      <option value="coach" {% if purpose_type == 'coach' %}selected{% endif %}>Coach or specialist</option>
+      <option value="mentorship" {% if purpose_type == 'mentorship' %}selected{% endif %}>Mentorship</option>
+      <option value="tryout" {% if purpose_type == 'tryout' %}selected{% endif %}>Tryouts and recruitment</option>
+      <option value="sponsorship" {% if purpose_type == 'sponsorship' %}selected{% endif %}>Sponsorship</option>
+      <option value="media" {% if purpose_type == 'media' %}selected{% endif %}>Media and interviews</option>
+      <option value="business" {% if purpose_type == 'business' %}selected{% endif %}>Business collaboration</option>
+    </select>
+  </div>
+  <div class="sc-form__group">
+    <select name="sport" class="sc-input">
+      <option value="">All sports</option>
+      {% for sport in sports %}
+      <option value="{{ sport.pk }}" {% if sport_id == sport.pk|stringformat:'s' %}selected{% endif %}>{{ sport.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="sc-form__group">
+    <input type="text" name="location" value="{{ location }}" class="sc-input" placeholder="City or region">
+  </div>
+  <div class="sc-form__group">
+    <input type="search" name="q" value="{{ q }}" class="sc-input" placeholder="Search name, bio, role…">
+  </div>
+  <button type="submit" class="sc-btn sc-btn--secondary">Filter</button>
+</form>
+
+{% if purpose_type == '' or purpose_type == 'training_partner' %}
+<section class="sc-section">
+  <h2>Training partners at your level</h2>
+  <div class="sc-card-grid">
+    {% for profile in training_partners %}
+    <article class="sc-card">
+      <div class="sc-card__body">
+        <h3 class="sc-card__title">{{ profile.user|display_name }}</h3>
+        {% if profile.athlete_profile.sport %}<p class="sc-card__meta">{{ profile.athlete_profile.sport.name }}</p>{% endif %}
+        {% if profile.location and profile.show_location %}<p class="sc-text--sm">📍 {{ profile.location }}</p>{% endif %}
+        {% if profile.athlete_profile.training_focus %}<p>{{ profile.athlete_profile.training_focus|truncatewords:18 }}</p>{% endif %}
+      </div>
+      <div class="sc-card__footer">
+        <a href="{% url 'profiles:profile_detail' profile.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">View profile</a>
+        <form method="post" action="{% url 'connections:trainingpartnerrequest_create' profile.user.pk %}">
+          {% csrf_token %}<button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Train together</button>
+        </form>
+      </div>
+    </article>
+    {% empty %}{% include "includes/_empty_state.html" with message="No training partners match these filters." %}{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if purpose_type == '' or purpose_type == 'coach' or purpose_type == 'mentorship' %}
+<section class="sc-section">
+  <h2>Coaches, specialists and mentors</h2>
+  <div class="sc-card-grid">
+    {% for profile in mentors %}
+    <article class="sc-card">
+      <div class="sc-card__body">
+        <h3 class="sc-card__title">{{ profile.user|display_name }}</h3>
+        <p class="sc-card__meta">{{ profile.professional_profile.get_professional_type_display }}</p>
+        {% if profile.professional_profile.headline %}<p>{{ profile.professional_profile.headline }}</p>{% endif %}
+      </div>
+      <div class="sc-card__footer">
+        <a href="{% url 'profiles:profile_detail' profile.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">View</a>
+        <form method="post" action="{% url 'connections:mentorshippairing_create' profile.user.pk %}">
+          {% csrf_token %}
+          <input type="hidden" name="focus" value="{{ purpose_type|default:'General mentorship' }}">
+          <button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Request mentor</button>
+        </form>
+      </div>
+    </article>
+    {% empty %}{% include "includes/_empty_state.html" with message="No coaches or mentors match these filters." %}{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if purpose_type == '' or purpose_type == 'tryout' %}
+<section class="sc-section">
+  <h2>Team tryouts and recruitment</h2>
+  <div class="sc-card-grid">
+    {% for post in recruitment_posts %}
+    <article class="sc-card">
+      <div class="sc-card__body">
+        <h3 class="sc-card__title">{{ post.title }}</h3>
+        <p class="sc-card__meta">{{ post.team.name }} · {{ post.get_post_kind_display }}</p>
+        {% if post.positions %}<p>{{ post.positions }}</p>{% endif %}
+        {% if post.trial_on %}<p class="sc-text--sm">Trial: {{ post.trial_on|sc_datetime }}</p>{% endif %}
+      </div>
+      <div class="sc-card__footer">
+        <a href="{% url 'recruitment:recruitmentpost_detail' post.slug %}" class="sc-btn sc-btn--primary sc-btn--sm">View opportunity</a>
+      </div>
+    </article>
+    {% empty %}{% include "includes/_empty_state.html" with message="No active recruitment opportunities." %}{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if purpose_type == '' or purpose_type == 'sponsorship' %}
+<section class="sc-section">
+  <h2>Sponsorship and brand partnerships</h2>
+  <div class="sc-card-grid">
+    {% for sponsor in sponsors %}
+    <article class="sc-card">
+      <div class="sc-card__body">
+        <h3 class="sc-card__title">{{ sponsor.name }}</h3>
+        {% if sponsor.website_url %}<a href="{{ sponsor.website_url }}" target="_blank" rel="noopener" class="sc-link">Website</a>{% endif %}
+      </div>
+    </article>
+    {% empty %}{% include "includes/_empty_state.html" with message="No active sponsors listed." %}{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if purpose_type == '' or purpose_type == 'media' or purpose_type == 'business' %}
+<section class="sc-section">
+  <h2>Media, interviews and fitness businesses</h2>
+  <div class="sc-card-grid">
+    {% for organization in organizations %}
+    <article class="sc-card">
+      <div class="sc-card__body">
+        <h3 class="sc-card__title">{{ organization.name }}</h3>
+        <p class="sc-card__meta">{{ organization.get_organization_type_display }}</p>
+        {% if organization.description %}<p>{{ organization.description|truncatewords:20 }}</p>{% endif %}
+      </div>
+      <div class="sc-card__footer">
+        <a href="{% url 'organizations:organization_detail' organization.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">View</a>
+        <form method="post" action="{% url 'connections:collaborationrequest_create' organization.owner.pk %}">
+          {% csrf_token %}
+          <input type="hidden" name="purpose" value="{% if purpose_type == 'media' %}media_interview{% elif purpose_type == 'business' %}fitness_business{% else %}brand_partnership{% endif %}">
+          <input type="text" name="message" class="sc-input" placeholder="Brief collaboration message">
+          <button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Request collaboration</button>
+        </form>
+      </div>
+    </article>
+    {% empty %}{% include "includes/_empty_state.html" with message="No media outlets or fitness businesses match these filters." %}{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if collaboration_requests %}
+<section class="sc-section">
+  <h2>Collaboration requests</h2>
+  {% for request_item in collaboration_requests %}
+  <div class="sc-card">
+    <div class="sc-card__body">
+      {% if request_item.requester == user %}
+      <p><strong>To:</strong> {{ request_item.recipient|display_name }}</p>
+      {% else %}
+      <p><strong>From:</strong> {{ request_item.requester|display_name }}</p>
+      {% endif %}
+      <p class="sc-card__meta">{{ request_item.get_purpose_display }} · {{ request_item.get_status_display }}</p>
+      {% if request_item.message %}<p>{{ request_item.message }}</p>{% endif %}
+    </div>
+    {% if request_item.recipient == user and request_item.status == 'pending' %}
+    <div class="sc-card__footer">
+      <form method="post" action="{% url 'connections:collaborationrequest_respond' request_item.pk 'accept' %}">
+        {% csrf_token %}<button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Accept</button>
+      </form>
+      <form method="post" action="{% url 'connections:collaborationrequest_respond' request_item.pk 'decline' %}">
+        {% csrf_token %}<button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">Decline</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+{% endblock %}

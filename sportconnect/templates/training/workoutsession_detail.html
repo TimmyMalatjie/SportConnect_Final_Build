@@ -1,0 +1,56 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}{{ session.title|default:"Workout" }} - SportConnect{% endblock %}
+{% block dashboard_content %}
+{% url 'training:workoutsession_list' as ph_url %}
+{% url 'training:workoutsession_delete' session.pk as delete_url %}
+{% include "includes/_page_header.html" with back_url=ph_url back_label="Training log" title=session.title|default:"Workout" action_url=delete_url action_label="Delete" action_class="sc-btn--danger" %}
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <p><strong>Started:</strong> {{ session.started_at|sc_datetime }}</p>
+    {% if session.ended_at %}<p><strong>Ended:</strong> {{ session.ended_at|sc_datetime }}</p>{% endif %}
+    {% if session.notes %}<p>{{ session.notes|linebreaksbr }}</p>{% endif %}
+  </div>
+</div>
+
+<section class="sc-section">
+  <h2>Exercise sets</h2>
+  {% for group in entries_by_exercise %}
+  <details class="sc-collapse sc-collapse--details"{% if forloop.first %} open{% endif %}>
+    <summary><h3>{{ group.exercise.name }} <span class="sc-text--muted sc-text--sm">({{ group.entries|length }} set{{ group.entries|length|pluralize }})</span></h3></summary>
+    <div class="sc-collapse__body">
+      {% for entry in group.entries %}
+      <div class="sc-card">
+        <div class="sc-card__body">
+          <h3 class="sc-card__title">Set {{ entry.set_number }}</h3>
+          {% if entry.reps %}<p>{{ entry.reps }} reps</p>{% endif %}
+          {% if entry.weight %}<p>{{ entry.weight }} {{ entry.unit }}</p>{% endif %}
+          {% if entry.duration_seconds %}<p>{{ entry.duration_seconds }} seconds</p>{% endif %}
+          {% if entry.notes %}<p>{{ entry.notes }}</p>{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </details>
+  {% empty %}{% include "includes/_empty_state.html" with message="No exercise sets recorded." %}{% endfor %}
+
+  <form method="post" action="{% url 'training:workoutentry_create' session.pk %}" class="sc-form sc-mt-2" >
+    {% csrf_token %}
+    {% include "includes/_form_fields.html" with form=entry_form %}
+    <button type="submit" class="sc-btn sc-btn--primary">Add set</button>
+  </form>
+</section>
+
+<section class="sc-section">
+  <h2>Training partners</h2>
+  {% for partner in session.partners.all %}
+  <p>{{ partner.user|display_name }}</p>
+  {% empty %}{% include "includes/_empty_state.html" with message="No partners tagged." %}{% endfor %}
+  <form method="post" action="{% url 'training:workoutpartner_create' session.pk %}" class="sc-form">
+    {% csrf_token %}
+    {% include "includes/_form_fields.html" with form=partner_form %}
+    <button type="submit" class="sc-btn sc-btn--secondary">Tag partner</button>
+  </form>
+</section>
+{% endblock %}

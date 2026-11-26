@@ -1,0 +1,1 @@
+Owns reports, cases, sanctions, appeals and identifier bans: Report, ModerationCase, ModerationAction, Appeal, Suspension, BannedIdentifier and ContentFilterRule. SuspensionCheckMiddleware enforces suspensions at request time.

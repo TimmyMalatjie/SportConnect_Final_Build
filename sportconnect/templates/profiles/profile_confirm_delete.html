@@ -1,0 +1,15 @@
+{% extends 'generic/confirm_delete.html' %}
+{% load core_tags %}
+
+{% block title %}Delete Profile – SportConnect{% endblock %}
+
+{% block back_url %}{% url 'profiles:profile_detail' request.user.profile.slug %}{% endblock %}
+{% block back_label %}Back{% endblock %}
+{% block heading %}Delete Profile{% endblock %}
+{% block card_variant %}{% endblock %}
+{% block warning_body %}<div class="sc-alert sc-alert--danger">
+        <strong>This action cannot be undone.</strong> Your profile, achievements, qualifications and specializations will be permanently deleted.
+      </div>
+      <p class="sc-mt-2" >Are you sure you want to delete <strong>{{ request.user|display_name }}</strong>'s profile?</p>{% endblock %}
+{% block confirm_label %}Yes, delete permanently{% endblock %}
+{% block cancel_url %}{% url 'profiles:profile_detail' request.user.profile.slug %}{% endblock %}

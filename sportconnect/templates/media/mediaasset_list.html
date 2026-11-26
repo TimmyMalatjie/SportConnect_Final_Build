@@ -1,0 +1,45 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}Media - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <h1>Media Library</h1>
+    <p>Your uploaded images, videos and files.</p>
+  </div>
+  <div class="sc-row">
+    {% if user.is_staff %}<a href="{% url 'media:storage_dashboard' %}" class="sc-btn sc-btn--secondary">Storage dashboard</a>{% endif %}
+    <a href="{% url 'media:mediaasset_create' %}" class="sc-btn sc-btn--primary">Upload media</a>
+  </div>
+</div>
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search media…" %}
+{% include "includes/_status_tabs.html" %}
+
+{% if mediaasset_list %}
+<div class="sc-media-grid">
+  {% for asset in mediaasset_list %}
+  <div class="sc-media-card">
+    <a href="{% url 'media:mediaasset_detail' asset.pk %}">
+      {% if asset.is_image %}<img src="{{ asset.file.url }}" alt="{{ asset.alt_text }}">{% elif asset.is_video %}<video src="{{ asset.file.url }}"></video>{% else %}<div class="sc-media-placeholder">{{ asset.get_file_type }}</div>{% endif %}
+    </a>
+    <div class="sc-media-card__info">
+      <p class="sc-media-card__name"><a href="{% url 'media:mediaasset_detail' asset.pk %}">{{ asset.original_filename|truncatewords:3 }}</a></p>
+      <p class="sc-card__meta">
+        {{ asset.file.size|filesizeformat }}{% if asset.owner != user %} · {{ asset.owner.username }}{% endif %}
+        {% if asset.latest_job_status %}
+          · {% if asset.latest_job_status == 'ready' %}<span class="sc-badge sc-badge--active">Ready</span>
+          {% elif asset.latest_job_status == 'failed' %}<span class="sc-badge sc-badge--danger">Failed</span>
+          {% else %}<span class="sc-badge">Processing…</span>{% endif %}
+        {% endif %}
+      </p>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% url 'media:mediaasset_create' as cta_url %}
+{% include "includes/_empty_state.html" with icon="🖼️" headline="No media files yet." message="Upload images, videos and documents to attach to posts, events and profiles." cta_url=cta_url cta_label="Upload your first file" %}
+{% endif %}
+{% endblock %}

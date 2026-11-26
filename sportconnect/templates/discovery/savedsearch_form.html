@@ -1,0 +1,21 @@
+{% extends "layouts/dashboard.html" %}
+{% block title %}{% if savedsearch %}Edit "{{ savedsearch.name }}"{% else %}Save Search{% endif %} – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <h1>{% if savedsearch %}Edit "{{ savedsearch.name }}"{% else %}Save Search{% endif %}</h1>
+</div>
+
+<div class="sc-card sc-max-w-sm" >
+  <div class="sc-card__body">
+    <form class="sc-col sc-col--lg" method="post">
+      {% csrf_token %}
+      {% include "includes/_form_fields.html" %}
+      <div class="sc-row sc-row--spaced">
+        <button type="submit" class="sc-btn sc-btn--primary">Save</button>
+        <a href="{% url 'discovery:savedsearch_list' %}" class="sc-btn sc-btn--text">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

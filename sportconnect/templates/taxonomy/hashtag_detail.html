@@ -1,0 +1,37 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}#{{ hashtag.name }} - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <a href="{% url 'taxonomy:hashtag_list' %}" class="sc-link--back">&larr; Back</a>
+  <h1>#{{ hashtag.name }}</h1>
+  {% if user.is_authenticated %}
+    {% if is_following %}
+      <form method="post" action="{% url 'taxonomy:hashtag_unfollow' hashtag.pk %}">
+        {% csrf_token %}<button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">Unfollow topic</button>
+      </form>
+    {% else %}
+      <form method="post" action="{% url 'taxonomy:hashtag_follow' hashtag.pk %}">
+        {% csrf_token %}<button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Follow topic</button>
+      </form>
+    {% endif %}
+  {% endif %}
+  {% if user.is_staff %}
+    <a href="{% url 'taxonomy:hashtag_update' hashtag.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit</a>
+    <a href="{% url 'taxonomy:hashtag_delete' hashtag.pk %}" class="sc-btn sc-btn--danger sc-btn--sm">Delete</a>
+  {% endif %}
+</div>
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <p>Used in <strong>{{ post_count }}</strong> visible posts</p>
+  </div>
+</div>
+
+{% for post in posts %}
+  {% include "posts/partials/_post_card.html" with post=post variant="feed" %}
+{% empty %}
+  {% include "includes/_empty_state.html" with message="No visible posts use this hashtag yet." %}
+{% endfor %}
+{% endblock %}

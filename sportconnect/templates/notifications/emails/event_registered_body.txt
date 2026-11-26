@@ -1,0 +1,6 @@
+You're registered for {{ event.name }}
+
+Date & Time: {{ event.starts_at|date:"M d, Y H:i" }}
+Location: {{ event.location }}
+
+View event details: {{ event_url }}

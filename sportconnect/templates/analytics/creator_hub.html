@@ -1,0 +1,89 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}Creator Hub – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <h1>Creator Hub</h1>
+  <a href="{% url 'analytics:dashboard' %}" class="sc-btn sc-btn--secondary">Analytics dashboard</a>
+</div>
+
+<section class="sc-card sc-mb-2">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Your content at a glance</h2>
+    <div class="sc-grid-auto-120">
+      <div class="sc-stat"><span class="sc-stat__number">{{ stats.posts }}</span><span class="sc-stat__label">Posts</span></div>
+      <div class="sc-stat"><span class="sc-stat__number">{{ stats.post_reactions }}</span><span class="sc-stat__label">Post reactions</span></div>
+      <div class="sc-stat"><span class="sc-stat__number">{{ stats.post_comments }}</span><span class="sc-stat__label">Post comments</span></div>
+      <div class="sc-stat"><span class="sc-stat__number">{{ stats.videos }}</span><span class="sc-stat__label">Videos</span></div>
+      <div class="sc-stat"><span class="sc-stat__number">{{ stats.video_views }}</span><span class="sc-stat__label">Video views</span></div>
+      <div class="sc-stat"><span class="sc-stat__number">{{ stats.reels }}</span><span class="sc-stat__label">Reels</span></div>
+      <div class="sc-stat"><span class="sc-stat__number">{{ stats.reel_views }}</span><span class="sc-stat__label">Reel views</span></div>
+      <div class="sc-stat"><span class="sc-stat__number">{{ stats.streams }}</span><span class="sc-stat__label">Livestreams</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="sc-card sc-mb-2">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Recent posts</h2>
+    {% if posts %}
+    <ul class="sc-list">
+      {% for post in posts %}
+      <li>
+        <a href="{{ post.get_absolute_url }}">{{ post.body|truncatechars:80|default:"Post" }}</a>
+        <span class="sc-text--muted sc-text--sm">— {{ post.reaction_count }} reactions, {{ post.comment_count }} comments</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="sc-text--muted">No posts yet.</p>{% endif %}
+  </div>
+</section>
+
+<section class="sc-card sc-mb-2">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Videos</h2>
+    {% if videos %}
+    <ul class="sc-list">
+      {% for video in videos %}
+      <li>
+        <a href="{{ video.get_absolute_url }}">{{ video.title }}</a>
+        <span class="sc-text--muted sc-text--sm">— {{ video.view_count }} views</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="sc-text--muted">No videos yet.</p>{% endif %}
+  </div>
+</section>
+
+<section class="sc-card sc-mb-2">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Reels</h2>
+    {% if reels %}
+    <ul class="sc-list">
+      {% for reel in reels %}
+      <li>
+        <a href="{{ reel.get_absolute_url }}">{{ reel.caption|truncatechars:80|default:"Reel" }}</a>
+        <span class="sc-text--muted sc-text--sm">— {{ reel.view_count }} views</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="sc-text--muted">No reels yet.</p>{% endif %}
+  </div>
+</section>
+
+<section class="sc-card">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Livestreams</h2>
+    {% if streams %}
+    <ul class="sc-list">
+      {% for stream in streams %}
+      <li>
+        <a href="{{ stream.get_absolute_url }}">{{ stream.title }}</a>
+        <span class="sc-text--muted sc-text--sm">— {{ stream.get_status_display }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="sc-text--muted">No livestreams yet.</p>{% endif %}
+  </div>
+</section>
+{% endblock %}

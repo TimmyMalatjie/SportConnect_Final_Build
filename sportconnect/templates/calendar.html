@@ -1,0 +1,76 @@
+{% extends 'layouts/dashboard.html' %}
+{% load static %}
+{% block title %}Calendar - SportConnect{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.css">
+{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <h1>Calendar</h1>
+    <p>Your schedule and upcoming events in one place.</p>
+  </div>
+  {% if ics_url %}
+  <div class="sc-page-header__actions">
+    <a href="{{ ics_url }}" class="sc-btn sc-btn--secondary sc-btn--sm" download>Subscribe (.ics)</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <div class="sc-calendar-controls">
+      <div class="sc-row sc-flex--wrap" role="tablist" aria-label="Calendar scope">
+        <button type="button" class="sc-btn sc-btn--primary sc-btn--sm sc-calendar-scope" data-scope="mine" aria-pressed="true">My schedule</button>
+        <button type="button" class="sc-btn sc-btn--secondary sc-btn--sm sc-calendar-scope" data-scope="discover" aria-pressed="false">Discover events</button>
+      </div>
+
+      <form class="sc-form sc-form--inline sc-calendar-filters" data-scope-panel="discover" hidden>
+        <div class="sc-form__group">
+          <label for="calendar-event-type">Type</label>
+          <select id="calendar-event-type" name="event_type">
+            <option value="">All types</option>
+            {% for value, label in event_type_choices %}
+            <option value="{{ value }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="sc-form__group">
+          <label for="calendar-interest">Interest</label>
+          <select id="calendar-interest" name="interest">
+            <option value="">All interests</option>
+            {% for interest in interest_choices %}
+            <option value="{{ interest.pk }}">{{ interest.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="sc-form__group">
+          <label for="calendar-q">Search</label>
+          <input id="calendar-q" type="search" name="q" placeholder="Title, venue, area">
+        </div>
+        <button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">Apply</button>
+      </form>
+    </div>
+
+    <div id="sc-calendar" class="sc-calendar"
+         data-feed-url="{% url 'core:calendar_feed' %}"
+         data-default-scope="mine"></div>
+    <noscript><p class="sc-empty-state">The calendar requires JavaScript. <a href="{% url 'events:event_list' %}">Browse events</a> instead.</p></noscript>
+
+    <div class="sc-calendar-legend" aria-label="Calendar legend">
+      <span><i class="sc-calendar-dot" style="background:#0a84ff"></i>Organized / event</span>
+      <span><i class="sc-calendar-dot" style="background:#30d158"></i>Registered / competition / workout</span>
+      <span><i class="sc-calendar-dot" style="background:#ff9f0a"></i>Booking / challenge</span>
+      <span><i class="sc-calendar-dot" style="background:#64d2ff"></i>Training / availability</span>
+      <span><i class="sc-calendar-dot" style="background:#ff375f"></i>Fixture / livestream</span>
+      <span><i class="sc-calendar-dot" style="background:#bf5af2"></i>Post</span>
+      <span><i class="sc-calendar-dot" style="background:#8e8e93"></i>Blocked / cancelled</span>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+<script src="{% static 'core/js/calendar.js' %}" defer></script>
+{% endblock %}

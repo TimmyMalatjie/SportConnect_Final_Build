@@ -1,0 +1,233 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+
+{% block title %}{{ challenge.title }} - SportConnect{% endblock %}
+{% block og_title %}{{ challenge.title }}{% endblock %}
+{% block og_description %}{{ challenge.description|striptags|truncatechars:300 }}{% endblock %}
+{% block og_url %}{{ request.build_absolute_uri }}{% endblock %}
+{% block twitter_title %}{{ challenge.title }}{% endblock %}
+{% block twitter_description %}{{ challenge.description|striptags|truncatechars:300 }}{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <a href="{% url 'challenges:challenge_list' %}" class="sc-link--back">&larr; Back to challenges</a>
+    <h1>{{ challenge.title }}</h1>
+  </div>
+  <div class="sc-page-header__actions">
+    <a href="{% url 'challenges:challengeparticipation_list' challenge.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">Participants</a>
+    {% if user.is_authenticated %}
+    <a href="{% url 'challenges:challenge_chat' challenge.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">💬 Chat</a>
+    {% endif %}
+    {% if can_manage %}
+    <a href="{% url 'challenges:challenge_update' challenge.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit challenge</a>
+    <a href="{% url 'challenges:challenge_delete' challenge.slug %}" class="sc-btn sc-btn--danger sc-btn--sm">Delete challenge</a>
+    {% endif %}
+  </div>
+</div>
+
+{% if challenge.visibility == "public" %}
+<section class="sc-card sc-mb-2" >
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Share this challenge</h2>
+    {% include "includes/_share_buttons.html" with share_title=challenge.title share_text=challenge.description|striptags|truncatechars:160 %}
+  </div>
+</section>
+{% endif %}
+
+{% if can_manage %}
+<div class="sc-card">
+  <div class="sc-card__body">
+    <strong>Manage:</strong>
+    {% if challenge.status == "draft" or challenge.status == "upcoming" %}
+    <form class="sc-inline" method="post" action="{% url 'challenges:challenge_activate' challenge.slug %}">{% csrf_token %}<button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Activate</button></form>
+    {% endif %}
+    {% if challenge.status == "active" or challenge.status == "upcoming" %}
+    <form class="sc-inline" method="post" action="{% url 'challenges:challenge_complete' challenge.slug %}">{% csrf_token %}<button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">Mark completed</button></form>
+    {% endif %}
+    {% if challenge.status != "cancelled" and challenge.status != "completed" %}
+    <form class="sc-inline" method="post" action="{% url 'challenges:challenge_cancel' challenge.slug %}">{% csrf_token %}<button type="submit" class="sc-btn sc-btn--danger sc-btn--sm">Cancel</button></form>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <p class="sc-card__meta">{{ challenge.get_status_display }} · {{ challenge.get_challenge_type_display }}</p>
+    {% if challenge.description %}<p>{{ challenge.description|linebreaksbr }}</p>{% endif %}
+    {% if challenge.organization %}<p>Organized by {{ challenge.organization.name }}</p>{% endif %}
+    <dl>
+      <dt>Participants</dt><dd>{{ participant_count }}</dd>
+      {% if challenge.starts_on %}<dt>Starts</dt><dd>{{ challenge.starts_on|sc_date }}</dd>{% endif %}
+      {% if challenge.ends_on %}<dt>Ends</dt><dd>{{ challenge.ends_on|sc_date }}</dd>{% endif %}
+      {% if challenge.goal_value %}
+      <dt>Goal</dt><dd>{{ challenge.goal_value|floatformat:"-2" }} {{ challenge.goal_unit }}</dd>
+      {% endif %}
+      {% if challenge.flexible_completion %}<dt>Completion</dt><dd>Flexible timeframe</dd>{% endif %}
+      {% if challenge.gps_verification_required %}<dt>Verification</dt><dd>GPS verification required</dd>{% endif %}
+      {% if challenge.global_participation %}<dt>Participation</dt><dd>Global · local impact</dd>{% endif %}
+      {% if challenge.local_impact_description %}<dt>Local impact</dt><dd>{{ challenge.local_impact_description|linebreaksbr }}</dd>{% endif %}
+      {% if challenge.medal_available %}<dt>Reward</dt><dd>Medal available</dd>{% endif %}
+      {% if challenge.swag_available %}<dt>Reward</dt><dd>Swag available</dd>{% endif %}
+    </dl>
+    {% if participation and participation.status == "joined" %}
+    <p class="sc-card__meta sc-mt-1" data-live-stats-url="{% url 'core:live_stats' %}?challenge={{ challenge.slug }}">
+      Your standing: <span class="sc-badge sc-badge--info" data-stat="challenge_rank">…</span>
+      · <span data-stat="challenge_progress">…</span>
+    </p>
+    {% endif %}
+  </div>
+  <div class="sc-card__footer">
+    {% if user.is_authenticated %}
+      {% if participation.status == "joined" %}
+      <form method="post" action="{% url 'challenges:challenge_withdraw' challenge.slug %}">
+        {% csrf_token %}
+        <button type="submit" class="sc-btn sc-btn--secondary">Withdraw</button>
+      </form>
+      {% elif participation %}
+      <span class="sc-card__meta">Your status: {{ participation.get_status_display }}</span>
+      {% elif challenge.status == "active" or challenge.status == "upcoming" %}
+      <form method="post" action="{% url 'challenges:challenge_join' challenge.slug %}">
+        {% csrf_token %}
+        <button type="submit" class="sc-btn sc-btn--primary">Join challenge</button>
+      </form>
+      {% else %}
+      <span class="sc-card__meta">This challenge is not accepting participants.</span>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+
+{% if participation.status == "joined" %}
+<section class="sc-section">
+  <h2>Log your progress</h2>
+  <div class="sc-card sc-card--form">
+    <form method="post" action="{% url 'challenges:challenge_entry' challenge.slug %}" class="sc-form">
+      {% csrf_token %}
+      {% for field in entry_form %}
+      <div class="sc-form__group">
+        {{ field.label_tag }}
+        {{ field }}
+        {% if field.errors %}<ul class="sc-form__errors" role="alert">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+      {% endfor %}
+      <button type="submit" class="sc-btn sc-btn--primary">Save progress</button>
+    </form>
+    {% if participation.progress_value is not None %}
+    <form class="sc-mt-075" method="post" action="{% url 'challenges:challenge_share_result' challenge.slug %}">
+      {% csrf_token %}
+      <button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">📣 Share result to feed</button>
+    </form>
+    {% endif %}
+    <form class="sc-mt-075" method="post" action="{% url 'challenges:challenge_sync_wearables' challenge.slug %}">
+      {% csrf_token %}
+      <button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">⌚ Sync from wearables</button>
+    </form>
+  </div>
+</section>
+
+{% if entries %}
+<section class="sc-section">
+  <h2>Your recent entries</h2>
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <ul>
+        {% for entry in entries %}
+        <li>
+          {{ entry.logged_on|sc_date }} — {{ entry.value|floatformat:"-2" }} {{ entry.unit }}{% if entry.note %}: {{ entry.note }}{% endif %}
+          {% if entry.attachment %}<a href="{{ entry.attachment.file.url }}" target="_blank" rel="noopener">[proof]</a>{% endif %}
+          <a href="{% url 'challenges:challengeentry_update' challenge.slug entry.pk %}">edit</a>
+          <form class="sc-inline" method="post" action="{% url 'challenges:challengeentry_delete' challenge.slug entry.pk %}">{% csrf_token %}<button type="submit" class="sc-btn sc-btn--ghost sc-btn--sm">delete</button></form>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endif %}
+
+{% if challenge.challenge_type == "team_vs_team" %}
+<section class="sc-section">
+  <div class="sc-section__header">
+    <h2>Teams</h2>
+    {% if can_manage %}
+    <a href="{% url 'challenges:challengeteam_create' challenge.slug %}" class="sc-btn sc-btn--primary sc-btn--sm">+ Add team</a>
+    {% endif %}
+  </div>
+  {% for challenge_team in teams %}
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <h3 class="sc-card__title">{{ challenge_team.team.name }}</h3>
+      <p class="sc-card__meta">Joined {{ challenge_team.joined_on|default:"—"|sc_date }}</p>
+    </div>
+    {% if can_manage %}
+    <div class="sc-card__footer">
+      <a href="{% url 'challenges:challengeteam_delete' challenge.slug challenge_team.pk %}" class="sc-btn sc-btn--danger sc-btn--sm">Remove</a>
+    </div>
+    {% endif %}
+  </div>
+  {% empty %}
+  {% include "includes/_empty_state.html" with message="No teams added yet." %}
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if challenge.challenge_type == "fundraising" %}
+<section class="sc-section">
+  <div class="sc-section__header">
+    <h2>Fundraisers</h2>
+    {% if can_manage %}
+    <a href="{% url 'challenges:challengefundraiser_create' challenge.slug %}" class="sc-btn sc-btn--primary sc-btn--sm">+ New fundraiser</a>
+    {% endif %}
+  </div>
+  {% for fundraiser in fundraisers %}
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <h3 class="sc-card__title">{{ fundraiser.title }}</h3>
+      {% if fundraiser.description %}<p>{{ fundraiser.description }}</p>{% endif %}
+      <p class="sc-card__meta">
+        Raised {{ fundraiser.raised_amount|floatformat:"-2" }} of {{ fundraiser.goal_amount|floatformat:"-2" }} {{ fundraiser.currency_code }}
+      </p>
+      {% if fundraiser.goal_amount %}
+      <progress class="sc-w-full" max="{{ fundraiser.goal_amount }}" value="{{ fundraiser.raised_amount }}"></progress>
+      {% endif %}
+    </div>
+    {% if user.is_authenticated %}
+    <div class="sc-card__footer">
+      <a href="{% url 'challenges:challengefundraiser_donate' challenge.slug fundraiser.pk %}" class="sc-btn sc-btn--primary sc-btn--sm">Donate</a>
+      {% if can_manage %}
+      <a href="{% url 'challenges:challengefundraiser_update' challenge.slug fundraiser.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit</a>
+      <a href="{% url 'challenges:challengefundraiser_delete' challenge.slug fundraiser.pk %}" class="sc-btn sc-btn--danger sc-btn--sm">Delete</a>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+  {% empty %}
+  {% include "includes/_empty_state.html" with message="No fundraisers yet." %}
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if standings %}
+<section class="sc-section">
+  <h2>Challenge standings</h2>
+  <div class="sc-table-responsive">
+    <table class="sc-table">
+      <thead><tr><th>Rank</th><th>Participant</th><th>Progress</th></tr></thead>
+      <tbody>
+        {% for row in standings %}
+        <tr>
+          <td>{{ forloop.counter }}</td>
+          <td>{{ row.user|display_name }}</td>
+          <td>{{ row.progress_value|default:"0"|floatformat:"-2" }} {{ row.progress_unit|default:challenge.goal_unit }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,99 @@
+{% extends "layouts/dashboard.html" %}
+{% load core_tags %}
+{% block title %}Notification Preferences – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'notifications:notification_list' as ph_url %}
+{% include "includes/_page_header.html" with title="⚙️ Notification Preferences" action_url=ph_url action_label="← Back" action_class="sc-btn--text sc-btn--sm" %}
+
+<div class="sc-card sc-max-w-sm" >
+  <form method="post" class="sc-form">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+    <ul class="sc-form__errors" role="alert">{% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>
+    {% endif %}
+
+    <div class="sc-card__header"><span class="sc-text--bold">Channels</span></div>
+    <div class="sc-card__body">
+      <div class="sc-form__group sc-flex sc-row--spaced">
+        {{ form.email_enabled }}
+        <label for="{{ form.email_enabled.id_for_label }}">{{ form.email_enabled.label }}</label>
+        {% if form.email_enabled.errors %}<p class="sc-form__error">{{ form.email_enabled.errors|join:", " }}</p>{% endif %}
+      </div>
+      <div class="sc-form__group sc-flex sc-row--spaced">
+        {{ form.push_enabled }}
+        <label for="{{ form.push_enabled.id_for_label }}">{{ form.push_enabled.label }}</label>
+        {% if form.push_enabled.errors %}<p class="sc-form__error">{{ form.push_enabled.errors|join:", " }}</p>{% endif %}
+      </div>
+      <div class="sc-form__group sc-flex sc-row--spaced">
+        {{ form.in_app_enabled }}
+        <label for="{{ form.in_app_enabled.id_for_label }}">{{ form.in_app_enabled.label }}</label>
+        {% if form.in_app_enabled.errors %}<p class="sc-form__error">{{ form.in_app_enabled.errors|join:", " }}</p>{% endif %}
+      </div>
+
+      <hr class="sc-divider">
+
+      <div class="sc-form__row">
+        {% include "includes/_form_field.html" with field=form.quiet_hours_start %}
+        {% include "includes/_form_field.html" with field=form.quiet_hours_end %}
+      </div>
+      <p class="sc-text--sm sc-text--muted">During quiet hours, email and push alerts are held back; in-app notifications still arrive.</p>
+    </div>
+
+    <div class="sc-card__header sc-mt-2"><span class="sc-text--bold">Email digest</span></div>
+    <div class="sc-card__body">
+      <div class="sc-form__group sc-flex sc-row--spaced">
+        {{ form.digest_enabled }}
+        <label for="{{ form.digest_enabled.id_for_label }}">{{ form.digest_enabled.label }}</label>
+        {% if form.digest_enabled.errors %}<p class="sc-form__error">{{ form.digest_enabled.errors|join:", " }}</p>{% endif %}
+      </div>
+      {% include "includes/_form_field.html" with field=form.digest_frequency %}
+      <p class="sc-text--sm sc-text--muted">Daily digests cover the past 24 hours; weekly digests cover the past 7 days.</p>
+    </div>
+
+    <div class="sc-card__header sc-mt-2" ><span class="sc-text--bold">Alert categories</span></div>
+    <div class="sc-card__body">
+      <p class="sc-text--sm sc-text--muted sc-mb-075">Untick a category to stop receiving those alerts on all channels.</p>
+      {% for field in form.kind_fields %}
+      <div class="sc-form__group sc-flex sc-row--spaced">
+        {{ field }}
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="sc-form__actions sc-p-1">
+      <button type="submit" class="sc-btn sc-btn--primary">Save preferences</button>
+      <a href="{% url 'notifications:notification_list' %}" class="sc-btn sc-btn--text">Cancel</a>
+    </div>
+  </form>
+
+  {% if device_tokens %}
+  <div class="sc-card__header sc-mt-2"><span class="sc-text--bold">Connected devices</span></div>
+  <ul class="sc-reply-col sc-card__body">
+    {% for token in device_tokens %}
+    <li class="sc-flex sc-row--spaced">
+      <span class="sc-text--sm">
+        {{ token.get_platform_display }} · {{ token.token|truncatechars:28 }}
+        {% if token.last_seen_at %}<span class="sc-text--muted">· last seen {{ token.last_seen_at|time_ago }}</span>{% endif %}
+      </span>
+      <form method="post" action="{% url 'notifications:devicetoken_revoke' token.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="sc-btn sc-btn--text sc-btn--sm">Revoke</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="sc-text--sm sc-text--muted sc-p-1">Revoking a device stops push notifications to it. It will be re-registered next time the app opens.</p>
+  {% endif %}
+
+  <div class="sc-card__header sc-mt-2"><span class="sc-text--bold">Reset</span></div>
+  <div class="sc-card__body sc-flex sc-row--spaced">
+    <p class="sc-text--sm sc-text--muted">Restore all notification settings to their defaults.</p>
+    <form method="post" action="{% url 'notifications:notificationpreference_reset' %}">
+      {% csrf_token %}
+      <button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">Reset to defaults</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

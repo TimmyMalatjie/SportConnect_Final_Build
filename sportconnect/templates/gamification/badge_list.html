@@ -1,0 +1,50 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}Badges - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <h1>Badges</h1>
+    <p>Explore achievements members can earn through their activity.</p>
+  </div>
+  <div class="sc-page-header__actions">
+    <a href="{% url 'gamification:badgeaward_list' %}" class="sc-btn sc-btn--secondary">My badges</a>
+    {% if user.is_staff %}
+    <a href="{% url 'gamification:badge_create' %}" class="sc-btn sc-btn--primary">Create badge</a>
+    {% endif %}
+  </div>
+</div>
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search badges…" %}
+
+{% if badge_list %}
+<div class="sc-card-grid">
+  {% for badge in badge_list %}
+  <article class="sc-card">
+    <div class="sc-card__body">
+      {% if badge.icon_asset and badge.icon_asset.is_image %}
+      <img src="{{ badge.icon_asset.file.url }}" alt="{{ badge.icon_asset.alt_text|default:badge.name }}" class="sc-avatar sc-avatar--lg">
+      {% else %}
+      <div class="sc-badge-card__icon" aria-hidden="true">🏅</div>
+      {% endif %}
+      <h2 class="sc-card__title">{{ badge.name }}</h2>
+      <p class="sc-card__text">{{ badge.description|default:"Achievement badge" }}</p>
+      <p class="sc-card__meta">{{ badge.points_value }} points · {{ badge.award_count }} earned</p>
+    </div>
+    <div class="sc-card__footer">
+      <a href="{% url 'gamification:badge_detail' slug=badge.slug %}" class="sc-btn sc-btn--primary">View badge</a>
+      {% if user.is_staff %}
+      <a href="{% url 'gamification:badge_update' slug=badge.slug %}" class="sc-btn sc-btn--secondary">Edit</a>
+      <a href="{% url 'gamification:badge_delete' slug=badge.slug %}" class="sc-btn sc-btn--danger">Delete</a>
+      {% endif %}
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% include "includes/_empty_state.html" with icon="🏅" headline="No badges available yet." message="Badges members can earn through their activity will appear here." %}
+{% if user.is_staff %}
+<p><a href="{% url 'gamification:badge_create' %}" class="sc-btn sc-btn--primary">Create the first badge</a></p>
+{% endif %}
+{% endif %}
+{% endblock %}

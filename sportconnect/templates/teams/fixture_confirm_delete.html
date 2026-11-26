@@ -1,0 +1,11 @@
+{% extends 'generic/confirm_delete.html' %}
+{% load core_tags %}
+
+{% block title %}Delete fixture - {{ team.name }}{% endblock %}
+
+{% block heading %}Delete fixture{% endblock %}
+{% block back_url %}{% url 'teams:fixture_list' slug=team.slug %}{% endblock %}
+{% block back_label %}Fixtures{% endblock %}
+{% block warning_body %}<p>Delete <strong>{{ fixture.home_team.name }} vs {{ fixture.away_team.name }}</strong> on {{ fixture.starts_at|sc_datetime }}?</p>{% endblock %}
+{% block confirm_label %}Delete fixture{% endblock %}
+{% block cancel_url %}{% url 'teams:fixture_list' slug=team.slug %}{% endblock %}

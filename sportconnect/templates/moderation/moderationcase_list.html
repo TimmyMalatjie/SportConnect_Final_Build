@@ -1,0 +1,64 @@
+{% extends "layouts/dashboard.html" %}
+{% load core_tags %}
+{% block title %}Moderation Cases – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <h1>⚖️ Moderation Cases</h1>
+  <div class="sc-row">
+    <a href="{% url 'moderation:report_queue' %}" class="sc-btn sc-btn--secondary sc-btn--sm">🚩 Queue</a>
+    <a href="{% url 'moderation:report_list' %}" class="sc-btn sc-btn--secondary sc-btn--sm">Reports</a>
+    <a href="{% url 'moderation:suspension_list' %}" class="sc-btn sc-btn--secondary sc-btn--sm">🔒 Suspensions</a>
+    <a href="{% url 'moderation:appeal_list' %}" class="sc-btn sc-btn--secondary sc-btn--sm">📣 Appeals</a>
+  </div>
+</div>
+
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search cases…" %}
+{% include "includes/_status_tabs.html" %}
+
+{% if case_list %}
+<div class="sc-table-responsive">
+  <table class="sc-table">
+    <thead>
+      <tr>
+        <th>Case</th>
+        <th>Priority</th>
+        <th>Status</th>
+        <th>Reports</th>
+        <th>Assigned to</th>
+        <th>Opened</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for case in case_list %}
+      <tr>
+        <td>
+          <a href="{% url 'moderation:moderationcase_detail' pk=case.pk %}" class="sc-text--bold">#{{ case.pk }}</a>
+          {% if case.summary %}<p class="sc-text--sm sc-text--muted">{{ case.summary|truncatewords:10 }}</p>{% endif %}
+        </td>
+        <td>
+          {% if case.priority == 1 %}
+            <span class="sc-status sc-status--removed sc-text-xs">🔴 High</span>
+          {% elif case.priority == 2 %}
+            <span class="sc-status sc-status--scheduled sc-text-xs">🟡 Medium</span>
+          {% else %}
+            <span class="sc-status sc-status--draft sc-text-xs">⚪ Low</span>
+          {% endif %}
+        </td>
+        <td><span class="sc-status sc-status--{{ case.status }}">{{ case.get_status_display }}</span></td>
+        <td class="sc-text--sm">{{ case.reports.count }}</td>
+        <td class="sc-text--sm">{{ case.assigned_to.username|default:"—" }}</td>
+        <td class="sc-text--sm sc-text--muted">{{ case.created_at|sc_date }}</td>
+        <td><a href="{% url 'moderation:moderationcase_detail' pk=case.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Review →</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "includes/_pagination.html" %}
+{% else %}
+{% url 'moderation:report_list' as cta_url %}
+{% include "includes/_empty_state.html" with icon="🛡️" headline="No moderation cases." message="Content reports awaiting review will appear here." cta_url=cta_url cta_label="View reports" %}
+{% endif %}
+{% endblock %}

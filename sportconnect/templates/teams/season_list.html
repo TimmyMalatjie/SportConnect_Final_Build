@@ -1,0 +1,42 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Seasons – {{ team.name }} - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <a href="{% url 'teams:team_detail' team.slug %}" class="sc-link--back">&larr; {{ team.name }}</a>
+    <h1>Seasons</h1>
+  </div>
+  {% if can_manage %}<a href="{% url 'teams:season_create' team.slug %}" class="sc-btn sc-btn--primary">New season</a>{% endif %}
+</div>
+
+{% if season_list %}
+<div class="sc-card">
+  <div class="sc-card__body">
+    <table class="sc-table">
+      <thead><tr><th>Name</th><th>Starts</th><th>Ends</th><th>Current</th><th></th></tr></thead>
+      <tbody>
+        {% for season in season_list %}
+        <tr>
+          <td>{{ season.name }}</td>
+          <td>{{ season.starts_on|sc_date|default:"—" }}</td>
+          <td>{{ season.ends_on|sc_date|default:"—" }}</td>
+          <td>{% if season.is_current %}<span class="sc-status sc-status--active">Current</span>{% endif %}</td>
+          <td>
+            {% if can_manage %}
+            <a href="{% url 'teams:season_update' team.slug season.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+            <form class="sc-inline" method="post" action="{% url 'teams:season_delete' team.slug season.pk %}">{% csrf_token %}<button type="submit" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger" >Delete</button></form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+{% if can_manage %}{% url 'teams:season_create' team.slug as cta_url %}{% endif %}
+{% include "includes/_empty_state.html" with icon="📅" headline="No seasons yet." message="Create a season to organize fixtures, sessions and standings." cta_url=cta_url cta_label="Create one" %}
+{% endif %}
+{% endblock %}

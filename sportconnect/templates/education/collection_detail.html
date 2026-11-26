@@ -1,0 +1,48 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}{{ collection.name }} - SportConnect{% endblock %}
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <a href="{% url 'education:collection_list' %}" class="sc-link--back">&larr; My collections</a>
+    <h1>{{ collection.name }}</h1>
+  </div>
+  <div class="sc-form__actions">
+    <a href="{% url 'education:collection_update' pk=collection.pk %}" class="sc-btn sc-btn--secondary">Edit collection</a>
+    <a href="{% url 'education:collection_delete' pk=collection.pk %}" class="sc-btn sc-btn--danger">Delete collection</a>
+  </div>
+</div>
+{% if collection.description %}<p>{{ collection.description|linebreaksbr }}</p>{% endif %}
+<section class="sc-section">
+  <h2>Items</h2>
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <ul>
+        {% for item in items %}
+        <li>
+          {{ item.target|default:item.content_type }}{% if item.target %}{% else %} (unavailable item){% endif %}
+          <form method="post" action="{% url 'education:collection_remove_item' pk=collection.pk item_id=item.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="sc-btn sc-btn--danger sc-btn--sm">Remove</button>
+          </form>
+        </li>
+        {% empty %}<li>No items yet.</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+</section>
+<section class="sc-section">
+  <h2>Add an item</h2>
+  <div class="sc-card sc-card--form">
+    <form method="post" action="{% url 'education:collection_add_item' pk=collection.pk %}" class="sc-form">
+      {% csrf_token %}
+      {% for field in item_form %}
+      <div class="sc-form__group">
+        {{ field.label_tag }}{{ field }}
+        {% if field.errors %}<ul class="sc-form__errors" role="alert">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+      {% endfor %}
+      <button type="submit" class="sc-btn sc-btn--primary">Add item</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

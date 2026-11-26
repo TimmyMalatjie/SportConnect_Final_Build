@@ -1,0 +1,16 @@
+{% load core_tags %}{% if user.is_authenticated %}{% comment %}Command palette modal (Ctrl+K). Populated by command_palette.js.{% endcomment %}
+{% nav_quick_actions as quick_actions %}
+{{ quick_actions|json_script:"sc-quick-actions" }}
+<div class="sc-palette-overlay" id="sc-palette-overlay" hidden>
+  <div class="sc-palette" role="dialog" aria-modal="true" aria-label="Command palette">
+    <input type="text" class="sc-palette__input" id="sc-palette-input"
+           placeholder="Search pages, posts, events, people… or type an action" autocomplete="off">
+    <div class="sc-palette__results" id="sc-palette-results"></div>
+    <div class="sc-palette__hint">
+      <span><kbd>↑↓</kbd> navigate</span>
+      <span><kbd>Enter</kbd> open</span>
+      <span><kbd>Esc</kbd> close</span>
+    </div>
+  </div>
+</div>
+{% endif %}

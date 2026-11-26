@@ -1,0 +1,22 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Training Circles – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'connections:trainingcircle_create' as ph_url %}
+{% include "includes/_page_header.html" with title="🤝 Training Circles" subtitle="Private groups for sharing detailed training data with your closest training partners." action_url=ph_url action_label="+ New Circle" action_class="sc-btn--primary" %}
+
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search circles…" %}
+
+{% if trainingcircle_list %}
+<div class="sc-card-grid">
+  {% for circle in trainingcircle_list %}
+  {% include "connections/partials/_circle_card.html" %}
+  {% endfor %}
+</div>
+{% include 'includes/_pagination.html' %}
+
+{% else %}
+{% include "includes/_empty_state.html" with icon="🤝" headline="No training circles yet." message="Create a circle to share detailed training metrics, recovery data and progress with your closest training partners." cta_url=ph_url cta_label="Create your first circle" %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+
+{% block title %}Developer Portal - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% include "includes/_page_header.html" with title="🛠️ Developer Portal" subtitle="API keys, webhooks, usage and documentation for the SportConnect public API." %}
+
+<div class="sc-max-w-2xl sc-col sc-col--2xl">
+
+  <div class="sc-card sc-collapse">
+    <div class="sc-card__header">
+      <button type="button" class="sc-collapse__toggle" aria-expanded="true" aria-controls="dev-keys">
+        <span class="sc-text--bold">🔑 API Keys</span>
+      </button>
+    </div>
+    <div class="sc-card__body sc-collapse__body" id="dev-keys">
+      <p class="sc-text--sm sc-text--muted">You have <strong>{{ api_key_count }}</strong> API key{{ api_key_count|pluralize }}.</p>
+      <p><a href="{% url 'api:apikey_list' %}" class="sc-btn sc-btn--secondary sc-btn--sm">Manage API keys</a></p>
+    </div>
+  </div>
+
+  <div class="sc-card sc-collapse">
+    <div class="sc-card__header">
+      <button type="button" class="sc-collapse__toggle" aria-expanded="true" aria-controls="dev-webhooks">
+        <span class="sc-text--bold">🪝 Webhooks</span>
+      </button>
+    </div>
+    <div class="sc-card__body sc-collapse__body" id="dev-webhooks">
+      <p class="sc-text--sm sc-text--muted">You have <strong>{{ webhook_endpoint_count }}</strong> webhook endpoint{{ webhook_endpoint_count|pluralize }}.</p>
+      <p><a href="{% url 'api:webhookendpoint_list' %}" class="sc-btn sc-btn--secondary sc-btn--sm">Manage webhooks</a></p>
+    </div>
+  </div>
+
+  <div class="sc-card sc-collapse">
+    <div class="sc-card__header">
+      <button type="button" class="sc-collapse__toggle" aria-expanded="true" aria-controls="dev-usage">
+        <span class="sc-text--bold">📊 Recent Usage</span>
+      </button>
+    </div>
+    <div class="sc-card__body sc-collapse__body" id="dev-usage">
+      <p class="sc-text--sm sc-text--muted">Review requests made with your API keys and account.</p>
+      <p><a href="{% url 'api:apiusagelog_list' %}" class="sc-btn sc-btn--secondary sc-btn--sm">View usage log</a></p>
+    </div>
+  </div>
+
+  <div class="sc-card sc-collapse">
+    <div class="sc-card__header">
+      <button type="button" class="sc-collapse__toggle" aria-expanded="true" aria-controls="dev-docs">
+        <span class="sc-text--bold">📖 Documentation</span>
+      </button>
+    </div>
+    <div class="sc-card__body sc-collapse__body" id="dev-docs">
+      <p class="sc-text--sm">The public API is available under <code>/api/v1/</code>. Authenticate with a Bearer API key or an active session.</p>
+      <p><a href="{% url 'api:endpoint_directory' %}" class="sc-btn sc-btn--primary sc-btn--sm">📖 Browse the full endpoint directory</a></p>
+      <ul class="sc-reply-col">
+        <li class="sc-text--sm"><code>GET /api/v1/health/</code> — service health (public)</li>
+        <li class="sc-text--sm"><code>GET /api/v1/events/</code> — upcoming events (public)</li>
+        <li class="sc-text--sm"><code>GET /api/v1/jobs/</code> — job listings (public)</li>
+        <li class="sc-text--sm"><code>GET /api/v1/articles/</code> — articles (public)</li>
+        <li class="sc-text--sm"><code>GET /api/v1/me/</code> — current user profile</li>
+        <li class="sc-text--sm"><code>GET|POST /api/v1/posts/</code> — list / create posts</li>
+        <li class="sc-text--sm"><code>GET /api/v1/feed/</code> — personalised feed</li>
+        <li class="sc-text--sm"><code>GET /api/v1/communities/</code> — communities</li>
+        <li class="sc-text--sm"><code>GET /api/v1/notifications/</code> — notifications</li>
+        <li class="sc-text--sm"><code>POST /api/v1/notifications/mark-read/</code> — mark notifications read</li>
+        <li class="sc-text--sm"><code>GET|POST /api/v1/bookings/</code> — list / create bookings</li>
+        <li class="sc-text--sm"><code>GET /api/v1/services/</code> — bookable services</li>
+        <li class="sc-text--sm"><code>GET /api/v1/teams/</code> — teams</li>
+        <li class="sc-text--sm"><code>GET /api/v1/events/</code> — events</li>
+        <li class="sc-text--sm"><code>POST /api/v1/events/&lt;slug&gt;/rsvp/</code> — RSVP to an event</li>
+        <li class="sc-text--sm"><code>GET /api/v1/conversations/</code> — conversations</li>
+        <li class="sc-text--sm"><code>GET|POST /api/v1/conversations/&lt;public_id&gt;/messages/</code> — list / send messages</li>
+        <li class="sc-text--sm"><code>GET /api/v1/profiles/&lt;slug&gt;/</code> — public profile</li>
+      </ul>
+      <p class="sc-text--sm sc-text--muted">Scopes: <code>read</code>, <code>write</code>, <code>admin</code>. Rate limits: 120 requests/minute authenticated, 60/minute public. Webhook events include <code>post.created</code> and <code>post.published</code>.</p>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

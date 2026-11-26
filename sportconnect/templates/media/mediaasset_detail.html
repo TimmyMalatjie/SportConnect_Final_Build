@@ -1,0 +1,78 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}{{ mediaasset.original_filename }} - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'media:mediaasset_list' as ph_url %}
+{% include "includes/_page_header.html" with back_url=ph_url back_label="Back" title=mediaasset.original_filename %}
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <div class="sc-media-preview">
+      {% if mediaasset.is_image %}<img src="{{ mediaasset.file.url }}" alt="{{ mediaasset.alt_text }}">{% elif mediaasset.is_video %}<video src="{{ mediaasset.file.url }}" controls></video>{% else %}<p>{{ mediaasset.get_file_type }}</p>{% endif %}
+    </div>
+    <dl>
+      <dt>Type:</dt><dd>{{ mediaasset.get_file_type }}</dd>
+      <dt>Size:</dt><dd>{{ mediaasset.file_size|filesizeformat }}</dd>
+      <dt>Uploaded:</dt><dd>{{ mediaasset.created_at|date:"Y-m-d H:i" }}</dd>
+    </dl>
+    <p class="sc-row">
+      <a href="{% url 'media:mediaasset_update' mediaasset.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit</a>
+      <a href="{% url 'media:mediaasset_delete' mediaasset.pk %}" class="sc-btn sc-btn--danger sc-btn--sm">Delete</a>
+    </p>
+    {% if mediaasset.is_video %}
+    <form method="post" action="{% url 'media:mediaasset_trim' mediaasset.pk %}" class="sc-form sc-form--inline sc-mt-2">
+      {% csrf_token %}
+      <label>Trim start (s)
+        <input type="number" name="start" min="0" step="0.1" value="0" class="sc-input" required>
+      </label>
+      <label>Trim end (s, blank = end)
+        <input type="number" name="end" min="0" step="0.1" class="sc-input">
+      </label>
+      <button type="submit" class="sc-btn sc-btn--secondary">Trim video</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+{% if mediaasset.processing_jobs.all %}
+<div class="sc-card sc-mt-2">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Processing</h2>
+    <table class="sc-table">
+      <thead><tr><th>Job</th><th>Status</th><th>Details</th><th>Updated</th></tr></thead>
+      <tbody>
+        {% for job in mediaasset.processing_jobs.all %}
+        <tr>
+          <td>{{ job.kind }}</td>
+          <td>
+            {% if job.status == 'ready' %}<span class="sc-badge sc-badge--active">{{ job.get_status_display }}</span>
+            {% elif job.status == 'failed' %}<span class="sc-badge sc-badge--danger">{{ job.get_status_display }}</span>
+            {% else %}<span class="sc-badge">{{ job.get_status_display }}</span>{% endif %}
+          </td>
+          <td>{% if job.error_message %}{{ job.error_message|truncatechars:120 }}{% else %}—{% endif %}</td>
+          <td>{{ job.updated_at|date:"Y-m-d H:i" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% if mediaasset.renditions.all %}
+<div class="sc-card sc-mt-2">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Renditions</h2>
+    <div class="sc-media-grid">
+      {% for rendition in mediaasset.renditions.all %}
+      <div class="sc-media-card">
+        <a href="{{ rendition.file.url }}"><img src="{{ rendition.file.url }}" alt="{{ rendition.variant }}"></a>
+        <div class="sc-media-card__info"><p class="sc-card__meta">{{ rendition.variant }}{% if rendition.width %} · {{ rendition.width }}×{{ rendition.height }}{% endif %}</p></div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

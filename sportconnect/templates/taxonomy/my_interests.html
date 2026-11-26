@@ -1,0 +1,37 @@
+{% extends "layouts/dashboard.html" %}
+{% block title %}My Interests – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'discovery:feed' as ph_url %}
+{% include "includes/_page_header.html" with title="My Interests" action_url=ph_url action_label="Back to feed" action_class="sc-btn--secondary sc-btn--sm" %}
+
+<div class="sc-card sc-card--form sc-mb-2" >
+  <form method="post" class="sc-form">
+    {% csrf_token %}
+    {% include "includes/_form_fields.html" %}
+    <button type="submit" class="sc-btn sc-btn--primary">Add interest</button>
+  </form>
+</div>
+
+<div class="sc-card">
+  <div class="sc-card__header"><strong>Your selected interests</strong></div>
+  {% if user_interests %}
+    <ul class="sc-list--plain">
+      {% for item in user_interests %}
+        <li class="sc-item-row sc-item-row--between">
+          <span>
+            <strong>{{ item.interest.name }}</strong>
+            <span class="sc-text--sm sc-text--muted"> · {{ item.interest.get_category_display }}{% if item.sport %} · {{ item.sport.name }}{% endif %}</span>
+          </span>
+          <form method="post" action="{% url 'taxonomy:user_interest_delete' item.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="sc-btn sc-btn--text sc-btn--sm">Remove</button>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="sc-card__body"><p class="sc-text--muted">Choose interests to personalize your feed and recommendations.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

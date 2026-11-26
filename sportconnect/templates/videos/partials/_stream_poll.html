@@ -1,0 +1,37 @@
+{# Renders one poll entry from _polls_with_results().
+   Expects: entry (dict), stream, can_manage, next_target ('detail'|'watch'). #}
+<div class="sc-poll" data-poll-id="{{ entry.poll.pk }}">
+  <p>
+    <strong>{{ entry.poll.question }}</strong>
+    {% if not entry.poll.is_active %}<span class="sc-badge">Closed</span>
+    {% elif entry.poll.closes_at %}<span class="sc-card__meta">Closes {{ entry.poll.closes_at|date:"j M Y H:i" }}</span>{% endif %}
+  </p>
+  {% if entry.user_vote %}
+  <p class="sc-card__meta">You voted: <strong>{{ entry.user_vote.option.text }}</strong></p>
+  {% endif %}
+  <ul class="sc-poll__options">
+    {% for item in entry.options %}
+    <li class="sc-poll__option-row">
+      {% if entry.poll.is_active and user.is_authenticated and not entry.user_vote %}
+      <form method="post" action="{% url 'videos:livestream_vote' slug=stream.slug poll_id=entry.poll.pk %}" class="sc-poll__vote-form">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next_target|default:'detail' }}">
+        <button type="submit" name="option_id" value="{{ item.option.pk }}" class="sc-btn sc-btn--secondary sc-btn--sm sc-poll__option">{{ item.option.text }}</button>
+      </form>
+      {% else %}
+      <span class="sc-poll__option-label">{{ item.option.text }}</span>
+      {% endif %}
+      {% if entry.total %}
+      <span class="sc-card__meta sc-poll__tally" data-option-id="{{ item.option.pk }}">{{ item.count }} vote{{ item.count|pluralize }} · {{ item.percent }}%</span>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="sc-card__meta">{{ entry.total }} vote{{ entry.total|pluralize }}</p>
+  {% if can_manage and entry.poll.is_active %}
+  <form method="post" action="{% url 'videos:livestream_poll_close' slug=stream.slug poll_id=entry.poll.pk %}" class="sc-inline">
+    {% csrf_token %}
+    <button type="submit" class="sc-btn sc-btn--text sc-btn--sm">Close poll</button>
+  </form>
+  {% endif %}
+</div>

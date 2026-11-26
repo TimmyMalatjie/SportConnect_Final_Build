@@ -1,0 +1,34 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Competitions - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'athletes:competitionentry_create' as ph_url %}
+{% include "includes/_page_header.html" with title="Competitions" subtitle="Your event entries, results and placements." action_url=ph_url action_label="Add entry" action_class="sc-btn--primary" %}
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search competitions…" %}
+{% include "includes/_status_tabs.html" %}
+
+{% if competitionentry_list %}
+<div class="sc-card-grid">
+  {% for entry in competitionentry_list %}
+  <article class="sc-card">
+    <div class="sc-card__body">
+      <h2 class="sc-card__title">{{ entry.event.title }}</h2>
+      <p class="sc-card__meta">{{ entry.get_status_display }}</p>
+      {% if entry.event.starts_at %}<p class="sc-card__meta">📅 {{ entry.event.starts_at|sc_datetime }}</p>{% endif %}
+      {% if entry.bib_number %}<p><strong>Bib:</strong> {{ entry.bib_number }}</p>{% endif %}
+      {% if entry.placement %}<p><strong>Placement:</strong> #{{ entry.placement }}</p>{% endif %}
+      {% if entry.result_notes %}<p class="sc-card__text">{{ entry.result_notes|linebreaksbr }}</p>{% endif %}
+    </div>
+    <div class="sc-card__footer">
+      <a href="{% url 'athletes:competitionentry_update' entry.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit</a>
+      <a href="{% url 'athletes:competitionentry_delete' entry.pk %}" class="sc-btn sc-btn--danger sc-btn--sm">Delete</a>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% include "includes/_empty_state.html" with icon="🏁" headline="No competition entries yet." message="Track your races, results and placements in one place." cta_url=ph_url cta_label="Add your first entry" %}
+{% endif %}
+{% endblock %}

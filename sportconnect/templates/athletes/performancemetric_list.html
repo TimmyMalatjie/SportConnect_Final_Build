@@ -1,0 +1,33 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}Performance Metrics - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'athletes:performancemetric_create' as ph_url %}
+{% include "includes/_page_header.html" with title="Performance metrics" subtitle="Track speed, strength, endurance and sport-specific measurements." action_url=ph_url action_label="Record metric" action_class="sc-btn--primary" %}
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search metrics…" %}
+
+{% if performancemetric_list %}
+<div class="sc-table-responsive">
+  <table class="sc-table">
+    <thead><tr><th>Metric</th><th>Value</th><th>Date</th><th>Source</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for metric in performancemetric_list %}
+      <tr>
+        <td>{{ metric.metric_type.name }}</td>
+        <td>{{ metric.value|floatformat:"-3" }} {{ metric.unit }}</td>
+        <td>{{ metric.recorded_on|date:"M d, Y" }}</td>
+        <td>{{ metric.source|default:"—" }}</td>
+        <td>
+          <a href="{% url 'athletes:performancemetric_update' metric.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+          <a href="{% url 'athletes:performancemetric_delete' metric.pk %}" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger" >Delete</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% include "includes/_empty_state.html" with icon="📊" headline="No metrics recorded yet." message="Track speed, strength, endurance and sport-specific measurements." cta_url=ph_url cta_label="Record your first metric" %}
+{% endif %}
+{% endblock %}

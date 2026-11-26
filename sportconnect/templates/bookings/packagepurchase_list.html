@@ -1,0 +1,41 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}My Package Purchases - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <a href="{% url 'bookings:servicepackage_list' %}" class="sc-link--back">&larr; Service packages</a>
+    <h1>My package purchases</h1>
+    <p>Session bundles you've bought. Book a session to use a credit.</p>
+  </div>
+</div>
+
+{% if purchase_list %}
+<div class="sc-card">
+  {% for purchase in purchase_list %}
+  <div class="sc-item-row sc-item-row--between">
+    <div>
+      <p class="sc-text-bold-m0">{{ purchase.package.name }}</p>
+      <p class="sc-text--sm sc-text--muted">
+        {{ purchase.package.service.name }} · {{ purchase.package.service.owner|display_name }}
+        {% if purchase.expires_on %} · expires {{ purchase.expires_on|date:"d M Y" }}{% endif %}
+        · bought {{ purchase.created_at|sc_date }}
+      </p>
+    </div>
+    <div class="sc-row sc-flex--wrap">
+      <span class="sc-status sc-status--{% if purchase.is_usable %}published{% else %}draft{% endif %}">{{ purchase.sessions_remaining }} session{{ purchase.sessions_remaining|pluralize }} left</span>
+      {% if purchase.is_usable %}
+      <a href="{% url 'bookings:booking_create' %}?service={{ purchase.package.service_id }}&package_purchase={{ purchase.pk }}" class="sc-btn sc-btn--primary sc-btn--sm">Book session</a>
+      {% endif %}
+      {% if purchase.payment_id %}
+      <a href="{% url 'payments:payment_detail' purchase.payment.public_id %}" class="sc-btn sc-btn--text sc-btn--sm">Payment</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+{% include "includes/_empty_state.html" with icon="📦" headline="No package purchases." message="Browse service packages to buy a bundle of sessions." cta_url="/bookings/packages/?scope=browse" cta_label="Browse packages" %}
+{% endif %}
+{% endblock %}

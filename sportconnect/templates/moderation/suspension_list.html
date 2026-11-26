@@ -1,0 +1,71 @@
+{% extends "layouts/dashboard.html" %}
+{% load core_tags %}
+{% block title %}Suspensions – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'moderation:moderationcase_list' as ph_url %}
+{% include "includes/_page_header.html" with title="🔒 Suspensions" action_url=ph_url action_label="← Cases" action_class="sc-btn--text sc-btn--sm" %}
+
+<div class="sc-stack-narrow">
+
+  <div class="sc-card">
+    <div class="sc-card__header"><span class="sc-text--bold">Issue suspension</span></div>
+    <div class="sc-card__body">
+      <form class="sc-col" method="post" action="{% url 'moderation:suspension_create' %}">
+        {% csrf_token %}
+        <div>
+          <label class="sc-label">Username</label>
+          {{ form.username }}
+        </div>
+        <div>
+          <label class="sc-label">Reason</label>
+          {{ form.reason }}
+        </div>
+        <div>
+          <label class="sc-label">Ends at (leave blank for permanent)</label>
+          {{ form.ends_at }}
+          <p class="sc-text--sm sc-text--muted sc-mt-02">{{ form.ends_at.help_text }}</p>
+        </div>
+        <button type="submit" class="sc-btn sc-btn--primary sc-btn--sm sc-self-start">Issue suspension</button>
+      </form>
+    </div>
+  </div>
+
+  {% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search suspensions…" %}
+  {% include "includes/_status_tabs.html" %}
+
+{% if suspension_list %}
+  <div class="sc-card">
+    <div class="sc-card__header"><span class="sc-text--bold">All suspensions</span></div>
+    <div class="sc-card__body sc-p-0">
+      {% for s in suspension_list %}
+      <div class="sc-mod-entry sc-between-top sc-gap-2">
+        <div>
+          <span class="sc-text--bold">{{ s.user.username }}</span>
+          <p class="sc-text--sm sc-text--muted">
+            {{ s.starts_at|sc_date }}{% if s.ends_at %} – {{ s.ends_at|sc_date }}{% else %} (permanent){% endif %}
+            · issued by {{ s.issued_by.username|default:"system" }}
+          </p>
+          <p class="sc-text--sm sc-mt-02">{{ s.reason|truncatewords:20 }}</p>
+        </div>
+        <div class="sc-mod-entry__actions">
+          {% if s.is_active %}
+            <span class="sc-status sc-status--removed sc-text-xs">Active</span>
+            <form method="post" action="{% url 'moderation:suspension_lift' pk=s.pk %}">
+              {% csrf_token %}
+              <button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">Lift</button>
+            </form>
+          {% else %}
+            <span class="sc-status sc-status--archived sc-text-xs">Lifted {{ s.lifted_at|sc_date }}</span>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}
+  {% include "includes/_empty_state.html" with icon="✅" message="No suspensions on record." %}
+  {% endif %}
+
+</div>
+{% endblock %}

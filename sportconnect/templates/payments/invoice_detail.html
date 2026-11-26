@@ -1,0 +1,92 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+
+{% block title %}{{ invoice }} - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'payments:invoice_list' as ph_url %}
+{% include "includes/_page_header.html" with back_url=ph_url back_label="Back to invoices" title=invoice %}
+
+{% if can_pay or can_void %}
+<div class="sc-row sc-mb-2">
+  {% if can_pay %}
+  <form method="post" action="{% url 'payments:invoice_pay' invoice.public_id %}">
+    {% csrf_token %}<button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Pay invoice</button>
+  </form>
+  {% endif %}
+  {% if can_void %}
+  <form method="post" action="{% url 'payments:invoice_void' invoice.public_id %}" onsubmit="return confirm('Void this invoice?')">
+    {% csrf_token %}<button type="submit" class="sc-btn sc-btn--danger sc-btn--sm">Void invoice</button>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <table class="sc-table">
+      <tbody>
+        <tr><th>Status</th><td>{{ invoice.get_status_display }}</td></tr>
+        <tr><th>Billed to</th><td>{{ invoice.billed_to|display_name }}</td></tr>
+        {% if invoice.issued_by %}<tr><th>Issued by</th><td>{{ invoice.issued_by|display_name }}</td></tr>{% endif %}
+        <tr><th>Currency</th><td>{{ invoice.currency_code }}</td></tr>
+        <tr><th>Issued on</th><td>{% if invoice.issued_on %}{{ invoice.issued_on|sc_date }}{% else %}—{% endif %}</td></tr>
+        <tr><th>Due on</th><td>{% if invoice.due_on %}{{ invoice.due_on|sc_date }}{% else %}—{% endif %}</td></tr>
+        {% if invoice.notes %}<tr><th>Notes</th><td>{{ invoice.notes|linebreaksbr }}</td></tr>{% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="sc-card sc-mt-2" >
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Line items</h2>
+    {% if invoice.lines.all %}
+    <div class="sc-table-responsive">
+      <table class="sc-table">
+        <thead><tr><th>Description</th><th>Quantity</th><th>Unit price</th><th>Amount</th></tr></thead>
+        <tbody>
+          {% for line in invoice.lines.all %}
+          <tr>
+            <td>{{ line.description }}</td>
+            <td>{{ line.quantity }}</td>
+            <td>{{ line.unit_amount }} {{ invoice.currency_code }}</td>
+            <td>{{ line.line_total_amount }} {{ invoice.currency_code }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr><th colspan="3">Subtotal</th><td>{{ invoice.subtotal_amount }} {{ invoice.currency_code }}</td></tr>
+          <tr><th colspan="3">Tax</th><td>{{ invoice.tax_amount }} {{ invoice.currency_code }}</td></tr>
+          <tr><th colspan="3">Total</th><td><strong>{{ invoice.total_amount }} {{ invoice.currency_code }}</strong></td></tr>
+        </tfoot>
+      </table>
+    </div>
+    {% else %}
+    <p class="sc-text--muted">No line items.</p>
+    {% endif %}
+  </div>
+</div>
+
+{% if payments %}
+<div class="sc-card sc-mt-2" >
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Payments</h2>
+    <table class="sc-table">
+      <thead><tr><th>Payment</th><th>Payer</th><th>Amount</th><th>Status</th><th>Paid at</th></tr></thead>
+      <tbody>
+        {% for p in payments %}
+        <tr>
+          <td><a href="{% url 'payments:payment_detail' p.public_id %}">{{ p.public_id|stringformat:".8s" }}…</a></td>
+          <td>{{ p.payer|display_name }}</td>
+          <td>{{ p.amount }} {{ p.currency_code }}</td>
+          <td><span class="sc-status sc-status--{{ p.status }}">{{ p.get_status_display }}</span></td>
+          <td>{% if p.paid_at %}{{ p.paid_at|sc_datetime }}{% else %}—{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

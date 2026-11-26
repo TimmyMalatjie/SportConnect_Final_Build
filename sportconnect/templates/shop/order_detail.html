@@ -1,0 +1,64 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Order {{ order.public_id }} – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'shop:order_list' as ph_url %}
+{% include "includes/_page_header.html" with back_url=ph_url back_label="Orders" title="Order "|add:order.public_id %}
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <dl>
+      <dt>Status</dt><dd><span class="sc-badge sc-badge--{{ order.status }}">{{ order.get_status_display }}</span></dd>
+      <dt>Total</dt><dd>{{ order.currency_code }} {{ order.total_amount|floatformat:2 }}</dd>
+      <dt>Buyer</dt><dd>{{ order.buyer|display_name }}</dd>
+      <dt>Placed</dt><dd>{{ order.created_at|date:"Y-m-d H:i" }}</dd>
+      {% if order.payment %}<dt>Payment</dt><dd><a href="{% url 'payments:payment_detail' order.payment.public_id %}">{{ order.payment.public_id }}</a> ({{ order.payment.get_status_display }})</dd>{% endif %}
+      {% if order.shipped_at %}<dt>Shipped</dt><dd>{{ order.shipped_at|date:"Y-m-d H:i" }}</dd>{% endif %}
+      {% if order.fulfilled_at %}<dt>Fulfilled</dt><dd>{{ order.fulfilled_at|date:"Y-m-d H:i" }}</dd>{% endif %}
+      {% if order.tracking_number %}<dt>Tracking</dt><dd>{{ order.tracking_number }}</dd>{% endif %}
+      {% if order.shipping_address %}<dt>Shipping</dt><dd>{{ order.shipping_address|linebreaksbr }}</dd>{% endif %}
+      {% if order.notes %}<dt>Notes</dt><dd>{{ order.notes }}</dd>{% endif %}
+    </dl>
+
+    {% if order.status == 'fulfilled' %}
+    <h3>Downloads</h3>
+    <ul>
+      {% for item in order.items.all %}
+        {% if item.product.digital_asset %}
+        <li><a href="{{ item.product.digital_asset.file.url }}" class="sc-btn sc-btn--secondary sc-btn--sm">Download {{ item.product_name }}</a></li>
+        {% endif %}
+      {% endfor %}
+    </ul>
+    {% endif %}
+
+    <table class="sc-table">
+      <thead><tr><th>Product</th><th>Qty</th><th>Unit price</th><th>Total</th></tr></thead>
+      <tbody>
+        {% for item in order.items.all %}
+        <tr>
+          <td>{% if item.product %}<a href="{{ item.product.get_absolute_url }}">{{ item.product_name }}</a>{% else %}{{ item.product_name }}{% endif %}</td>
+          <td>{{ item.quantity }}</td>
+          <td>{{ order.currency_code }} {{ item.unit_price|floatformat:2 }}</td>
+          <td>{{ order.currency_code }} {{ item.line_total|floatformat:2 }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="sc-card__footer">
+    {% if order.status == 'pending' %}
+    <form method="post" action="{% url 'shop:order_cancel' order.pk %}">{% csrf_token %}<button type="submit" class="sc-btn sc-btn--secondary">Cancel order</button></form>
+    {% endif %}
+    {% if can_fulfill and order.status == 'paid' %}
+    <form method="post" action="{% url 'shop:order_fulfill' order.pk %}" class="sc-row sc-row--tight">{% csrf_token %}
+      <input type="text" name="tracking_number" class="sc-input" placeholder="Tracking number (optional)">
+      <button type="submit" class="sc-btn sc-btn--primary">Mark fulfilled</button>
+    </form>
+    {% endif %}
+    {% if user.is_staff and order.status in 'pending,paid' %}
+    <form method="post" action="{% url 'shop:order_cancel' order.pk %}">{% csrf_token %}<button type="submit" class="sc-btn sc-btn--danger">Cancel order</button></form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

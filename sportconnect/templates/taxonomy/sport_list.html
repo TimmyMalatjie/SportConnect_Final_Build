@@ -1,0 +1,36 @@
+{% extends 'layouts/dashboard.html' %}
+{% load static %}
+
+{% block title %}Sports - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <h1>Sports</h1>
+  {% if perms.taxonomy.add_sport %}
+  <a href="{% url 'taxonomy:sport_create' %}" class="sc-btn sc-btn--primary">Add Sport</a>
+  {% endif %}
+</div>
+
+{% if sport_list %}
+<div class="sc-card-grid">
+  {% for sport in sport_list %}
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <h3 class="sc-card__title">{{ sport.name }}</h3>
+      {% if sport.description %}
+      <p class="sc-card__text">{{ sport.description|truncatewords:15 }}</p>
+      {% endif %}
+    </div>
+    <div class="sc-card__footer">
+      <a href="{% url 'taxonomy:sport_detail' sport.id %}" class="sc-btn sc-btn--text">View</a>
+      {% if perms.taxonomy.change_sport %}<a href="{% url 'taxonomy:sport_update' sport.id %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>{% endif %}
+      {% if perms.taxonomy.delete_sport %}<a href="{% url 'taxonomy:sport_delete' sport.id %}" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger">Delete</a>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% include "includes/_empty_state.html" with icon="🏅" headline="No sports found." message="Sports and disciplines across South Africa will appear here." %}
+{% endif %}
+{% endblock %}

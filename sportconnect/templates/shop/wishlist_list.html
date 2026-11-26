@@ -1,0 +1,33 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}Wishlist – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <h1>Your wishlist</h1>
+    <p>{{ items|length }} saved item{{ items|length|pluralize }}</p>
+  </div>
+</div>
+{% include "includes/_search_bar.html" with q=q placeholder="Search wishlist…" %}
+
+{% if items %}
+<div class="sc-card-grid">
+  {% for item in items %}
+  <div class="sc-card">
+    {% if item.product.product_image %}
+    <img class="sc-card__media" src="{{ item.product.product_image.file.url }}" alt="{{ item.product.name }}" loading="lazy">
+    {% endif %}
+    <div class="sc-card__body">
+      <h3 class="sc-card__title"><a href="{{ item.product.get_absolute_url }}">{{ item.product.name }}</a></h3>
+      <p class="sc-card__meta">{{ item.product.currency_code }} {{ item.product.price_amount|floatformat:2 }}</p>
+    </div>
+    <div class="sc-card__footer">
+      <form method="post" action="{% url 'shop:wishlist_remove' item.pk %}">{% csrf_token %}<button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">Remove</button></form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+{% include "includes/_empty_state.html" with icon="♥" headline="Nothing saved yet." message="Tap the wishlist button on products you love." %}
+{% endif %}
+{% endblock %}

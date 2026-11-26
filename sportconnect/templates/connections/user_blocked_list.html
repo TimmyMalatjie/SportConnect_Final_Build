@@ -1,0 +1,40 @@
+{% extends "layouts/dashboard.html" %}
+{% load core_tags %}
+{% block title %}Blocked Users – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'moderation:guidelines' as ph_url %}
+{% include "includes/_page_header.html" with title="🔒 Blocked Users" action_url=ph_url action_label="📋 Guidelines" action_class="sc-btn--text sc-btn--sm" %}
+
+<div  class="sc-max-w-sm">
+  <p class="sc-text--sm sc-text--muted sc-mb-2" >
+    Blocked users cannot view your profile, follow you, message you or see your content. Unblocking restores their ability to interact with you.
+  </p>
+
+  {% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search blocked users…" bare=True %}
+
+  {% if blocked_list %}
+  <div class="sc-card">
+    <div class="sc-card__body sc-p-0">
+      {% for block in blocked_list %}
+      <div class="sc-mod-entry sc-flex sc-item-row--between sc-gap-2">
+        <div class="sc-flex sc-row--spaced">
+          {% include "includes/_avatar.html" with user=block.blocked size='sm' %}
+          <div>
+            <p class="sc-text--bold sc-text--sm">{{ block.blocked|display_name }}</p>
+            <p class="sc-text--sm sc-text--muted">@{{ block.blocked.username }} · blocked {{ block.created_at|sc_date }}</p>
+          </div>
+        </div>
+        <form method="post" action="{% url 'connections:user_unblock' block.blocked.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">Unblock</button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}
+  {% include "includes/_empty_state.html" with icon="✅" message="You have not blocked anyone." %}
+  {% endif %}
+</div>
+{% endblock %}

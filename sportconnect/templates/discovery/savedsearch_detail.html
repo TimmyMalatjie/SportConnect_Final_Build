@@ -1,0 +1,39 @@
+{% extends "layouts/dashboard.html" %}
+{% block title %}{{ savedsearch.name }} – Saved Search{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <h1>🔖 {{ savedsearch.name }}</h1>
+  <div class="sc-row">
+    <a href="{% url 'discovery:savedsearch_update' savedsearch.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit</a>
+    <a href="{% url 'discovery:savedsearch_delete' savedsearch.pk %}" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger" >Delete</a>
+  </div>
+</div>
+
+<div class="sc-card">
+  <div class="sc-card__body sc-col">
+    <div>
+      <span class="sc-text--muted sc-text--sm">Query</span>
+      <p class="sc-fw-600">"{{ savedsearch.query }}"</p>
+    </div>
+    <div>
+      <span class="sc-text--muted sc-text--sm">Alerts</span>
+      <p>{{ savedsearch.alert_enabled|yesno:"Enabled,Disabled" }}</p>
+    </div>
+    {% if filter_items %}
+    <div>
+      <span class="sc-text--muted sc-text--sm">Filters</span>
+      <p>
+        {% for label, value in filter_items %}
+        <span class="sc-badge">{{ label }}: {{ value }}</span>
+        {% endfor %}
+      </p>
+    </div>
+    {% endif %}
+    <div class="sc-row sc-row--spaced sc-mt-1">
+      <a href="{{ search_url }}" class="sc-btn sc-btn--primary sc-btn--sm">🔍 Run Search</a>
+      <a href="{% url 'discovery:savedsearch_list' %}" class="sc-btn sc-btn--text sc-btn--sm">← Back</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

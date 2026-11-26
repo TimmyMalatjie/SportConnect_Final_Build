@@ -1,0 +1,50 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}{{ product.name }} – Shop – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <p class="sc-text--sm sc-text--muted"><a href="{% url 'shop:product_list' %}">← Shop</a></p>
+    <h1>{{ product.name }}</h1>
+    <p class="sc-text--muted">{{ product.category|default:"Product" }}{% if product.seller %} · Sold by {{ product.seller|display_name }}{% endif %}</p>
+  </div>
+  {% if user.is_staff or product.seller_id == user.pk %}
+  <div class="sc-page-header__actions">
+    <a href="{% url 'shop:product_update' product.slug %}" class="sc-btn sc-btn--secondary">Edit</a>
+    <a href="{% url 'shop:product_delete' product.slug %}" class="sc-btn sc-btn--danger">Delete</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    {% if product.product_image %}
+    <img src="{{ product.product_image.file.url }}" alt="{{ product.product_image.alt_text|default:product.name }}" class="sc-media-cover" style="max-width:480px">
+    {% endif %}
+    <p class="sc-text--lg"><strong>{{ product.currency_code }} {{ product.price_amount|floatformat:2 }}</strong></p>
+    <p>{% if product.in_stock %}{{ product.stock_quantity }} in stock{% else %}<span class="sc-text-danger">Out of stock</span>{% endif %}</p>
+    {% if product.description %}<p>{{ product.description|linebreaks }}</p>{% endif %}
+    {% if product.tags.all %}
+    <p class="sc-text--sm sc-text--muted">{% for tag in product.tags.all %}#{{ tag.name }} {% endfor %}</p>
+    {% endif %}
+  </div>
+  {% if user.is_authenticated %}
+  <div class="sc-card__footer">
+    {% if product.in_stock %}
+    <form method="post" action="{% url 'shop:cart_add' %}" class="sc-form sc-form--inline">
+      {% csrf_token %}
+      <input type="hidden" name="product_id" value="{{ product.pk }}">
+      <input type="number" name="quantity" value="1" min="1" max="{{ product.stock_quantity }}" class="sc-input" style="width:80px">
+      <button type="submit" class="sc-btn sc-btn--primary">Add to cart</button>
+    </form>
+    {% endif %}
+    <form method="post" action="{% url 'shop:wishlist_toggle' %}">
+      {% csrf_token %}
+      <input type="hidden" name="product_id" value="{{ product.pk }}">
+      <button type="submit" class="sc-btn sc-btn--secondary">♥ Wishlist</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Revenue shares – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'marketing:revenueshare_create' as ph_url %}
+{% include "includes/_page_header.html" with title="Revenue shares" action_url=ph_url action_label="+ New share" action_class="sc-btn--primary" %}
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search shares…" %}
+{% include "includes/_status_tabs.html" %}
+
+{% if revenueshare_list %}
+<div class="sc-card">
+  <table class="sc-table">
+    <thead>
+      <tr>
+        <th>Owner</th>
+        <th>Period</th>
+        <th>Gross</th>
+        <th>Rate</th>
+        <th>Amount</th>
+        <th>Status</th>
+        <th>Paid at</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in revenueshare_list %}
+      <tr>
+        <td>{{ s.owner }}</td>
+        <td class="sc-text--sm">{{ s.period_start|sc_date }} – {{ s.period_end|sc_date }}</td>
+        <td>{{ s.gross_amount }} {{ s.currency_code }}</td>
+        <td>{{ s.rate_percent }}%</td>
+        <td>{{ s.amount }} {{ s.currency_code }}</td>
+        <td><span class="sc-status sc-status--{{ s.status }}">{{ s.get_status_display }}</span></td>
+        <td class="sc-text--sm sc-text--muted">{% if s.paid_at %}{{ s.paid_at|sc_date }}{% else %}—{% endif %}</td>
+        <td>
+          {% if s.status != 'paid' %}
+          <form class="sc-inline" method="post" action="{% url 'marketing:revenueshare_mark_paid' s.pk %}">{% csrf_token %}
+            <button type="submit" class="sc-btn sc-btn--text sc-btn--sm">Mark paid</button>
+          </form>
+          {% endif %}
+          <a href="{% url 'marketing:revenueshare_update' s.pk %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>
+          <a href="{% url 'marketing:revenueshare_delete' s.pk %}" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger" >Delete</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% url 'marketing:revenueshare_create' as cta_url %}
+{% include "includes/_empty_state.html" with icon="💰" headline="No revenue shares yet." message="Creator earnings and revenue-share agreements will appear here." cta_url=cta_url cta_label="Create a revenue share" %}
+{% endif %}
+{% endblock %}

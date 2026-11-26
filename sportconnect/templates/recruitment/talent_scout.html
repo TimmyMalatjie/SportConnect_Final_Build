@@ -1,0 +1,48 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Talent Scouting - SportConnect{% endblock %}
+{% block dashboard_content %}
+
+{% include "includes/_page_header.html" with title="Talent scouting" subtitle="Discover athletes by sport, location and verification." %}
+
+<form method="get" class="sc-form sc-form--filters">
+  <div class="sc-form__group">
+    <select name="sport" class="sc-input">
+      <option value="">All sports</option>
+      {% for sport in sports %}
+      <option value="{{ sport.pk }}" {% if sport_id == sport.pk|stringformat:'s' %}selected{% endif %}>{{ sport.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="sc-form__group"><input name="location" value="{{ location }}" class="sc-input" placeholder="City or region"></div>
+  <label><input type="checkbox" name="verified" value="1" {% if verified_only %}checked{% endif %}> Verified competition results only</label>
+  <button type="submit" class="sc-btn sc-btn--secondary">Search</button>
+</form>
+
+<div class="sc-card-grid">
+{% for match in profile_matches|default:profile_list %}
+  {% if match.profile %}
+  {% with profile=match.profile %}
+  <article class="sc-card">
+    <div class="sc-card__body">
+      <h2 class="sc-card__title">{{ profile.user|display_name }}</h2>
+      <p class="sc-status sc-status--active">Match score: {{ match.score }}%</p>
+      {% if profile.athlete_profile.sport %}<p class="sc-card__meta">{{ profile.athlete_profile.sport.name }}</p>{% endif %}
+      {% if profile.location and profile.show_location %}<p>📍 {{ profile.location }}</p>{% endif %}
+      {% if profile.athlete_profile.training_focus %}<p>{{ profile.athlete_profile.training_focus|truncatewords:20 }}</p>{% endif %}
+    </div>
+    <div class="sc-card__footer">
+      <a href="{% url 'profiles:profile_detail' profile.slug %}" class="sc-btn sc-btn--primary sc-btn--sm">View athlete</a>
+    </div>
+  </article>
+  {% endwith %}
+  {% else %}
+  <article class="sc-card">
+    <div class="sc-card__body">
+      <h2 class="sc-card__title">{{ match.user|display_name }}</h2>
+    </div>
+  </article>
+  {% endif %}
+{% empty %}{% include "includes/_empty_state.html" with message="No athletes match these scouting filters." %}{% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,90 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}Members – {{ community.name }} – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <a href="{% url 'communities:community_detail' community.slug %}" class="sc-link--back">&larr; {{ community.name }}</a>
+  <h1>Members – {{ community.name }}</h1>
+</div>
+
+{% include "includes/_status_tabs.html" %}
+<details class="sc-collapse sc-collapse--details sc-filter-disclosure"{% if request.GET %} open{% endif %}>
+  <summary class="sc-filter-disclosure__toggle">Filter members</summary>
+  <div class="sc-collapse__body">
+<form method="get" class="sc-form sc-form--filters">
+  <div class="sc-form__group">
+    <input type="search" name="q" value="{{ q }}" placeholder="Search username…" class="sc-input">
+  </div>
+  <div class="sc-form__group">
+    <input type="hidden" name="status" value="{{ current }}">
+    <select name="role" class="sc-input">
+      <option value="">All roles</option>
+      {% for value, label in role_choices %}
+      <option value="{{ value }}" {% if role == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="sc-form__actions">
+    <button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">Filter</button>
+    <a href="{% url 'communities:communitymembership_list' community.slug %}" class="sc-btn sc-btn--ghost sc-btn--sm">Clear</a>
+  </div>
+</form>
+  </div>
+</details>
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <table class="sc-table">
+      <thead>
+        <tr>
+          <th>Member</th>
+          <th>Role</th>
+          <th>Status</th>
+          <th>Joined</th>
+          {% if can_moderate %}<th>Actions</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in membership_list %}
+        <tr>
+          <td>{{ m.user.username }}</td>
+          <td>{{ m.get_role_display }}</td>
+          <td>{{ m.get_status_display }}</td>
+          <td>{{ m.joined_on|default:"—" }}</td>
+          {% if can_moderate %}
+          <td>
+            <form class="sc-inline" method="post" action="{% url 'communities:communitymembership_update' community.slug m.pk %}">
+              {% csrf_token %}
+              {% if m.status == "pending" %}
+              <button type="submit" name="action" value="approve" class="sc-btn sc-btn--primary sc-btn--sm">Approve</button>
+              {% endif %}
+              {% if m.status != "active" and m.status != "banned" %}
+              <button type="submit" name="action" value="activate" class="sc-btn sc-btn--secondary sc-btn--sm">Activate</button>
+              {% endif %}
+              {% if m.status == "active" or m.status == "pending" %}
+              <button type="submit" name="action" value="remove" class="sc-btn sc-btn--danger sc-btn--sm">Remove</button>
+              <button type="submit" name="action" value="ban" class="sc-btn sc-btn--danger sc-btn--sm" onclick="return confirm('Ban {{ m.user.username }}?')">Ban</button>
+              {% endif %}
+              {% if m.status == "banned" %}
+              <button type="submit" name="action" value="activate" class="sc-btn sc-btn--secondary sc-btn--sm">Unban</button>
+              {% endif %}
+            </form>
+            <form class="sc-inline" method="post" action="{% url 'communities:communitymembership_role' community.slug m.pk %}">
+              {% csrf_token %}
+              <select name="role" class="sc-input sc-input--sm" onchange="this.form.submit()">
+                {% for value, label in role_choices %}
+                <option value="{{ value }}" {% if m.role == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="sc-text--muted">No members found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

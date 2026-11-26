@@ -1,0 +1,46 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Discover workout playlists - SportConnect{% endblock %}
+{% block dashboard_content %}
+{% url 'music:musicplaylist_list' as ph_url %}
+{% include "includes/_page_header.html" with title="Discover workout music" subtitle="Find public playlists by workout, BPM, genre, mood, or artist." action_url=ph_url action_label="My playlists" action_class="sc-btn--secondary" %}
+<form method="get" class="sc-card sc-form sc-mb-2" >
+  <div class="sc-card__body sc-grid-auto-120">
+    {% for field in filter_form %}
+    <div class="sc-form__group">
+      {{ field.label_tag }}{{ field }}
+      {% if field.errors %}<ul class="sc-form__errors" role="alert">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+    </div>
+    {% endfor %}
+    {% if filter_form.non_field_errors %}
+    <ul class="sc-form__errors" role="alert">{% for error in filter_form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>
+    {% endif %}
+  </div>
+  <div class="sc-card__footer">
+    <button type="submit" class="sc-btn sc-btn--primary">Search</button>
+    <a href="{% url 'music:musicplaylist_discover' %}" class="sc-btn sc-btn--secondary">Clear filters</a>
+  </div>
+</form>
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search by name…" %}
+<div class="sc-card-grid">
+  {% for playlist in musicplaylist_list %}
+  <article class="sc-card">
+    {% if playlist.cover_art_url %}<img class="sc-media-cover sc-media-h-180" src="{{ playlist.cover_art_url }}" alt="{{ playlist.name }} cover art" loading="lazy">{% endif %}
+    <div class="sc-card__body">
+      <h2 class="sc-card__title">{{ playlist.name }}</h2>
+      <p class="sc-card__meta">By {{ playlist.owner|display_name }}</p>
+      <p class="sc-card__meta">{{ playlist.get_category_display }}{% if playlist.bpm %} · {{ playlist.bpm }} BPM{% endif %}{% if playlist.genre %} · {{ playlist.genre }}{% endif %}{% if playlist.mood %} · {{ playlist.mood }}{% endif %}</p>
+      {% if playlist.embed_url %}
+      <div class="sc-ratio-16x9">
+        <iframe class="sc-embed" src="{{ playlist.embed_url }}" title="Preview {{ playlist.name }}" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      </div>
+      {% endif %}
+      <a href="{% url 'music:musicplaylist_detail' pk=playlist.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">View playlist</a>
+    </div>
+  </article>
+  {% empty %}
+  {% include "includes/_empty_state.html" with message="No public playlists match these filters." %}
+  {% endfor %}
+</div>
+{% include 'includes/_pagination.html' %}
+{% endblock %}

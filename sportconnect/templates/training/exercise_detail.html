@@ -1,0 +1,27 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}{{ exercise.name }} - SportConnect{% endblock %}
+{% block dashboard_content %}
+{% url 'training:exercise_list' as ph_url %}
+{% include "includes/_page_header.html" with back_url=ph_url back_label="Exercise library" title=exercise.name %}
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    {% if exercise.sport %}<p><strong>Sport:</strong> {{ exercise.sport.name }}</p>{% endif %}
+    {% if exercise.muscle_group %}<p><strong>Muscle group:</strong> {{ exercise.muscle_group }}</p>{% endif %}
+    {% if exercise.description %}<p>{{ exercise.description|linebreaksbr }}</p>{% endif %}
+    {% if exercise.instructions %}
+    <h3>Instructions</h3>
+    <p>{{ exercise.instructions|linebreaksbr }}</p>
+    {% endif %}
+    {% if exercise.video %}
+    <p><a href="{{ exercise.video.file.url }}" target="_blank" rel="noopener" class="sc-btn sc-btn--secondary sc-btn--sm">Watch demonstration</a></p>
+    {% endif %}
+    {% if user.is_staff %}
+    <div class="sc-row sc-mt-2">
+      <a href="{% url 'training:exercise_update' exercise.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit exercise</a>
+      <a href="{% url 'training:exercise_delete' exercise.slug %}" class="sc-btn sc-btn--danger sc-btn--sm">Delete exercise</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

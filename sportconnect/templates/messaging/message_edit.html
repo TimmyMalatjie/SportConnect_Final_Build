@@ -1,0 +1,23 @@
+{% extends "layouts/dashboard.html" %}
+{% block title %}Edit Message – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'messaging:conversation_detail' conversation.public_id as conv_url %}
+{% include "includes/_page_header.html" with title="✏️ Edit Message" action_url=conv_url action_label="← Back to chat" action_class="sc-btn--text sc-btn--sm" %}
+
+<div class="sc-card sc-max-w-520">
+  <div class="sc-card__body">
+    <form method="post" class="sc-form">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+      <ul class="sc-form__errors" role="alert">{% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>
+      {% endif %}
+      {% include "includes/_form_field.html" with field=form.body %}
+      <div class="sc-form__actions">
+        <button type="submit" class="sc-btn sc-btn--primary">Save</button>
+        <a href="{{ conv_url }}" class="sc-btn sc-btn--text">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

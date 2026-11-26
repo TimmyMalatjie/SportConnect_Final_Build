@@ -1,0 +1,21 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}{% if video %}Edit Video{% else %}Upload Video{% endif %} - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <a href="{% url 'videos:video_list' %}" class="sc-link--back">&larr; Back</a>
+  <h1>{% if video %}Edit Video{% else %}Upload Video{% endif %}</h1>
+</div>
+
+<div class="sc-card sc-card--form">
+  <form method="post" enctype="multipart/form-data" class="sc-form">
+    {% csrf_token %}
+    {% include "includes/_form_fields.html" %}
+    <div class="sc-form__actions">
+      <button type="submit" class="sc-btn sc-btn--primary">Upload</button>
+      <a href="{% url 'videos:video_list' %}" class="sc-btn sc-btn--secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

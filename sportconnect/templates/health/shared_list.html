@@ -1,0 +1,43 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Shared health data – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% include "includes/_page_header.html" with title="Shared health data" subtitle="Medical information other people have shared with you." %}
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search shared data…" %}
+
+{% if shares %}
+<div class="sc-card-grid">
+  {% for share in shares %}
+  <article class="sc-card">
+    <div class="sc-card__body">
+      <h2 class="sc-card__title">{{ share.medical_profile.profile.user|display_name }}</h2>
+      <p class="sc-card__meta">
+        {{ share.purpose }} · shared {{ share.granted_on|sc_date }}
+        {% if share.expires_on %} · expires {{ share.expires_on|sc_date }}{% endif %}
+        {% if share.emergency_access %} · emergency access{% endif %}
+      </p>
+    </div>
+    <div class="sc-card__footer">
+      <a href="{% url 'health:shared_detail' share.pk %}" class="sc-btn sc-btn--primary sc-btn--sm">View shared data</a>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+{% include "includes/_empty_state.html" with icon="🩺" headline="Nothing shared with you." message="When someone shares their medical profile with you, it will appear here." %}
+{% endif %}
+
+{% if past_shares %}
+<div class="sc-card sc-mt-2">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Expired or revoked shares</h2>
+    <ul class="sc-list--plain">
+      {% for share in past_shares %}
+      <li>{{ share.medical_profile.profile.user|display_name }} — {{ share.purpose }} (ended {{ share.revoked_on|default:share.expires_on|sc_date }})</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

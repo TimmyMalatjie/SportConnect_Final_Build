@@ -1,0 +1,10 @@
+{% extends 'generic/confirm_delete.html' %}
+
+{% block title %}Delete Sport - SportConnect{% endblock %}
+
+{% block heading %}Delete Sport{% endblock %}
+{% block back_url %}{% url 'taxonomy:sport_detail' sport.id %}{% endblock %}
+{% block back_label %}Back{% endblock %}
+{% block warning_body %}<p>This action cannot be undone. Deleting <strong>{{ sport.name }}</strong> will remove it from the system.</p>{% endblock %}
+{% block confirm_label %}Delete{% endblock %}
+{% block cancel_url %}{% url 'taxonomy:sport_detail' sport.id %}{% endblock %}

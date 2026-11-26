@@ -1,0 +1,71 @@
+{% load core_tags %}
+{% if user.is_authenticated %}
+{% nav_bottom_nav as bottom_links %}
+{% nav_quick_actions as quick_actions %}
+<nav class="sc-bottom-nav" aria-label="Mobile navigation">
+  <a href="{{ bottom_links.0.href }}" class="sc-bottom-nav__item{% if bottom_links.0.active %} sc-bottom-nav__item--active{% endif %}">
+    <span class="sc-bottom-nav__icon">{{ bottom_links.0.icon }}</span>
+    <span class="sc-bottom-nav__label">{{ bottom_links.0.label }}</span>
+  </a>
+  <a href="{{ bottom_links.1.href }}" class="sc-bottom-nav__item{% if bottom_links.1.active %} sc-bottom-nav__item--active{% endif %}">
+    <span class="sc-bottom-nav__icon">{{ bottom_links.1.icon }}</span>
+    <span class="sc-bottom-nav__label">{{ bottom_links.1.label }}</span>
+  </a>
+  <button type="button" class="sc-bottom-nav__item sc-bottom-nav__item--create" id="sc-create-open" aria-label="Quick actions">
+    <span class="sc-bottom-nav__create-btn" aria-hidden="true">+</span>
+  </button>
+  <a href="{{ bottom_links.2.href }}" class="sc-bottom-nav__item{% if bottom_links.2.active %} sc-bottom-nav__item--active{% endif %}">
+    <span class="sc-bottom-nav__icon">{{ bottom_links.2.icon }}</span>
+    <span class="sc-bottom-nav__label">{{ bottom_links.2.label }}</span>
+  </a>
+  <button type="button" class="sc-bottom-nav__item" id="sc-bottom-more" aria-label="More navigation">
+    <span class="sc-bottom-nav__icon">⋯</span>
+    <span class="sc-bottom-nav__label">More</span>
+  </button>
+</nav>
+
+<div class="sc-action-sheet" id="sc-action-sheet" hidden>
+  <div class="sc-action-sheet__backdrop" data-sheet-close></div>
+  <div class="sc-action-sheet__panel" role="dialog" aria-modal="true" aria-label="Quick actions">
+    <div class="sc-action-sheet__handle" aria-hidden="true"></div>
+    <p class="sc-action-sheet__title">Quick actions</p>
+    {% for action in quick_actions %}
+    <a href="{{ action.href }}" class="sc-action-sheet__item">
+      <span class="sc-action-sheet__item-icon">{{ action.icon }}</span>
+      <span>{{ action.label }}</span>
+    </a>
+    {% endfor %}
+  </div>
+</div>
+
+<script>
+(function () {
+  var sheet = document.getElementById('sc-action-sheet');
+  var openBtn = document.getElementById('sc-create-open');
+  var moreBtn = document.getElementById('sc-bottom-more');
+  function setSheet(open) {
+    if (sheet) sheet.hidden = !open;
+  }
+  if (openBtn) openBtn.addEventListener('click', function () { setSheet(true); });
+  if (moreBtn) moreBtn.addEventListener('click', function () {
+    var sidebarOpen = document.getElementById('sc-sidebar-open');
+    if (sidebarOpen) {
+      sidebarOpen.click();
+      var sidebar = document.getElementById('sc-sidebar');
+      if (sidebar) sidebar.scrollIntoView();
+      return;
+    }
+    var toggle = document.getElementById('sc-nav-toggle');
+    if (toggle) toggle.click();
+  });
+  if (sheet) {
+    sheet.querySelectorAll('[data-sheet-close]').forEach(function (el) {
+      el.addEventListener('click', function () { setSheet(false); });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') setSheet(false);
+    });
+  }
+})();
+</script>
+{% endif %}

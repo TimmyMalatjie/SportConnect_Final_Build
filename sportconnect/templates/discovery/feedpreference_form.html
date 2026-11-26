@@ -1,0 +1,131 @@
+{% extends "layouts/dashboard.html" %}
+{% block title %}Feed Preferences – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'discovery:feed' as ph_url %}
+{% include "includes/_page_header.html" with title="⚙️ Feed Preferences" action_url=ph_url action_label="← Back to Feed" action_class="sc-btn--text sc-btn--sm" %}
+
+<form method="post"  class="sc-max-w-sm sc-col sc-col--xl">
+  {% csrf_token %}
+
+{# ── Personal news ── #}
+<div class="sc-card">
+  <div class="sc-card__header">
+    <span class="sc-text--bold">📰 Personal News</span>
+  </div>
+  <div class="sc-card__body sc-col sc-col--lg">
+    <div>
+      <label class="sc-label" for="{{ form.suburb.id_for_label }}">Home area</label>
+      {{ form.suburb }}
+      {% if form.suburb.errors %}<ul class="sc-form__errors" role="alert">{% for error in form.suburb.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+    </div>
+    <div>
+      <label class="sc-label" for="{{ form.followed_topics.id_for_label }}">{{ form.followed_topics.label }}</label>
+      {{ form.followed_topics }}
+      {% if form.followed_topics.help_text %}<p class="sc-text--sm sc-text--muted">{{ form.followed_topics.help_text }}</p>{% endif %}
+    </div>
+  </div>
+</div>
+
+  {# ── Algorithm weights ── #}
+  <div class="sc-card">
+    <div class="sc-card__header">
+      <span class="sc-text--bold">📊 Algorithm Weights</span>
+    </div>
+    <div class="sc-card__body sc-col sc-col--lg">
+      <p class="sc-text--sm sc-text--muted">Adjust how much each signal influences your feed. Higher numbers = more of that content.</p>
+
+      <div>
+        <label class="sc-label" for="{{ form.following_weight.id_for_label }}">
+          👥 Following weight
+        </label>
+        {{ form.following_weight }}
+        <p class="sc-text--sm sc-text--muted sc-mt-025">Posts from people and communities you follow.</p>
+        {% if form.following_weight.errors %}<ul class="sc-form__errors" role="alert">{% for error in form.following_weight.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+
+      <div>
+        <label class="sc-label" for="{{ form.interests_weight.id_for_label }}">
+          ✨ Interests weight
+        </label>
+        {{ form.interests_weight }}
+        <p class="sc-text--sm sc-text--muted sc-mt-025">Recommended content matched to your sport and interests.</p>
+        {% if form.interests_weight.errors %}<ul class="sc-form__errors" role="alert">{% for error in form.interests_weight.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+
+      <div>
+        <label class="sc-label" for="{{ form.recency_weight.id_for_label }}">
+          🕐 Recency weight
+        </label>
+        {{ form.recency_weight }}
+        <p class="sc-text--sm sc-text--muted sc-mt-025">How strongly newer posts are boosted over older ones.</p>
+        {% if form.recency_weight.errors %}<ul class="sc-form__errors" role="alert">{% for error in form.recency_weight.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  {# ── Default filters ── #}
+  <div class="sc-card">
+    <div class="sc-card__header">
+      <span class="sc-text--bold">🎛️ Default Filters</span>
+    </div>
+    <div class="sc-card__body sc-col sc-col--lg">
+      <p class="sc-text--sm sc-text--muted">These are pre-applied every time you open your feed. You can still override them with the filter bar.</p>
+
+      <div>
+        <label class="sc-label" for="{{ form.default_sport.id_for_label }}">
+          🏅 Default sport
+        </label>
+        {{ form.default_sport }}
+        {% if form.default_sport.errors %}<ul class="sc-form__errors" role="alert">{% for error in form.default_sport.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+
+      <div>
+        <label class="sc-label" for="{{ form.default_content_type_filter.id_for_label }}">
+          📋 Default content type
+        </label>
+        {{ form.default_content_type_filter }}
+        {% if form.default_content_type_filter.errors %}<ul class="sc-form__errors" role="alert">{% for error in form.default_content_type_filter.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  {# ── Muted sports ── #}
+  {% if preference.muted_sports.exists %}
+  <div class="sc-card">
+    <div class="sc-card__header">
+      <span class="sc-text--bold">🔇 Muted Sports</span>
+    </div>
+    <div class="sc-card__body sc-row sc-flex--wrap">
+      {% for sport in preference.muted_sports.all %}
+      <span class="sc-status sc-status--archived sc-text--sm">{{ sport.name }}</span>
+      {% endfor %}
+      <p class="sc-text--sm sc-text--muted sc-w-full sc-mt-1">Manage muted sports from your <a href="{% url 'profiles:profile_detail' request.user.profile.slug %}">profile settings</a>.</p>
+    </div>
+  </div>
+  {% endif %}
+
+  {# ── Feed sections info ── #}
+  <div class="sc-card">
+    <div class="sc-card__header">
+      <span class="sc-text--bold">📰 Feed Sections</span>
+    </div>
+    <div class="sc-card__body sc-col sc-col--tight">
+      <p class="sc-text--sm sc-text--muted">Your feed is automatically balanced across five sections:</p>
+      <div class="sc-col sc-col-04">
+        <div class="sc-text--sm">👥 <strong>Following</strong> — posts from people and communities you follow</div>
+        <div class="sc-text--sm">📍 <strong>Local &amp; Regional</strong> — posts and events near your location</div>
+        <div class="sc-text--sm">🔥 <strong>Trending</strong> — top achievements and active challenges</div>
+        <div class="sc-text--sm">✨ <strong>Recommended</strong> — content matched to your sport and interests</div>
+        <div class="sc-text--sm">📚 <strong>Educational</strong> — articles, nutrition tips and recovery content</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sc-row sc-row--spaced">
+    <button type="submit" class="sc-btn sc-btn--primary">Save preferences</button>
+    <a href="{% url 'discovery:feed' %}" class="sc-btn sc-btn--text">Cancel</a>
+  </div>
+
+</form>
+{% endblock %}

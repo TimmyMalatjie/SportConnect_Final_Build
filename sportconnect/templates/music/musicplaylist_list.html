@@ -1,0 +1,40 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+
+{% block title %}Playlists - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <h1>My Workout Playlists</h1>
+    <p>Your playlists and the playlists you follow.</p>
+  </div>
+  <div class="sc-form__actions">
+    <a href="{% url 'music:musicplaylist_discover' %}" class="sc-btn sc-btn--secondary">Discover</a>
+    <a href="{% url 'music:music_playlist_create' %}" class="sc-btn sc-btn--primary">Create playlist</a>
+  </div>
+</div>
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search playlists…" %}
+
+{% if musicplaylist_list %}
+<div class="sc-card-grid">
+  {% for playlist in musicplaylist_list %}
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <h3 class="sc-card__title">{{ playlist.name }}</h3>
+      <p class="sc-card__meta">{{ playlist.get_category_display }}{% if playlist.bpm %} · {{ playlist.bpm }} BPM{% endif %}</p>
+      <p class="sc-card__meta">{{ playlist.tracks.count }} tracks{% if playlist.owner_id != user.pk %} · by {{ playlist.owner|display_name }}{% endif %}</p>
+      {% if playlist.cover_art_url %}<img src="{{ playlist.cover_art_url }}" alt="{{ playlist.name }} cover art" loading="lazy" class="sc-cover-art">{% endif %}
+    </div>
+    <div class="sc-card__footer">
+      <a href="{% url 'music:musicplaylist_detail' pk=playlist.pk %}" class="sc-btn sc-btn--text">View playlist</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% url 'music:music_playlist_create' as cta_url %}
+{% include "includes/_empty_state.html" with icon="🎧" headline="No playlists yet." message="Build playlists for warm-ups, races and recovery sessions." cta_url=cta_url cta_label="Create a playlist" %}
+{% endif %}
+{% endblock %}

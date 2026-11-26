@@ -1,0 +1,1 @@
+Owns search, feed ranking and recommendations: SavedSearch, SearchQueryLog, FeedPreference and Recommendation. Read queries live in selectors.py; it never owns content - it points at content owned elsewhere.

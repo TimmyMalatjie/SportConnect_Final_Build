@@ -1,0 +1,19 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+
+{% block title %}My Activity - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% include "includes/_page_header.html" with title="📊 My Activity" subtitle="Everything you own or participate in across SportConnect — {{ total_items }} items in total." %}
+
+<div class="sc-card-grid">
+  {% for section in sections %}
+  <a href="{{ section.href }}" class="sc-card sc-card--link">
+    <div class="sc-card__body">
+      <h2 class="sc-card__title">{{ section.icon }} {{ section.label }}</h2>
+      <p class="sc-card__meta">{{ section.count }} item{{ section.count|pluralize }}</p>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}

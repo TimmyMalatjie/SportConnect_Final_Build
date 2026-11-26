@@ -1,0 +1,41 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+
+{% block title %}Medical Profiles - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <h1>Medical profile</h1>
+    <p>Manage your private health information and records.</p>
+  </div>
+  {% if medicalprofile_list %}
+  <a href="{% url 'health:medical_profile' %}" class="sc-btn sc-btn--primary">Edit profile</a>
+  {% else %}
+  <a href="{% url 'health:medical_profile' %}" class="sc-btn sc-btn--primary">Set up profile</a>
+  {% endif %}
+</div>
+
+{% if medicalprofile_list %}
+<div class="sc-card-grid">
+  {% for medicalprofile in medicalprofile_list %}
+  <article class="sc-card">
+    <div class="sc-card__body">
+      <h2 class="sc-card__title">{{ medicalprofile.profile.user|display_name }}</h2>
+      <p class="sc-card__meta">Last updated {{ medicalprofile.updated_at|sc_date }}</p>
+      {% if medicalprofile.blood_type %}<p><strong>Blood type:</strong> {{ medicalprofile.blood_type }}</p>{% endif %}
+      {% if medicalprofile.notes %}<p class="sc-card__text">{{ medicalprofile.notes|truncatewords:24 }}</p>{% endif %}
+    </div>
+    <div class="sc-card__footer">
+      <a href="{% url 'health:medicalprofile_detail' %}" class="sc-btn sc-btn--secondary">View profile</a>
+      <a href="{% url 'health:medical_profile' %}" class="sc-btn sc-btn--secondary">Edit</a>
+      <a href="{% url 'health:medicalprofile_delete' %}" class="sc-btn sc-btn--danger">Delete</a>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+{% url 'health:medical_profile' as cta_url %}
+{% include "includes/_empty_state.html" with icon="❤️" headline="No medical profile yet." message="Set up your private health profile to store blood type, allergies, injuries and clearances." cta_url=cta_url cta_label="Set up your profile" %}
+{% endif %}
+{% endblock %}

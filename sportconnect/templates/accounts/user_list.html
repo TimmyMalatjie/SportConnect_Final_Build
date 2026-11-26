@@ -1,0 +1,33 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+
+{% block title %}Users - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+
+{% include "includes/_page_header.html" with title="Users" %}
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search users…" %}
+
+{% if user_list %}
+<div class="sc-table-responsive">
+  <table class="sc-table">
+    <thead><tr><th>Email</th><th>Name</th><th>Role</th><th>Joined</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for u in user_list %}
+      <tr>
+        <td>{{ u.email }}</td>
+        <td>{{ u|display_name }}</td>
+        <td>{{ u.get_signup_role_display }}</td>
+        <td>{{ u.date_joined|date:"Y-m-d" }}</td>
+        <td><a href="{% url 'accounts:user_detail' u.id %}" class="sc-btn sc-btn--text sc-btn--sm">View</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% url 'profiles:profile_list' as cta_url %}
+{% include "includes/_empty_state.html" with icon="👥" headline="No users found." message="Try adjusting your filters, or browse athlete profiles." cta_url=cta_url cta_label="Browse profiles" %}
+{% endif %}
+{% endblock %}

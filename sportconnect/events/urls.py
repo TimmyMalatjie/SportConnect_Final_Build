@@ -1,0 +1,45 @@
+from django.urls import path
+
+from . import views
+
+app_name = "events"
+
+urlpatterns = [
+    path("", views.event_list, name="event_list"),
+    path("new/", views.event_create, name="event_create"),
+    path("series/", views.eventseries_list, name="eventseries_list"),
+    path("series/new/", views.eventseries_create, name="eventseries_create"),
+    path("series/<slug:slug>/", views.eventseries_detail, name="eventseries_detail"),
+    path("series/<slug:slug>/edit/", views.eventseries_update, name="eventseries_update"),
+    path("series/<slug:slug>/delete/", views.eventseries_delete, name="eventseries_delete"),
+    path("certificates/", views.my_certificates, name="my_certificates"),
+    path("my-registrations/", views.my_registrations, name="my_registrations"),
+    path("<slug:slug>/", views.event_detail, name="event_detail"),
+    path("<slug:slug>/manage/", views.event_manage, name="event_manage"),
+    path("<slug:slug>/checkin/", views.event_checkin, name="event_checkin"),
+    path("<slug:slug>/edit/", views.event_update, name="event_update"),
+    path("<slug:slug>/delete/", views.event_delete, name="event_delete"),
+    path("<slug:slug>/rsvp/", views.event_rsvp, name="event_rsvp"),
+    path("<slug:slug>/chat/", views.event_chat, name="event_chat"),
+    path("<slug:slug>/calendar/", views.event_calendar, name="event_calendar"),
+    path("<slug:slug>/registrations/<int:registration_id>/status/", views.event_registration_status, name="event_registration_status"),
+    path("<slug:slug>/carpool/new/", views.carpool_offer_create, name="carpool_offer_create"),
+    path("<slug:slug>/carpool/<int:offer_id>/join/", views.carpool_join, name="carpool_join"),
+    path("<slug:slug>/carpool/<int:offer_id>/leave/", views.carpool_leave, name="carpool_leave"),
+    path("<slug:slug>/carpool/<int:offer_id>/delete/", views.carpool_offer_delete, name="carpool_offer_delete"),
+    path("<slug:slug>/updates/new/", views.event_update_create, name="event_update_create"),
+    path("<slug:slug>/updates/<int:update_id>/edit/", views.eventupdate_update, name="eventupdate_update"),
+    path("<slug:slug>/updates/<int:update_id>/delete/", views.eventupdate_delete, name="eventupdate_delete"),
+    path("<slug:slug>/gallery/new/", views.event_gallery_add, name="event_gallery_add"),
+    path("<slug:slug>/gallery/<int:item_id>/edit/", views.eventgalleryitem_update, name="eventgalleryitem_update"),
+    path("<slug:slug>/gallery/<int:item_id>/delete/", views.eventgalleryitem_delete, name="eventgalleryitem_delete"),
+    path("<slug:slug>/results/new/", views.event_result_create, name="event_result_create"),
+    path("<slug:slug>/results/<int:result_id>/edit/", views.eventresult_update, name="eventresult_update"),
+    path("<slug:slug>/results/<int:result_id>/delete/", views.eventresult_delete, name="eventresult_delete"),
+    path("<slug:slug>/certificates/new/", views.event_certificate_create, name="event_certificate_create"),
+    path("<slug:slug>/shifts/new/", views.volunteer_shift_create, name="volunteer_shift_create"),
+    path("<slug:slug>/shifts/<int:shift_id>/edit/", views.volunteershift_update, name="volunteershift_update"),
+    path("<slug:slug>/shifts/<int:shift_id>/delete/", views.volunteershift_delete, name="volunteershift_delete"),
+    path("<slug:slug>/shifts/<int:shift_id>/signup/", views.volunteer_signup_create, name="volunteer_signup_create"),
+    path("<slug:slug>/shifts/<int:shift_id>/cancel/", views.volunteer_signup_cancel, name="volunteer_signup_cancel"),
+]

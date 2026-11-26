@@ -1,0 +1,13 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}Add Exercise - SportConnect{% endblock %}
+{% block dashboard_content %}
+{% url 'training:exercise_list' as ph_url %}
+{% include "includes/_page_header.html" with back_url=ph_url back_label="Exercise library" title="Add exercise" %}
+<div class="sc-card sc-card--form">
+  <form method="post" enctype="multipart/form-data" class="sc-form">
+    {% csrf_token %}
+    {% include "includes/_form_fields.html" %}
+    <button type="submit" class="sc-btn sc-btn--primary">Save exercise</button>
+  </form>
+</div>
+{% endblock %}

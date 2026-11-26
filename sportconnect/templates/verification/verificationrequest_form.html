@@ -1,0 +1,23 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}{% if object %}Update{% else %}New{% endif %} verification request - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <a href="{% if object %}{% url 'verification:verificationrequest_detail' public_id=object.public_id %}{% else %}{% url 'verification:verificationrequest_list' %}{% endif %}" class="sc-link--back">&larr; Back to requests</a>
+  <h1>{% if object %}Update verification request{% else %}New verification request{% endif %}</h1>
+</div>
+
+<div class="sc-card sc-card--form">
+  <div class="sc-card__body">
+    <p>Choose the kind of verification you are requesting. You can add supporting documents after submitting.</p>
+    <form method="post" class="sc-form">
+      {% csrf_token %}
+      {% include "includes/_form_fields.html" %}
+      <div class="sc-form__actions">
+        <button type="submit" class="sc-btn sc-btn--primary">{% if object %}Save changes{% else %}Submit request{% endif %}</button>
+        <a href="{% if object %}{% url 'verification:verificationrequest_detail' public_id=object.public_id %}{% else %}{% url 'verification:verificationrequest_list' %}{% endif %}" class="sc-btn sc-btn--secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

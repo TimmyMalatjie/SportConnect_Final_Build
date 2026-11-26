@@ -1,0 +1,80 @@
+﻿{% extends 'layouts/dashboard.html' %}
+
+{% block title %}Livestreams - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <h1>Live hub</h1>
+    <p>Live and scheduled video streams.</p>
+  </div>
+  {% if user.is_authenticated %}<a href="{% url 'videos:livestream_create' %}" class="sc-btn sc-btn--primary">New livestream</a>{% endif %}
+</div>
+
+{% if user.is_authenticated %}
+<div class="sc-tabs sc-mb-1">
+  <a href="{% url 'videos:livestream_list' %}" class="sc-tab {% if scope != 'mine' %}sc-tab--active{% endif %}">All streams</a>
+  <a href="{% url 'videos:livestream_list' %}?scope=mine" class="sc-tab {% if scope == 'mine' %}sc-tab--active{% endif %}">My streams</a>
+</div>
+{% endif %}
+
+{% if stream_invites %}
+<div class="sc-card sc-mb-2">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Stream invitations</h2>
+    <ul>
+      {% for invite in stream_invites %}
+      <li>
+        <a href="{% url 'videos:livestream_detail' slug=invite.stream.slug %}">{{ invite.stream.title }}</a>
+        <span class="sc-card__meta">invited by {{ invite.invited_by.username|default:"someone" }}</span>
+        <form method="post" action="{% url 'videos:livestream_cohost_respond' slug=invite.stream.slug %}" class="sc-form sc-form--inline">
+          {% csrf_token %}
+          <button type="submit" name="response" value="accept" class="sc-btn sc-btn--primary sc-btn--sm">Accept</button>
+          <button type="submit" name="response" value="decline" class="sc-btn sc-btn--secondary sc-btn--sm">Decline</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endif %}
+
+{% include "includes/_status_tabs.html" %}
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search livestreams…" %}
+
+{% if livestream_list %}
+<div class="sc-card-grid">
+  {% for stream in livestream_list %}
+  <article class="sc-card">
+    {% if stream.status == 'live' %}<div class="sc-card__body"><span class="sc-badge sc-badge--alert">🔴 LIVE</span></div>{% endif %}
+    <div class="sc-card__body">
+      <h2 class="sc-card__title"><a href="{% url 'videos:livestream_detail' slug=stream.slug %}">{{ stream.title }}</a></h2>
+      <p class="sc-card__meta">
+        {{ stream.get_status_display }}
+        {% if stream.scheduled_at %} · {{ stream.scheduled_at|date:"j M Y H:i" }}{% endif %}
+        {% if stream.sport %} · {{ stream.sport.name }}{% endif %}
+        {% if stream.league %} · {{ stream.league }}{% endif %}
+      </p>
+      {% if stream.home_team and stream.away_team %}
+      <p class="sc-card__meta">{{ stream.home_team }} {{ stream.home_score|default:"–" }} – {{ stream.away_score|default:"–" }} {{ stream.away_team }}</p>
+      {% endif %}
+      {% if stream.tags.all %}<p class="sc-card__meta">{% for tag in stream.tags.all %}#{{ tag.name }} {% endfor %}</p>{% endif %}
+    </div>
+    <div class="sc-card__footer">
+      {% if stream.status == 'live' %}
+      <a href="{% url 'videos:livestream_watch' slug=stream.slug %}" class="sc-btn sc-btn--primary sc-btn--sm">Watch live</a>
+      {% endif %}
+      <a href="{% url 'videos:livestream_detail' slug=stream.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">Details</a>
+      {% if stream.host_id == user.pk %}
+      <a href="{% url 'videos:livestream_detail' slug=stream.slug %}#manage" class="sc-btn sc-btn--ghost sc-btn--sm">Manage</a>
+      {% endif %}
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% if user.is_authenticated %}{% url 'videos:livestream_create' as cta_url %}{% endif %}
+{% include "includes/_empty_state.html" with icon="🔴" headline="No livestreams yet." message="Coaches and creators can schedule live training sessions, Q&As and events." cta_url=cta_url cta_label="Schedule a livestream" %}
+{% endif %}
+{% endblock %}

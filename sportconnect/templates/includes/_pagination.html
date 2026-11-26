@@ -1,0 +1,53 @@
+{% load core_tags %}
+{% if page_obj.has_other_pages %}
+<nav class="sc-pagination" aria-label="Page navigation">
+  <ul class="sc-pagination__list">
+    {% if page_obj.has_previous %}
+      <li class="sc-pagination__item">
+        <a href="{% page_url 1 %}" class="sc-pagination__link">&laquo; First</a>
+      </li>
+      <li class="sc-pagination__item">
+        <a href="{% page_url page_obj.previous_page_number %}" class="sc-pagination__link">Previous</a>
+      </li>
+    {% else %}
+      <li class="sc-pagination__item sc-pagination__item--disabled">
+        <span class="sc-pagination__link">&laquo; First</span>
+      </li>
+      <li class="sc-pagination__item sc-pagination__item--disabled">
+        <span class="sc-pagination__link">Previous</span>
+      </li>
+    {% endif %}
+
+    {% for num in paginator.page_range %}
+      {% if page_obj.number == num %}
+        <li class="sc-pagination__item sc-pagination__item--active">
+          <span class="sc-pagination__link" aria-current="page">{{ num }}</span>
+        </li>
+      {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+        <li class="sc-pagination__item">
+          <a href="{% page_url num %}" class="sc-pagination__link">{{ num }}</a>
+        </li>
+      {% endif %}
+    {% endfor %}
+
+    {% if page_obj.has_next %}
+      <li class="sc-pagination__item">
+        <a href="{% page_url page_obj.next_page_number %}" class="sc-pagination__link">Next</a>
+      </li>
+      <li class="sc-pagination__item">
+        <a href="{% page_url paginator.num_pages %}" class="sc-pagination__link">Last &raquo;</a>
+      </li>
+    {% else %}
+      <li class="sc-pagination__item sc-pagination__item--disabled">
+        <span class="sc-pagination__link">Next</span>
+      </li>
+      <li class="sc-pagination__item sc-pagination__item--disabled">
+        <span class="sc-pagination__link">Last &raquo;</span>
+      </li>
+    {% endif %}
+  </ul>
+  <p class="sc-pagination__info">
+    Page {{ page_obj.number }} of {{ paginator.num_pages }}
+  </p>
+</nav>
+{% endif %}

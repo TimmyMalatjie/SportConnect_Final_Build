@@ -1,0 +1,27 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}Bookmarks - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <h1>Bookmarks</h1>
+  <p>Content you have saved for later.</p>
+</div>
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search bookmarks…" %}
+
+{% if bookmark_list %}
+<div class="sc-card-grid">
+  {% for bookmark in bookmark_list %}
+  <article class="sc-card">
+    <div class="sc-card__body">
+      <h2 class="sc-card__title">{{ bookmark.target }}</h2>
+      {% if bookmark.note %}<p class="sc-card__text">{{ bookmark.note }}</p>{% endif %}
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+{% url 'education:article_list' as cta_url %}
+{% include "includes/_empty_state.html" with icon="🔖" headline="No saved items yet." message="Bookmark articles, videos and resources to find them here later." cta_url=cta_url cta_label="Explore the education hub" %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,79 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+
+{% block title %}Wearable Device - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'wearables:wearableconnection_list' as ph_url %}
+{% include "includes/_page_header.html" with back_url=ph_url back_label="My devices" title=wearableconnection.get_provider_display %}
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <dl>
+      <dt>Status</dt>
+      <dd><span class="sc-badge sc-badge--{{ wearableconnection.status }}">{{ wearableconnection.get_status_display }}</span></dd>
+      <dt>Last synced</dt>
+      <dd>{% if wearableconnection.last_synced_at %}{{ wearableconnection.last_synced_at|sc_datetime }}{% else %}Never{% endif %}</dd>
+      {% if wearableconnection.token_expires_at %}
+      <dt>Authorization expires</dt>
+      <dd>{{ wearableconnection.token_expires_at|sc_datetime }}</dd>
+      {% endif %}
+      <dt>Auto-post activities</dt>
+      <dd>{% if wearableconnection.auto_post_activities %}On{% else %}Off{% endif %}</dd>
+    </dl>
+    <form method="post" action="{% url 'wearables:wearableconnection_auto_post' pk=wearableconnection.pk %}" class="sc-form">
+      {% csrf_token %}
+      <label class="sc-checkbox">
+        <input type="checkbox" name="auto_post" {% if wearableconnection.auto_post_activities %}checked{% endif %}>
+        Share new activities to my feed automatically
+      </label>
+      <button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">Save</button>
+    </form>
+  </div>
+  <div class="sc-card__footer">
+    {% if wearableconnection.status == 'connected' %}
+    <form method="post" action="{% url 'wearables:wearable_sync' pk=wearableconnection.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="sc-btn sc-btn--primary">Sync now</button>
+    </form>
+    <form method="post" action="{% url 'wearables:wearable_disconnect' pk=wearableconnection.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="sc-btn sc-btn--danger">Disconnect device</button>
+    </form>
+    {% else %}
+    <p class="sc-card__meta">This device is disconnected. Connect the provider again from your device list to resume syncing.</p>
+    <a href="{% url 'wearables:wearableconnection_list' %}" class="sc-btn sc-btn--primary">Connect a device</a>
+    {% endif %}
+  </div>
+</div>
+
+{% if imported_activities %}
+<section class="sc-section">
+  <h2>Imported activities</h2>
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <table class="sc-table">
+        <thead><tr><th>Activity</th><th>Date</th><th>Duration</th><th>Distance</th><th>Calories</th><th>HR avg/max</th><th></th></tr></thead>
+        <tbody>
+          {% for a in imported_activities %}
+          <tr>
+            <td>{{ a.name|default:a.activity_type }}</td>
+            <td>{{ a.started_at|sc_datetime }}</td>
+            <td>{% if a.duration_seconds %}{{ a.duration_seconds|floatformat:0 }}s{% else %}—{% endif %}</td>
+            <td>{% if a.distance_m %}{{ a.distance_m }} m{% else %}—{% endif %}</td>
+            <td>{% if a.calories %}{{ a.calories }}{% else %}—{% endif %}</td>
+            <td>{% if a.average_heart_rate or a.max_heart_rate %}{{ a.average_heart_rate|default:"—" }}/{{ a.max_heart_rate|default:"—" }} bpm{% else %}—{% endif %}</td>
+            <td>
+              <form method="post" action="{% url 'wearables:importedactivity_share' a.pk %}">{% csrf_token %}
+                <button type="submit" class="sc-btn sc-btn--text sc-btn--sm">Share to feed</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

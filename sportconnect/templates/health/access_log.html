@@ -1,0 +1,35 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Health data access log – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <a href="{% url 'health:medicalprofile_detail' %}" class="sc-link--back">&larr; Medical profile</a>
+    <h1>Health data access log</h1>
+    <p class="sc-text--muted">Every time someone other than you accessed your medical information is recorded here.</p>
+  </div>
+</div>
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    {% if entries %}
+    <table class="sc-table">
+      <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Record</th></tr></thead>
+      <tbody>
+        {% for entry in entries %}
+        <tr>
+          <td>{{ entry.created_at|sc_datetime }}</td>
+          <td>{{ entry.actor|display_name|default:"System" }}</td>
+          <td>{{ entry.action|cut:"health." }}</td>
+          <td>{{ entry.content_type|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="sc-text--muted">No external access recorded yet. Only you have viewed your health data.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

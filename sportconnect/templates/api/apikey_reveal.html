@@ -1,0 +1,19 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}API key created - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'api:apikey_list' as ph_url %}
+{% include "includes/_page_header.html" with back_url=ph_url back_label="Back to API keys" title="API key created" %}
+
+<div class="sc-card sc-card--warning">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Copy this key now</h2>
+    <p>For security, this is the only time the full key is shown. Store it somewhere safe.</p>
+    <p><code class="sc-code">{{ raw_key }}</code></p>
+  </div>
+  <div class="sc-card__footer">
+    <a href="{% url 'api:apikey_list' %}" class="sc-btn sc-btn--primary">Back to API keys</a>
+  </div>
+</div>
+{% endblock %}

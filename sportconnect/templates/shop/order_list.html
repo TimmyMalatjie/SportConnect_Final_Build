@@ -1,0 +1,38 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}Orders – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <h1>Orders</h1>
+    <p>Your order history{% if user.is_staff %} (all orders){% endif %}.</p>
+  </div>
+</div>
+
+{% include "includes/_status_tabs.html" %}
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search orders…" %}
+
+{% if orders %}
+<div class="sc-card">
+  <div class="sc-card__body">
+    <table class="sc-table">
+      <thead><tr><th>Order</th><th>Date</th><th>Total</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for order in orders %}
+        <tr>
+          <td><a href="{{ order.get_absolute_url }}">{{ order.public_id }}</a></td>
+          <td>{{ order.created_at|date:"Y-m-d H:i" }}</td>
+          <td>{{ order.currency_code }} {{ order.total_amount|floatformat:2 }}</td>
+          <td><span class="sc-badge sc-badge--{{ order.status }}">{{ order.get_status_display }}</span>{% if order.is_seller_order and order.buyer_id != user.pk %} <span class="sc-badge">Sold by you</span>{% endif %}</td>
+          <td><a href="{{ order.get_absolute_url }}" class="sc-btn sc-btn--secondary sc-btn--sm">View</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% include "includes/_empty_state.html" with icon="📦" headline="No orders yet." message="Orders you place will appear here." %}
+{% endif %}
+{% endblock %}

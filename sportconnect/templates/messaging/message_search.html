@@ -1,0 +1,32 @@
+{% extends "layouts/dashboard.html" %}
+{% load core_tags %}
+{% block title %}Search messages – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <h1 class="sc-title-sm">Search messages</h1>
+</div>
+
+<div class="sc-card sc-mb-2">
+  <div class="sc-card__body">
+    {% include "includes/_search_bar.html" with q=q placeholder="Search your messages…" bare=True %}
+    <p class="sc-text--sm sc-text--muted sc-m-02-0">Encrypted direct messages cannot be searched on the server.</p>
+  </div>
+</div>
+
+{% if q %}
+<div class="sc-card">
+  <div class="sc-card__body">
+    {% for msg in results %}
+    <div class="sc-mb-1">
+      <a href="{% url 'messaging:conversation_detail' msg.conversation.public_id %}" class="sc-text--bold">{{ msg.conversation.title|default:msg.conversation.kind }}</a>
+      <span class="sc-text--sm sc-text--muted">· {{ msg.sender|display_name }} · {{ msg.created_at|date:"d M Y H:i" }}</span>
+      <p class="sc-m-02-0">{{ msg.body|truncatechars:160 }}</p>
+    </div>
+    {% empty %}
+    {% include "includes/_empty_state.html" with message="No messages found." %}
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

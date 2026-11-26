@@ -1,0 +1,516 @@
+SPORTCONNECT – NAMING CONVENTIONS
+Component Registry for the Django Build
+Companion to the Complete Django Development Blueprint  ·  Django 6.1  ·  Python 3.12+  ·  Names only, no code
+1. Purpose and golden rules
+This document fixes the name of every app, model, field, view, URL, template, form, test and setting in SportConnect. Look a name up here before you create anything. If a name you need is missing, build it from the patterns in Sections 3 to 9, then add it to this document so nobody invents a second name for the same thing.
+Why this matters: most integration breaks in the source document (“data appearing in one place but not another”, “ghost content”) start as two names for one concept. Consistent names are the cheapest integration test you will ever run.
+    1. One concept, one owner, one name. Every concept lives in exactly one app (Section 10). Other apps point to it with a foreign key; they never keep their own copy.
+    2. Apps are lowercase nouns. Models are singular CapWords. Fields, functions and variables are snake_case. Constants are UPPER_SNAKE_CASE. This is PEP 8, as used in the Django beginner guide.
+    3. Name the role, not the type: author, coach, recipient, never user1, user2 or data.
+    4. Never prefix a field with its own model name (starts_at, not event_starts_at). Prefix a model with its domain only when the plain name would clash with another app (VideoPlaylist and MusicPlaylist).
+    5. Identifiers are English, ASCII and spelled American (organizations, color) to match Django and Python libraries. User-visible text uses South African English (LANGUAGE_CODE = en-za).
+    6. No abbreviations except id, pk, url, ip, html, json, csv. Write personal_best, not pb.
+    7. Use the reserved vocabulary below. If two words mean the same thing, only one of them is allowed in code.
+Reserved vocabulary
+Term	Means	Never use as a name
+Community	Interest, discipline, location or goal group with a feed and members	group, club, forum
+Team	Official squad with a roster, seasons and fixtures	squad, club
+Organization	Club, gym, clinic, brand, federation or media partner that owns teams, events and jobs	Organisation, company, business
+Training circle	Private close-friends group for sharing detailed training data	friends list, inner circle
+Follow / Connection	Follow is one-way. Connection is an accepted two-way link	friend, buddy
+Professional	Coach, physio or nutritionist account	provider, expert, trainer
+Booking	A reserved appointment with a professional	appointment, session
+Session	Only a training occurrence: WorkoutSession, TeamTrainingSession, TrialSession	booking, class
+Event	Race, camp, workshop, meetup or competition (kind stored in event_type)	race, meetup, competition as model names
+Listing	A job, gig or volunteer role on the job board	vacancy, ad, post
+Reaction	Like, Love, Strong, Fire or Respect on any content	like as a model name
+Achievement	Accomplishment a user records on their profile (profiles.Achievement)	milestone, trophy
+Badge	Recognition awarded automatically by the platform (gamification.Badge)	achievement, medal
+Notification	Message the platform delivers to a user	alert, ping (exception: JobAlert, a saved job search)
+Report	A user flag on content for moderators	flag, complaint
+
+2. Project and folder names
+Path	What lives there	Naming rule
+sportconnect/	Repository root	Lowercase, no spaces
+manage.py	Command-line entry point	Unchanged
+config/	Settings, root URLs, WSGI and ASGI	The project package is always config
+config/settings/	Split settings	base.py, local.py, production.py, test.py
+<app>/	One folder per app, beside config/	Folder name = app name = app label
+templates/	Project-level templates	Only base.html, layouts/, includes/, registration/ and error pages
+static/	Project-level CSS, JS, images	Namespaced under static/core/
+media/	Public uploads	Sub-folders per app (Section 11)
+private_media/	Health, verification and payment documents	Never served by a public URL
+requirements/	Dependency lists	base.txt, local.txt, production.txt
+tests/	Cross-app integration and user-flow tests	Section 9
+docs/	Blueprint, this document, decision notes	Lowercase, hyphenated file names
+.env, .env.example	Secrets and the list of required variables	.env is never committed
+
+3. Universal naming patterns
+Thing	Convention	Example
+App (folder, label, import)	Lowercase noun from Section 4, no underscores or hyphens	communities
+App config class	<AppInCapWords>Config; its name equals the folder	CommunitiesConfig
+Model	Singular CapWords; add a domain prefix only to avoid a clash	Post, CommunityMembership
+Abstract base / mixin	<Quality>Model for tables, <Quality>Mixin for behaviour	TimeStampedModel, OwnerRequiredMixin
+Field	snake_case, no model prefix, role not type	starts_at
+Foreign key / one-to-one	Singular role name. related_name is the plural of the owning model in snake_case	author on Post → posts
+Two keys to one model	Put the role in the related_name	coach → coached_relationships
+client → client_relationships
+Many-to-many	Plural noun; use an explicit through model when it carries data	hashtags; through model PostMedia
+Choices	Nested TextChoices class named after the field. Members UPPER_SNAKE, stored values lowercase snake	Status.IN_REVIEW stores in_review
+QuerySet / Manager	<Model>QuerySet, <Model>Manager. Chainable methods are adjectives, for_<audience> or visible_to(user)	published(), upcoming(), visible_to(user)
+Model methods	__str__ always defined; get_absolute_url; can_<verb>(user); mark_<state>()	mark_filled()
+Functions and variables	snake_case; functions start with a verb; private helpers start with _	get_upcoming_events
+Constants	UPPER_SNAKE_CASE in constants.py	MAX_BIO_LENGTH
+Exceptions	Ends in Error, lives in exceptions.py	BookingConflictError
+Model stem	Lowercase model name with no underscores (Django’s model_name). Used for URL names, template files, context variables and permission codenames	Post → post
+JobListing → joblisting
+
+4. App registry
+36 apps, grouped by purpose. App names, model names and the single owner of each model are final. Models are listed once, in their owning app only.
+App	Owns	Models
+A. Foundation
+core	Shared building blocks. No tables of its own	Abstract only: TimeStampedModel, SoftDeleteModel, VisibilityModel, SeoModel, GeoTaggedModel
+taxonomy	Controlled vocabularies and profile interests	Sport, Interest, UserInterest, Hashtag
+locations	Geography, map discovery, venues, routes, weather cache, area safety ratings	Province, City, Suburb, Venue, VenueCheckIn, Route, SafetyRating, WeatherSnapshot
+media	Every uploaded file and its processing	MediaAsset, MediaRendition, MediaProcessingJob
+B. Identity, privacy and trust
+accounts	Login, roles, codes, two-factor	User, EmailVerificationToken, PhoneVerificationCode, TwoFactorDevice, SocialLoginLink
+profiles	Public identity and credentials	Profile, AthleteProfile, ProfessionalProfile, Qualification, Specialization, Achievement
+privacy	Settings, consent, legal acceptance, POPIA requests, audit trail	PrivacySetting, ConsentRecord, ParentalConsent, LegalDocument, LegalAcceptance, DataExportRequest, DataDeletionRequest, AuditLogEntry
+verification	ID, qualification, organization, achievement and result checks	VerificationRequest, VerificationDocument
+C. Athlete performance and health
+athletes	Stats, records, goals, competition tracking	BodyMeasurement, PerformanceMetricType, PerformanceMetric, PersonalRecord, Goal, GoalMilestone, TrainingLoadSnapshot, CompetitionEntry, CompetitionChecklistItem, CompetitionReflection
+training	Exercise library, plans, logged workouts	Exercise, TrainingPlan, TrainingPhase, PlannedSession, WorkoutSession, WorkoutEntry, WorkoutPartner
+health	Medical and rehabilitation records (restricted)	MedicalProfile, Allergy, Medication, Vaccination, InjuryRecord, PhysioSessionNote, RehabilitationProgram, RehabilitationLog, MedicalClearance, EmergencyContact, InsuranceDetail, HealthProvider, HealthDataShare
+wearables	Strava, Garmin and other device connections and imported data	WearableConnection, WearableSyncRun, WearableWebhookEvent, ImportedActivity, DailyActivitySummary, SleepRecord, RecoveryMetric, NutritionLogEntry
+D. Social and community
+posts	Content, comments, reactions, mentions, encouragement	Post, PostMedia, PostRevision, Comment, Reaction, Mention, EncouragementMessage
+connections	Follows, connections, circles, mentors, blocks, mutes	Follow, ConnectionRequest, Connection, TrainingCircle, TrainingCircleMember, TrainingPartnerRequest, MentorshipPairing, Block, Mute, MutedKeyword
+messaging	Private and group chat	Conversation, ConversationParticipant, Message, MessageAttachment, MessageRequest
+communities	Interest groups, location hubs, forums	Community, CommunityMembership, CommunityAnnouncement, CommunityResource, DiscussionThread, DiscussionReply
+challenges	Group challenges and team competitions	Challenge, ChallengeTeam, ChallengeParticipation, ChallengeEntry, ChallengeFundraiser
+E. Events, professionals and commerce
+events	Races, meetups, camps, organizer tools	Event, EventSeries, EventRegistration, EventResult, EventUpdate, EventGalleryItem, CarpoolOffer, CarpoolPassenger, VolunteerShift, VolunteerSignup, ResultCertificate
+organizations	Clubs, gyms, clinics, brands, federations, media partners	Organization, OrganizationMembership
+teams	Squads, rosters, seasons, fixtures, attendance	Team, TeamMembership, Season, Fixture, TeamTrainingSession, AttendanceRecord, TeamDocument, TeamAnnouncement
+recruitment	Tryouts, player-wanted posts, trials, evaluations	RecruitmentPost, RecruitmentApplication, TrialSession, TrialInvitation, EvaluationForm, EvaluationCriterion, EvaluationResult
+coaching	Coach–client relationships and plan assignment	CoachingRelationship, TrainingPlanAssignment, ClientNote, ClientMilestone
+bookings	Services, availability, appointments	Service, ServicePackage, AvailabilityRule, AvailabilityException, Booking
+payments	Charges, invoices, refunds, subscriptions	Payment, Invoice, InvoiceLine, Refund, SubscriptionPlan, Subscription, PaymentWebhookEvent
+shop	Product shop, cart, wishlist, orders	Product, Cart, CartItem, Wishlist, WishlistItem, Order, OrderItem
+jobs	Job board, gigs, volunteer roles	JobListing, JobApplication, ApplicationStatusEvent, InterviewSchedule, ReferenceRequest, JobAlert
+F. Learning and content
+education	Articles, news, quizzes, learning paths, saved items	Article, ArticleCategory, LearningPath, LearningPathStep, Quiz, QuizQuestion, QuizChoice, QuizAttempt, Collection, CollectionItem, Bookmark
+videos	Video library and livestreaming	Video, VideoChapter, VideoCaption, VideoPlaylist, VideoPlaylistItem, LiveStream, StreamCoHost, StreamChatMessage, StreamPoll, StreamPollOption, StreamPollVote, Reel
+music	Linked music accounts, shared playlists and community music challenges	MusicAccountLink, MusicPlaylist, MusicTrackLink, MusicChallenge, MusicChallengeEntry
+G. Platform services
+notifications	In-app, email and push delivery and preferences	Notification, NotificationPreference, NotificationDelivery, NotificationDigest, DeviceToken
+discovery	Search, feed ranking, recommendations	SavedSearch, SearchQueryLog, FeedPreference, Recommendation
+reputation	Endorsements, reviews, testimonials, trust score	Endorsement, Review, ReviewResponse, Testimonial, ReputationScore
+gamification	Badges, points, streaks, levels, leaderboards	Badge, BadgeAward, PointsEntry, LevelDefinition, UserStreak, Leaderboard, LeaderboardEntry, PlatformAward
+analytics	Usage events and summaries	ProfileViewEvent, ContentImpression (owner, team), ConversionEvent (owner), DailyMetric
+moderation	Reports, cases, sanctions, appeals	Report, ModerationCase, ModerationAction, Appeal, Suspension, BannedIdentifier, ContentFilterRule
+marketing	Sponsors, ad slots, referrals	Sponsor, Sponsorship, AdPlacement, Referral
+api	Public developer API and webhooks, built with plain Django JSON views	ApiKey, WebhookEndpoint, WebhookDelivery, ApiUsageLog
+
+5. Field names used everywhere
+If two apps store the same idea, they use the same field name. This table is the master list.
+Purpose	Name	Rule
+Created / changed	created_at, updated_at	On every table through TimeStampedModel
+Soft delete	deleted_at	Empty means live. Content that must vanish from feeds and search is soft-deleted, then hard-deleted after the retention period
+Publishing	published_at, publish_at, expires_at	publish_at is a scheduled future time; published_at is when it actually went live
+Edited	edited_at	Empty until the first edit
+Start / end	starts_at, ends_at	Datetimes, stored in UTC, shown in Africa/Johannesburg
+Date only	<event>_on	joined_on. One exception: birth_date
+Yes / no	is_, has_, allow_	is_verified, is_pinned, has_medical_clearance, allow_comments. Never negatives such as is_not_public
+Counters	<thing>_count	member_count, reaction_count. Changed only by a service function
+Who did it	author, owner, created_by, reviewed_by, sender, recipient, coach, athlete, client	Plain user only when the row simply belongs to the account, as in Profile.user
+Generic target	content_type, object_id, target	Used by Comment, Reaction, Report, Review, Endorsement, Bookmark, Follow
+Text	title, name, summary, description, body	title for content, name for entities and places, body for long text
+URL slug	slug	Unique; built from title or name on first save
+Private record ID	public_id	UUID used in URLs for health, messages, payments and verification. Never expose the integer pk for these
+Files	avatar, cover_image, thumbnail, attachment, proof, document	Each is a foreign key to media.MediaAsset. Accessibility text is alt_text on the asset
+Place	province, city, suburb, venue, latitude, longitude, place_name	Profile locations are approximate and privacy-controlled; public tagged posts, routes and facilities follow their own visibility or public-location rules
+Money	amount, <purpose>_amount, currency_code	Decimal values. currency_code defaults to ZAR
+Commerce	quantity, stock_quantity, unit_price, total_amount, shipping_address	Order/cart line fields; unit_price and total_amount are Money fields
+Livestream metadata	sport, venue, linked_event, league, level, home_score, away_score, tags	Stream context shown on the watch page; level uses the Video.skill_level style choices
+Measurement	value, unit	unit comes from the Units list in Section 6
+External service	provider, external_id, last_synced_at	Same trio in wearables, music and payments
+Interest	category, interests, user_interests	Interest categories are sport, fitness_goal, training_method, dietary_preference and special_interest; posts, events and communities may be tagged with multiple interests
+Music playlist	external_playlist_url, artist, cover_art_url, category, bpm, genre, mood, is_featured, followers, collaborators, copied_from	Playlist metadata and profile display are owned by music; posts refer through music_playlist
+Ordering	position, rank	position is manual order. rank is a computed leaderboard place
+Constraints and indexes	uniq_<model>_<fields>, chk_<model>_<rule>, idx_<model>_<fields>	Index names are 30 characters or fewer, so abbreviate. Never set db_table; keep Django’s <app>_<model>
+
+6. Standard values and roles
+Stored values are lowercase snake_case and identical wherever the concept appears. Do not add a synonym; extend the list here first.
+Concept	Field	Stored values
+Visibility	visibility	public, connections, circle, private. Health and medical data default to private
+Content status	status	draft, scheduled, published, archived, removed (posts, articles, videos)
+Post type	post_type	training_update, progress, technique_video, achievement, event_recap, nutrition, recovery_tip, motivation
+Reaction type	reaction_type	like, love, strong, fire, respect
+Membership	status	pending, active, left, removed, banned (community, team, organization)
+Join policy	join_policy	public, request, invite_only
+Community type	community_type	sport, discipline, location, goal, specialized, hub
+Organization type	organization_type	club, gym, clinic, brand, federation, media_outlet
+Event	status, event_type, team	Status: draft, published, cancelled, completed; team is optional
+Type: race, competition, camp, workshop, training, guest_speaker, social, fundraiser, virtual
+Event registration	status	going, interested, waitlisted, cancelled, attended
+Challenge	status, challenge_type	Status: draft, upcoming, active, completed, cancelled
+Type: distance, consistency, performance, team_vs_team, fundraising
+Challenge participation	status	joined, completed, withdrawn, disqualified
+Booking	status, session_mode	Status: pending, confirmed, completed, cancelled, no_show
+Mode: in_person, online
+Payment	status	pending, paid, failed, refunded
+Job listing	status, listing_type	Status: draft, active, filled, expired
+Type: job, gig, internship, volunteer, ambassador, athlete_contract
+Job application	status	submitted, in_review, interview, offered, hired, rejected, withdrawn
+Recruitment application	status	submitted, in_review, trial_invited, accepted, rejected, withdrawn
+Recruitment post type	post_kind	tryout, player_wanted, collaborator, training_partner, volunteer, ambassador
+Livestream	status, stream_type	Status: scheduled, live, ended, archived
+Type: event, training, workshop, qa, webinar
+Media processing	status	uploaded, processing, ready, failed
+Wearable connection	status	connected, expired, error, disconnected. Sync runs: queued, running, succeeded, failed
+Wearable provider	provider	strava, garmin, fitbit, apple_health, samsung_health, polar, suunto, coros, whoop, myfitnesspal, cronometer
+Music platform	platform	spotify, apple_music, youtube_music, soundcloud, deezer, tidal, audiomack, boomplay, anghami
+Music playlist category	category	pre_workout, running, cooldown_recovery, yoga_meditation, sports_anthems, other
+Music challenge cadence	cadence	one_off, weekly. Weekly challenges require a community and exactly seven days
+Verification	status	pending, approved, rejected, expired. Kinds: identity, qualification, organization, achievement, competition_result
+Report / moderation case	status	open, in_review, actioned, dismissed, appealed
+Notification channel	channel	in_app, email, push
+Units	unit	seconds, minutes, meters, kilometers, centimeters, kilograms, percent, bpm, watts, ml_per_kg_min
+
+Roles. Roles are Django Groups and the Group name equals the stored role value: athlete, enthusiast, coach, physio, nutritionist, team_manager, organization_admin, event_organizer, moderator, platform_admin. The role chosen at sign-up is stored in User.signup_role.
+7. Views, URLs, templates and forms
+Every CRUD action follows one pattern. Shown for Post (stem post); a multi-word model such as JobListing (stem joblisting) gives JobListingCreateView, jobs:joblisting_create and jobs/joblisting_form.html.
+Action	View class	URL path	URL name	Template	Form
+List	PostListView	/posts/	posts:post_list	posts/post_list.html	PostFilterForm
+Detail	PostDetailView	/posts/<int:pk>/	posts:post_detail	posts/post_detail.html	none
+Create	PostCreateView	/posts/new/	posts:post_create	posts/post_form.html	PostForm
+Update	PostUpdateView	/posts/<int:pk>/edit/	posts:post_update	posts/post_form.html	PostForm
+Delete	PostDeleteView	/posts/<int:pk>/delete/	posts:post_delete	posts/post_confirm_delete.html	none
+Domain action	post_react (function view)	/posts/<int:pk>/react/	posts:post_react	none (redirect or partial)	ReactionForm
+
+Component	Pattern	Example
+View classes	<Model><Action>View for standard CRUD. Function views <stem>_<verb> for single actions	JobListingCreateView, community_join
+Allowed verbs	list, detail, create, update, delete plus: join, leave, approve, reject, publish, archive, cancel, confirm, apply, withdraw, follow, unfollow, block, unblock, react, report, rsvp, export, verify, revoke	booking_confirm
+URL paths	Lowercase, hyphenated, plural noun first. After the identifier only edit, delete or a domain verb	/training-plans/<slug:slug>/edit/
+URL identifier	<slug:slug> for public titled content (profiles, communities, events, articles, jobs, teams, videos). <int:pk> for posts, comments and other untitled public rows. <uuid:public_id> for private records	/health/injuries/<uuid:public_id>/
+URL namespace	Each urls.py sets app_name to the app name; URL name is <stem>_<action>	communities:community_join
+Template files	<app>/<stem>_<suffix>.html with suffix list, detail, form, confirm_delete. This matches Django’s defaults, so views need no template_name	jobs/joblisting_detail.html
+Partials	<app>/partials/_<thing>.html (underscore prefix). Shared: templates/includes/_<thing>.html	posts/partials/_post_card.html
+Base and blocks	templates/base.html, layouts in templates/layouts/. Blocks: title, content, extra_head, extra_scripts	layouts/dashboard.html
+Context variables	List: <stem>_list. Single: <stem>. Always form and page_obj	joblisting_list
+Email templates	<app>/emails/<event>_subject.txt, <event>_body.txt, <event>_body.html	bookings/emails/booking_confirmed_body.txt
+Error pages	Django’s fixed names in templates/	403.html, 404.html, 500.html
+Template tags	<app>/templatetags/<app>_tags.py; tag names are <verb>_<noun>	render_reaction_bar
+Static files	<app>/static/<app>/css|js|img/. Plain JavaScript only, one file per feature	posts/static/posts/js/reaction_bar.js
+CSS classes	kebab-case, sc- prefix, block__element--modifier	sc-post-card__title
+Forms	<Model>Form; <Model>CreateForm and <Model>UpdateForm only when they differ; <Model>FilterForm; <Model>SearchForm; <Model>InlineFormSet	JobListingFilterForm
+Form validation	Single field clean_<field>; cross-field clean; reusable rules validate_<rule> in validators.py	clean_starts_at, validate_image_size
+Admin	<Model>Admin, <Model>Inline; actions <verb>_selected	JobListingAdmin, approve_selected
+
+8. Standard files inside every app
+Each app uses only the files it needs, but never invents a different file name for the same job.
+File or folder	Holds	Naming pattern and example
+models.py	Tables. When an app passes about six models it becomes a models/ package, one file per main model	models/joblisting.py, re-exported in models/__init__.py
+managers.py	QuerySets and Managers	PostQuerySet, PostManager
+services.py	Every write action that carries a business rule	<verb>_<noun>: join_community, confirm_booking, award_badge, send_notification, record_audit_event
+selectors.py	Read queries beyond a simple filter	get_<noun>, list_<noun>_for_<audience>, count_<noun>: list_posts_for_feed
+permissions.py	Who may do what	can_<verb>_<noun>(user, obj): can_view_medical_record. Mixins <Role>RequiredMixin
+signals.py	Reactions to model events, connected in apps.py	handle_<model>_<event>: handle_follow_created
+tasks.py and management/commands/	Scheduled and background jobs	Function and command file share one <verb>_<noun> name: expire_job_listings, sync_wearable_activities
+providers/	External services, one module per provider (only apps that need them)	Module strava.py; class StravaClient; shared base Base<Domain>Client
+constants.py, exceptions.py, validators.py	Fixed values, custom errors, reusable validation rules	Section 3 patterns
+context_processors.py, middleware.py	Request-wide helpers (only in core and notifications)	unread_notifications; SuspensionCheckMiddleware
+templatetags/, fixtures/	Template helpers; starter data for lookup tables	<app>_tags.py; <model>_initial.json such as sport_initial.json
+tests/	Test package replacing tests.py	Section 9
+README.md	One paragraph on what the app owns and which apps it reads from	<app>/README.md
+
+9. Test names and integration checkpoints
+Inside each app
+File	Covers	Naming
+tests/test_models.py	Defaults, __str__, constraints, validation	Class <Model>Tests
+tests/test_forms.py	Field and cross-field validation	Class <Model>FormTests
+tests/test_views.py	Create, read, update, delete, status codes, templates	One class per view: PostCreateViewTests
+tests/test_permissions.py	Roles, owners, visibility, blocked users	Class <Subject>PermissionTests
+tests/test_services.py	Business rules and state changes	Class <Service>Tests
+tests/helpers.py	Builders for test data	make_<model>(): make_user, make_post
+
+Test method pattern: test_<what>_<when>_<expected>, for example test_private_post_anonymous_user_returns_404.
+Project-level `tests/` folder
+The 15 critical integration checkpoints keep their original numbers. Each has one file named test_checkpoint_<NN>_<slug>.py. The five user flows use test_flow_<NN>_<slug>.py.
+No.	Test file	Main apps exercised
+01	test_checkpoint_01_data_consistency.py	profiles, posts, teams, discovery
+02	test_checkpoint_02_privacy_enforcement.py	privacy, profiles, health, discovery, posts
+03	test_checkpoint_03_auth_authorization.py	accounts, core, moderation
+04	test_checkpoint_04_third_party_sync.py	wearables, locations, music, events
+05	test_checkpoint_05_notification_delivery.py	notifications, connections, posts
+06	test_checkpoint_06_search_accuracy.py	discovery, privacy, moderation
+07	test_checkpoint_07_feed_delivery.py	discovery, posts, communities, connections
+08	test_checkpoint_08_media_pipeline.py	media, posts, videos
+09	test_checkpoint_09_stats_calculation.py	athletes, challenges, gamification, reputation
+10	test_checkpoint_10_cross_device_sync.py	accounts, notifications, posts, messaging
+11	test_checkpoint_11_event_calendar.py	events, bookings, notifications
+12	test_checkpoint_12_payment_flow.py	payments, bookings, events
+13	test_checkpoint_13_community_membership.py	communities, notifications, discovery
+14	test_checkpoint_14_job_application.py	jobs, notifications, media
+15	test_checkpoint_15_moderation_workflow.py	moderation, accounts, posts, notifications
+
+Flow files: test_flow_01_new_athlete_finds_partners.py, test_flow_02_coach_builds_profile.py, test_flow_03_team_manager_recruits.py, test_flow_04_enthusiast_joins_challenge.py, test_flow_05_physio_builds_client_base.py.
+10. One owner per concept
+This table prevents duplicate models and conflicting relationships. If you are about to create a model that appears in the left column, stop and use the owner instead.
+Concept	Single owner	Everyone else
+Person and login	accounts.User	Foreign key to settings.AUTH_USER_MODEL. Never import User directly
+Public identity (name, bio, avatar, cover)	profiles.Profile	Read through user.profile. Never copy names or photos into other tables
+Sport, interest, hashtag	taxonomy	Foreign key or many-to-many. Never a free-text sport field
+Province, city, suburb, venue	locations	Foreign key. place_name is only a display label
+Uploaded file	media.MediaAsset	Foreign key. No bare file field in any other app
+Comment and reaction	posts.Comment, posts.Reaction	Generic target: posts, videos, articles, events, workouts
+Follow, block, mute	connections	Follow.target is generic: user, team, community, hashtag
+Saved item	education.Bookmark	Generic target: posts, articles, videos, jobs. No SavedJob model
+Private chat	messaging.Conversation	Challenge, event and team chats hold a foreign key to a Conversation. Livestream chat is public and uses StreamChatMessage
+Review, endorsement, testimonial	reputation	Generic target: professionals, events, venues, programs
+Report	moderation.Report	Generic target. Other apps only render a “Report” link
+Verified tick	verification.VerificationRequest	is_verified flags on other models are changed only by a verification service
+Recognition	profiles.Achievement (user-recorded), gamification.Badge (automatic), gamification.PlatformAward (platform yearly and monthly)	Never create a fourth kind
+Rankings	gamification.Leaderboard	Challenge standings are a query on ChallengeParticipation, not a second leaderboard table
+Money	payments.Payment	payment foreign key on Booking, EventRegistration, Subscription. Donations are payments with a purpose
+Organization	organizations.Organization	Foreign key from teams, events, jobs, marketing
+Roster place	teams.TeamMembership	recruitment creates it through a service when an application is accepted
+Notification	notifications.Notification	Call send_notification. Never create rows directly
+Audit trail	privacy.AuditLogEntry	Call record_audit_event. Used for health access and admin overrides
+Playlist-like lists	VideoPlaylist, MusicPlaylist, LearningPath, Collection	Four separate concepts. No generic Playlist model
+
+11. Settings, data, git and operations
+Item	Pattern	Example
+Environment variables and custom settings	SPORTCONNECT_<AREA>_<NAME>, UPPER_SNAKE. One name used in .env and in settings	SPORTCONNECT_SECRET_KEY, SPORTCONNECT_STRAVA_CLIENT_ID, SPORTCONNECT_MAX_IMAGE_UPLOAD_MB
+Migrations	Django number plus a --name that is a verb phrase. One theme per migration. Data migrations start with seed_ or backfill_	0004_add_visibility_to_post, 0005_seed_sports
+Upload paths	<app>/<model>/<year>/<month>/<uuid>.<ext>. Upload function <model>_<field>_upload_path. Private files under private_media/	media/posts/postmedia/2026/11/…
+Permission codenames	Django defaults add_, change_, delete_, view_ plus the stem. Custom ones are verb plus stem	approve_joblisting, moderate_report
+Group names	Same as role values in Section 6	team_manager
+Loggers	sportconnect.<app>	sportconnect.wearables
+Cache keys	sc:<app>:<object>:<id>:<variant>	sc:discovery:feed:42:page1
+Branches	feature/<app>-<short-description>, fix/…, docs/…	feature/jobs-application-status
+Commit messages	<app>: <imperative summary>	jobs: expire listings past deadline
+Provider settings	SPORTCONNECT_<PROVIDER>_<NAME>, one module in the app’s providers/ folder	SPORTCONNECT_PAYFAST_MERCHANT_ID
+
+12. Pre-merge naming checklist
+Tick every line before any branch is merged.
+    • The app and every model appear in Section 4 with the same spelling. No second model exists for the same concept (Section 10).
+    • Every foreign key has a role name and a plural related_name, and no two related_name values clash.
+    • Every status, type and visibility field uses the stored values in Section 6.
+    • URL name, template file and context variable share the model stem. URLs sit under the app’s namespace.
+    • Forms, views, admin classes and tests follow the patterns in Sections 7 to 9.
+    • The migration has a verb-phrase name and the pre-merge makemigrations --check run reports no missing migration.
+    • Any new term or name has been added to this document in the same pull request.
+13. Social sharing and embedding additions
+Name	Where	Purpose
+_share_buttons.html	templates/includes/	Shared partial for Facebook, X, LinkedIn, WhatsApp, Instagram (copy link), copy-link and navigator.share buttons. Context: share_url, share_title, share_text
+ProfileEmbedView	profiles/views.py	Embeddable public profile card; public privacy visibility only; xframe_options_exempt
+profile_embed	profiles:profile_embed, profiles/profile_embed.html	/profile/<slug>/embed/ widget endpoint and template
+progress_export	athletes/views.py, athletes:progress_export	/login-required CSV/ZIP export of the athlete's own training data
+ref	accounts signup query/form param	Referral code captured at signup and attributed via marketing.attribute_referral
+
+14. Advertising additions
+Name	Where	Purpose
+AdPlacement.Slot / AdPlacement.Status	marketing/models.py	Inventory slot (feed_inline, feed_sidebar, event_detail, job_listing, community_sidebar) and approval status (pending, active, paused, ended, rejected)
+ad_slot	marketing_tags.py, marketing/partials/_ad_slot.html	{% ad_slot "slot" %} renders one targeted house ad or nothing
+adsense_head / adsense_slot	marketing_tags.py, marketing/partials/_adsense_slot.html	AdSense loader in <head> and ad unit; both empty unless SPORTCONNECT_ADSENSE_CLIENT/SPORTCONNECT_ADSENSE_SLOT are set
+ads_txt	core:ads_txt, /ads.txt	Serves Google ads.txt authorization when AdSense is configured
+AdPlacementForm, AdPlacementListView/CreateView/UpdateView/DeleteView	marketing	Staff-only ad placement CRUD (stem adplacement)
+get_ad_for_slot	marketing/selectors.py	Slot lookup honouring status, window, sports/interests/province targeting
+AdPlacement.submitted_by	marketing/models.py	User who self-submitted the placement (staff-created rows leave it null)
+AdPlacementSubmitForm / AdPlacementSubmitView / MyAdPlacementsView	marketing	Self-serve submission (status forced pending) and "my placements" list
+RevenueShare	marketing/models.py	Creator revenue-share ledger entry (owner, period, gross, rate_percent, amount, status, paid_at)
+RevenueShareForm, RevenueShareListView/CreateView/UpdateView/DeleteView, revenue_share_mark_paid, MyRevenueSharesView	marketing	Staff CRUD + mark-paid; user-facing earnings list at /marketing/earnings/
+ApiUsageMiddleware	api/middleware.py	Logs every /api/v1/ request to ApiUsageLog
+_resolve_api_user / _public_guard / _check_scope	api/views.py	Bearer+session auth returning (user, api_key, err); per-identity and per-IP rate limits; read/write scope enforcement on keys
+queue_post_webhooks / queue_event_webhooks	api/receivers.py	post_save receivers emitting post.created, post.published, event.published webhook events
+process_webhooks / cleanup_api_data	api/management/commands	Cron commands: deliver queued WebhookDeliveries; purge ApiUsageLog/WebhookDelivery rows older than --days
+cleanup_privacy_data	privacy/management/commands	Cron command: expire READY DataExportRequests past expires_at (deleting the MediaAsset) and purge AuditLogEntry rows older than --audit-days
+generate_data_export v2	privacy/export_services.py	Export bundle is now a ZIP: export.json + posts/communities/events/media_manifest CSVs + athlete training CSVs
+storage_usage_summary / storage_dashboard	media	Staff-only /media/storage/ dashboard aggregating MediaAsset count/bytes by owner and file type
+Profile.Gender / Profile.gender	profiles/models.py	Male / Female / Prefer not to say; shown on public profile detail
+Community.CommunityType.ADAPTIVE	communities/models.py	Adaptive-sport community type; auto-appears in CommunityForm and CommunityFilterForm
+Sport.is_adaptive	taxonomy/models.py	Flags adaptive/PARA sports; editable in SportForm, badge on sport_detail and adaptive communities
+safety_center	moderation:moderation:safety_center, /moderation/safety/	Public safety hub: reporting, guidelines, SA emergency numbers, mental-health helplines, sport-safety articles, support contact
+
+15. Payments additions
+Name	Where	Purpose
+BasePaymentProvider / StubPaymentProvider / PayFastProvider	payments/providers/	Provider abstraction; stub for dev/tests, PayFast hosted checkout + ITN signature verification (SPORTCONNECT_PAYFAST_MERCHANT_ID/KEY/PASSPHRASE/SANDBOX)
+get_payment_provider	payments/providers/__init__.py, payments/services.py	Resolves provider by name from SPORTCONNECT_PAYMENT_PROVIDER (default stub)
+Payment.subscription_plan	payments/models.py	FK linking a subscription-purpose Payment to its SubscriptionPlan
+PaymentWebhookEvent.payment	payments/models.py	FK to the Payment an ITN/webhook event belongs to (was missing; record/process_webhook_event depend on it)
+subscribe_user / fulfill_payment / activate_subscription_for_payment	payments/services.py	Create subscription Payment; on capture create/extend Subscription period
+user_has_active_subscription	payments/services.py	Entitlement check; active/past_due and within period
+SubscriptionPlanListView / SubscriptionListView / subscription_subscribe / subscription_cancel / payment_checkout / payfast_itn	payments	/plans/, /subscriptions/ checkout + manage; /payments/payfast/itn/ CSRF-exempt ITN endpoint
+subscriptionplan_list / subscription_list / payment_checkout	templates/payments/	Plan cards, subscription management table, hosted-checkout auto-submit page
+user_has_active_subscription gate	marketing/selectors.py get_ad_for_slot	Premium subscribers see no house ads
+
+16. Cross-app orchestration additions
+Name	Where	Purpose
+SafetyRating	locations/models/safetyrating.py	Single generic-target (content_type, object_id) 1–5 rating for Suburb and Route; replaced RouteSafetyRating and AreaSafetyRating
+Post.suburb / FeedPreference.suburb	posts, discovery	locations.Suburb foreign keys replacing free-text region fields; feed local matching is FK-first with place_name/profile.location text fallback
+Conversation.team	messaging/models.py	Optional team link; teams.services.get_or_create_team_conversation keeps one group chat per team
+WearableConnection.auto_post_activities	wearables/models	Opt-in flag; wearables.services.fan_out_imported_activities propagates new ImportedActivity rows to athletes, challenges, gamification and posts
+wearableconnection_auto_post	wearables	POST toggle for auto_post_activities on the connection detail page
+teams.services.revoke_membership / get_or_create_team_conversation	teams/services.py	Single write path for membership end states and team chat membership; recruitment delegates through it
+Recommendation.Kind.PARTNER / generate_partner_recommendations	discovery	Partner matching scored on shared sport, interests, suburb/locality and similar PerformanceMetric values; refresh deletes stale rows first
+send_safety_advisories	locations/services.py, locations/management/commands/	Notifies active team members and session coaches when upcoming TeamTrainingSessions face severe weather or low suburb safety ratings; dedupes per recipient/title within 12 hours
+cleanup_stale_media	media/services.py, media/management/commands/cleanup_stale_media_jobs.py	Fails UPLOADED/PROCESSING MediaProcessingJobs older than --hours and deletes MediaAssets older than --days with no inbound references; --dry-run supported
+
+17. Post card additions
+Name	Where	Purpose
+Post.metrics	posts/models/post.py	JSONField list of {label, value, unit, sub?} performance callouts rendered as the card metric pill; populated by wearables.share_imported_activity and manual entry
+posts/partials/_post_card.html	templates/posts/partials/	Canonical feed card partial; context post, variant (feed|detail|compact), reason, feed_ctx, music_playlist
+posts/partials/_post_card_skeleton.html	templates/posts/partials/	Shimmer skeleton card for loading states
+posts/selectors.py::attach_feed_context	posts/selectors.py	Batches viewer reactions, reactor previews, top comments and verified-author ids for a page of posts; returns feed_ctx dict keyed by post_id plus "verified_authors"
+posts/templatetags/posts_tags.py	posts/templatetags/	get_reaction_choices tag; author_role_label, visibility_icon, visibility_label, format_metric, metric_value, dict_get filters
+posts/constants.py	posts/constants.py	REACTION_CHOICES, REACTION_LABELS, VISIBILITY_META, PROFESSIONAL_ROLE_LABELS
+posts/static/posts/css/post_card.css	posts/static/posts/css/	All sc-post-card__* styles, post-type modifiers, carousel, compare slider, skeleton shimmer
+posts/static/posts/js/post_card.js	posts/static/posts/js/	Progressive enhancement: optimistic reactions, carousel dots/keyboard, compare slider drag, see-more, popover dismissal, copy link
+0011_add_metrics_to_post	posts/migrations/	Adds Post.metrics JSONField
+
+18. Collapsible navigation additions
+Name	Where	Purpose
+sc-collapse / sc-collapse__toggle / sc-collapse__body / sc-collapse--collapsed	static/core/css/base.css	Shared accordion component; collapsed state only applies under the 768px media query so desktop stays open
+account_settings	accounts/security_views.py, accounts:account_settings, /accounts/settings/	Login-required settings hub aggregating privacy, security, safety and developer links; template accounts/settings.html
+_safety_nav.html	templates/moderation/partials/	Collapsible sub-nav for the Safety Centre page (Report & Rules, Your Account Status, Get Help)
+developer_portal	api/views.py DeveloperPortalView, api:developer_portal, /api/developer/	Login-required developer hub: API keys, webhooks, usage and v1 endpoint docs; template api/developer_portal.html
+apiusagelog_list	api/views.py ApiUsageLogListView, api:apiusagelog_list, /api/usage/	User-scoped ApiUsageLog list (own keys + session requests), paginated 50; template api/apiusagelog_list.html
+
+19. Weather pipeline and workout-card additions
+Name	Where	Purpose
+BaseWeatherProvider / OpenMeteoWeatherProvider / OpenWeatherMapWeatherProvider	locations/providers/	Provider abstraction; fetch_current(latitude, longitude) returns normalized {temperature_c, condition, alerts, provider}; Open-Meteo keyless default, OpenWeatherMap via SPORTCONNECT_OPENWEATHER_API_KEY
+get_weather_provider	locations/providers/__init__.py	Resolves provider by name from SPORTCONNECT_WEATHER_PROVIDER (default open_meteo)
+WeatherSnapshot.alerts / .provider	locations/models/weathersnapshot.py	JSONField list of {title, severity, description} alerts and provider name; migration 0005
+Route.path_points	locations/models/route.py	JSONField list of {latitude, longitude} drawn as google.maps.Polyline on map_explorer and route_detail; entered via RouteForm.route_path_text textarea
+sync_weather_snapshots / sync_weather_snapshots_task / sync_weather	locations/services.py, tasks.py, management/commands/	Scheduled (Celery beat locations-sync-weather, 1800s) + manual venue weather ingestion; skips venues with snapshots fresher than 30 min
+RouteCreateView / RouteUpdateView / RouteDeleteView, SuburbCreateView / SuburbUpdateView / SuburbDeleteView	locations/views.py, urls.py	route_delete and suburb CRUD complete the five-action coverage; route delete scoped to owner or staff and reuses services.delete_route
+Post.workout_session	posts/models/post.py, forms.py, views.py	Optional FK to training.WorkoutSession rendered as sc-post-card__workout card (sets + total volume); form field scoped to the author's sessions; migration 0012
+WorkoutSession.set_count / .total_volume	training/models/workoutsession.py	Template-friendly aggregates for the post workout card
+ProfileSearchForm	profiles/forms.py, views.py	Validated q CharField (sc-input) replacing raw request.GET.get("q") in ProfileListView
+extra_scripts block	templates/layouts/dashboard.html	Empty block sibling to dashboard_content so child templates (e.g. analytics/dailymetric_list.html) can inject scripts
+
+20. Unified calendar and dashboard chart additions
+Name	Where	Purpose
+core:calendar / core:calendar_feed	core/views.py CalendarView, calendar_feed, core/urls.py, templates/calendar.html	/login-required/ month/week/day/list calendar page and its JSON feed; scope=mine|discover, FullCalendar v6 global bundle via CDN, data attributes on #sc-calendar
+list_calendar_items / list_discover_events	core/selectors.py	Range-bounded aggregation of events (organized/registered/competition deduped by event pk), bookings (client + provider), availability exceptions, planned sessions, workout sessions, team sessions, fixtures, scheduled posts, challenge spans, livestreams; discover returns published events visible_to(user) with event_type/interest/q filters
+CALENDAR_KIND_COLORS / _calendar_event_json	core/views.py	Kind→--sc-chart-* palette map; cancelled/withdrawn/no_show render grey; feed emits FullCalendar event objects with extendedProps.kind/status
+calendar.js	static/core/js/calendar.js	Plain-JS FullCalendar bootstrap; events as fetch function, scope toggle + discover filter refetch
+.fc-* overrides	static/core/css/base.css	FullCalendar themed to the sc- design system (buttons, cells, toolbar) alongside existing .sc-calendar__* rules
+analytics chart series	analytics/insights.py, views.py	New read aggregates: impression_trend, conversion_trend, post_engagement.reaction_breakdown + engagement_trend, athlete_insights.training_minutes_trend, professional_insights.hourly_profile_views/booking_status/booking_trend; chart_json context dict embedded via {{ chart_json|json_script }}
+analytics/js/dashboard.js	analytics/static/analytics/js/dashboard.js	All analytics-dashboard Chart.js init in one file; guards on empty series; per-team canvases suffixed by forloop.counter
+athletes weekly_sessions / goal_progress	athletes/views.py integrated_dashboard, templates/athletes/dashboard.html	8-week session bar chart (TruncWeek) and goal-progress doughnut via json_script nodes
+wearables distance/calories/sleep-quality charts	wearables dashboard template	Reuses existing chart_data fields (distance_m, calories, sleep quality) — no view change
+coaching chart_data	coaching/views.py professional_dashboard, template	weekly_bookings (TruncWeek) bar + booking_status doughnut for service__owner bookings
+core/tests/test_calendar.py	core/tests/	CalendarViewTests + CalendarFeedTests covering auth gates, discover visibility, role dedupe, booking provider/client split, range filtering, bad scope
+
+21. UX polish additions (media previews, collapsible layouts, unified search)
+Name	Where	Purpose
+media_preview.js	static/core/js/	Delegated change handler giving every <input type="file"> an instant preview grid (image thumbnails via object URLs, file chips with name/size); honours data-max-mb (default 50); loaded globally from base.html
+.sc-upload-preview / .sc-upload-preview__grid / .sc-upload-preview__item / .sc-upload-preview__item--file / .sc-upload-preview__item--rejected / .sc-upload-preview__img / .sc-upload-preview__icon / .sc-upload-preview__name / .sc-upload-preview__size / .sc-upload-preview__meta	static/core/css/base.css	Upload preview styles injected by media_preview.js; sc- prefix, kebab-case per Section 7
+.sc-collapse--details	static/core/css/base.css	Zero-JS <details>/<summary> disclosure variant of sc-collapse that works at all breakpoints (unlike sc-collapse, which stays mobile-only per Section 18); used for dense content sections and filter bars
+.sc-filter-disclosure / .sc-filter-disclosure__toggle	static/core/css/base.css	Collapsible GET filter bar styling; opens automatically when request.GET is present
+_collapsible_filters.html	templates/includes/	Shared collapsible GET filter partial; context form (Django filter form), summary, submit_label, clear_url; renders <details class="sc-collapse sc-collapse--details sc-filter-disclosure">
+_global_search.html	templates/includes/	Global search box posting q to discovery:search; included at the top of .sc-navbar__menu in _navbar.html
+.sc-navbar__search	static/core/css/base.css	Navbar search input styling; hidden below 1100px on desktop row, shown inside the open mobile menu
+_list_search pattern	connections/*_list.html	Compact GET ?q= search bar (sc-filter-bar + sc-form--inline) added to connectionrequest, trainingpartnerrequest, mentorshippairing and trainingcircle lists
+ConnectionFilterForm	connections/forms.py	GET filter form for ConnectionListView: q (name search), sport (taxonomy.Sport), location; all widgets sc-input
+list_connections_for_user	connections/selectors.py	connections app selectors module (new); partner-scoped connection queryset with select_related and optional q/sport/location filters
+counterparty_name_q	connections/selectors.py	Builds a Q matching first/last/username icontains across arbitrary user FK fields (sender/recipient, requester/recipient, mentor/mentee)
+ConnectionListView	connections/views.py	ListView replacing the connection_list function view; model Connection, context_object_name connection_list, paginate_by 20, filter_form in context; exposed as views.connection_list (url name unchanged)
+q filtering on request/mentorship/circle lists	connections/views.py	ConnectionRequestListView, TrainingPartnerRequestListView, MentorshipPairingListView filter counterparty names via counterparty_name_q; TrainingCircleListView filters name/description/focus_area on q
+entries_by_exercise / group_workout_entries_by_exercise	training/views.py WorkoutSessionDetailView, training/selectors.py (new)	Groups WorkoutEntry rows by exercise preserving first-seen order, sets sorted by set_number; rendered as per-exercise <details> groups in workoutsession_detail.html
+analytics team-details chart resize	analytics/static/analytics/js/dashboard.js	'toggle' listener on details.sc-collapse--details calls Chart.getChart(canvas).resize() so charts inside collapsed team-insight blocks render correctly on open
+page_url	core/templatetags/sc_tags.py	Simple tag returning the current query string with the page param replaced; used by includes/_pagination.html so filters survive pagination app-wide (also fixes the literal "?page=num" bug)
+
+22. Onboarding additions
+Name	Where	Purpose
+User.onboarding_completed_at	accounts/models.py, migrations/0008_add_onboarding_completed_at.py	Datetime marking onboarding completion; NULL means the user must complete the wizard (existing users backfilled)
+UserManager	accounts/managers.py	create_user/create_superuser set onboarding_completed_at so programmatically created accounts skip the wizard; the web SignupForm path leaves it NULL
+accounts:onboarding / onboarding	accounts/views.py onboarding, accounts/urls.py, templates/registration/onboarding.html	Three-step login-required wizard (profile basics → interests & sport → review); step state held in session keys onboarding_step / onboarding_data
+OnboardingProfileForm / OnboardingInterestsForm	accounts/forms.py	Step 1 (names, bio, gender, birth_date, location) and step 2 (taxonomy.Interest multi-select, taxonomy.Sport) forms
+complete_onboarding	accounts/services.py	Single write path applying wizard data: profile fields, user names, UserInterest sync (sport__isnull rows only), AthleteProfile.sport upsert, sets onboarding_completed_at
+OnboardingRequiredMiddleware	accounts/middleware.py	Redirects authenticated users with onboarding_completed_at NULL to accounts:onboarding; exempts onboarding/logout/login/verify-email/admin/static/media/api
+SportConnectLoginView.get_success_url	accounts/views.py	Routes incomplete users to accounts:onboarding after login; LOGIN_REDIRECT_URL is core:home
+ref hidden field	templates/registration/signup.html, SignupView.get_context_data	Carries the referral code through the signup POST to marketing.attribute_referral
+
+23. Visibility, changelog & realtime additions
+Name	Where	Purpose
+api/endpoint_registry.py	api/	Walks the root URL resolver to enumerate every endpoint (site/api_v1/webhooks), grouped by namespace; cached, Redis-failure tolerant; feeds the directory so it can never drift from urls.py
+EndpointDirectoryView / endpoint_directory	api/views.py, api/urls.py, templates/api/endpoint_directory.html	Login-required browsable directory at /api/endpoints/ with client-side filter; linked from Developer Portal and nav (Developer & Platform group)
+releases app	releases/	ReleaseNote (slug, title, summary, body, version, audience, status draft/published/archived, published_at, author) + ReleaseNoteView (per-user read receipt driving the unread badge); services publish/unpublish/archive + audience-filtered listing; staff-only create/edit via is_staff
+unread_releases	context_processors + nav whats_new link	Badge context key unread_release_count wired through core/nav.py LINKS like other badges
+_status_tabs.html	templates/includes/	Zero-JS GET status filter tabs preserving querystring; context param/current/items[{value,label,count}]; used by bookings + jobs application lists
+_action_menu.html	templates/includes/	Zero-JS <details> row-action menu; context actions[{label,url,method,confirm,danger}]
+_whats_new_badge.html	templates/includes/	"New" badge for items published within N days; uses is_recent filter
+querystring / querystring_param / is_recent	sc_tags.py	Querystring builder preserving GET params (drops page); dynamic-name variant for _status_tabs; recency filter
+sc-action-menu / sc-badge--new	static/core/css/base.css	Styles for the new partials
+BOOKING_STATUS_TABS / _status_tab_context	bookings/views.py	Status tab definitions + per-status counts for booking_list and provider_bookings (?status= filter)
+JobApplication status tabs	jobs/views.py, jobapplication_list.html	Same ?status= pattern across all JobApplication.Status values with counts
+scope=mine	posts/views.py PostListView, videos VideoListView	?scope=mine returns all of the user's own posts (any status) / videos
+MyActivityView / my_activity	core/views.py, core/urls.py (/activity/), templates/core/my_activity.html	Cross-app hub: counts + links for posts, bookings (both sides), registrations, applications, orders, communities, teams, challenges, videos, livestreams, coaching clients; nav link my_activity in user menu + Home & Discover sidebar
+get_or_create_community_conversation	messaging/services.py, communities/views.py community_chat, communities/urls.py	Community group chat mirroring event/team/challenge pattern; active members + owner/staff only; Chat button on community_detail for members
+StreamChatConsumer	videos/consumers.py, messaging/routing.py	WS endpoint ws/streams/<slug>/chat/; auth required, live/scheduled streams, private streams host-only posting; history on connect, group broadcast on message
+STREAM_CHAT_WS_URL	livestream_watch.html + livestream.js	WebSocket progressive enhancement; falls back to existing 10s polling fetch when unavailable
+_user_taste_profile / build_algorithm_feed	play DISCOVERY feed (discovery/services.py	taste = cached (15min) aggregation of sports/interests/hashtags/types/authors from the user's reactions+comments (180d); feeds recommended-bucket retrieval AND _apply_engagement_boost ranking; the impression->ranking learning loop
+
+24. Status-tab rollout, notifications & audit fixes
+Name	Where	Purpose
+status_tab_context	core/view_mixins.py	Shared helper building {param,current,items[{value,label,count}]} for includes/_status_tabs.html from a base queryset + (value,label) choices; used across owner-facing lists
+_status_tabs rollout	challenges, communities, payments (payment/invoice/subscription/refund), shop orders, recruitment applications, verification requests, coaching relationships, videos (mine + livestreams incl. Upcoming pseudo-status), posts (scope=mine), training plans, message requests, moderation (reports/cases/appeals), wearables, connections (requests/partner/mentorship), reputation written reviews (published param), marketing ad placements	Replaces scattered <select> status filters and adds missing ones; counts computed on the pre-filter base queryset via _base_qs attribute set in get_queryset
+MyRegistrationsView / my_registrations	events/views.py, events/urls.py (/events/my-registrations/), templates/events/my_registrations.html	First "my registrations" page — users previously had no way to see their own event registrations; My Activity hub now links here
+_search_bar preserve	includes/_search_bar.html	GET form now emits hidden inputs for all current query params (except q/page) so searches no longer drop status/filter params
+_invalidate_taste	posts/services.py	cache.delete(sc:taste:<uid>) on reaction create/delete and comment create/delete so the feed taste profile refreshes immediately instead of waiting out the 15-min TTL
+Post card status badge	templates/posts/partials/_post_card.html	Draft/scheduled/archived posts in scope=mine show sc-status badge next to visibility icon
+Notification.Kind additions	notifications/models.py (+ migration 0010), notifications/forms.py _KIND_LABELS	Added MENTORSHIP and ENCOURAGEMENT kinds (callers already used these strings); added missing LIVESTREAM/MODERATION/MENTORSHIP/ENCOURAGEMENT labels so every kind is mutable via notification preferences
+cancel_order FULFILLED path	shop/services.py	Staff can now cancel fulfilled orders: paid payments route through mark_payment_refunded -> reverse_payment_effects -> order REFUNDED (stock restored only when previously PAID); previously the view allowed it but the service silently no-oped with a false success message
+
+25. Phase 2/3 domain completion additions
+Name	Where	Purpose
+VideoProgress	videos/models/videoprogress.py, migration 0007	Per-user watch position (position_seconds, duration_seconds, completed); unique (video,user); powers resume playback + "Continue watching" rail
+record_video_progress	videos/services.py	Upsert watch position; marks completed at >=90% of duration
+video_progress / <pk>/progress/	videos/views.py, videos/urls.py	JSON heartbeat endpoint (POST position/duration); called by video_detail.html player JS every ~10s
+continue_watching	videos/views.py VideoListView, video_list.html	Rail of in-progress videos (position>30s, not completed) for authenticated users
+PayoutListView / payout_list	payments/views.py, urls.py, templates/payments/payout_list.html	Payee-scoped payout ledger with status tabs + search
+generate_weekly_payouts notify	payments/services.py	Creates in-app notification per payout via send_notification(kind=system)
+Payment.Status.PARTIALLY_REFUNDED	payments/models/payment.py, migration 0009, services.py	New status set by process_refund when 0 < refunded_total < amount; request_refund accepts PAID or PARTIALLY_REFUNDED; mark_payment_refunded + webhook payment.refunded accept both; weekly payouts net out processed refunds; invoice paid_total counts it as paid
+Product.product_type / digital_asset	shop/models.py, migration 0002, forms.py, views.py	physical|digital|service; stock checks and decrement/restore apply to physical only; digital_asset FK to media.MediaAsset scopes to seller-owned assets via ProductForm(user=)
+Order.fulfilled_at / shipped_at / tracking_number	shop/models.py	Fulfillment audit fields; fulfill_order(order, tracking_number, shipped) sets them
+Digital auto-fulfill	shop/services.py mark_order_paid_for_payment	Orders whose items are all non-physical auto-fulfill on payment capture
+Seller order visibility	shop/views.py OrderListView	Non-staff users see orders they bought OR containing their products (is_seller_order annotation + "Sold by you" badge); order_fulfill permits item sellers, not just staff; tracking number captured on fulfill form
+Digital downloads	order_detail.html	Fulfilled orders list download links for items with product.digital_asset
+LearningPathEnrollment	education/models/enrollment.py, migration 0008, views/urls	Per-user enrollment + progress tracking on learning paths; progress bar on learningpath_detail
+MessageReaction / participant flags	messaging/models.py, migration 0004	Reactions on messages; ConversationParticipant is_archived/is_muted/is_pinned; archive/mute/pin + reaction views/services/urls
+JobApplication hire side-effects	jobs/services.py _on_application_hired	Creates/updates OrganizationMembership for listing employer org and notifies org admins
+LiveStream.provider / provider_stream_id / ingest_url	videos/models/livestream.py, migration 0008, forms.py	Provider enum manual|livekit|mux|youtube; managed-provider fields populated by provider.create_broadcast
+videos/providers/{base,manual,livekit,mux}.py	videos/providers/	BaseStreamProvider (create_broadcast/playback_url/verify_webhook/handle_webhook) + get_stream_provider registry; LiveKit JWT room/token API; Mux REST + svix-style webhook verify
+livestream_provider_webhook / streams/webhook/<provider>/	videos/views.py, urls.py	csrf-exempt POST endpoint; verifies provider signature then maps provider event to start/end/archive transitions
+create_livestream provisioning	videos/services.py	Non-manual providers get create_broadcast called; failures logged and stream still created (manual fallback)
+MODERATION_AI_* env	config/settings/base.py, moderation/services.py ai_screen_text	Optional external classifier (endpoint+key+timeout); fail-open; consulted only when rule-based auto_moderate_text returns allow; returns flag/auto_hide/block actions
+HLS transcode	media/services.py _transcode_hls + queue_hls_transcode, kind="hls"	ffmpeg 360p/720p ladder -> MediaRendition variants hls_360/hls_720 (index.m3u8 + segments under MEDIA_ROOT/hls/<asset>/); dispatched in process_media_job
+_maybe_queue_hls	videos/services.py	Queues HLS job once per asset when a video is published
+hls_url playback	videos/views.py VideoDetailView, video_detail.html	Picks highest hls_* rendition; hls.js CDN with native HLS fallback
+PWA / offline	static/core/{manifest.webmanifest,sw.js,offline.html}, base.html, post_form.html	Web app manifest + service worker (cache-first /static/, network-first pages, offline.html fallback); SW registered on load; post form keeps localStorage draft when autosave fetch fails and offers restore
+calendar_ics / ics_url	core/views.py, urls.py (/calendar/ics/), calendar.html	Signed-token .ics subscription feed (django.core.signing, salt sc-calendar-ics, 365d items); "Subscribe (.ics)" button for authenticated users
+Call tokens & LiveKit helpers	videos/providers/livekit.py	livekit_settings/livekit_configured/mint_access_token/_sign_jwt (dependency-free HS256 JWT); LiveKitProvider delegates token minting; webhook verify uses HMAC compare without PyJWT
+create_call_token / get_call_room_name	messaging/services.py	Participant-checked LiveKit token for a conversation call room (sc-call-<public_id>); raises PermissionError/RuntimeError
+conversation_call / <uuid:public_id>/call/	messaging/views.py, urls.py, templates/messaging/call.html	Login-required call page rendering url+token+room; livekit-client UMD CDN, mute/camera/leave controls, remote tile grid
+call_enabled context	messaging/views.py ConversationDetailView, conversation_detail.html	"Call" button shown only when LIVEKIT_* settings are configured
+.sc-call-grid/.sc-call-tile/.sc-call-media	static/core/css/base.css	Call page layout styles
+Accessibility spot fixes	athletes/goal_list.html, music/musicplaylist_detail.html	aria-label on icon-only delete/reorder buttons
+
+26. Phase 4 API surface additions
+Name	Where	Purpose
+api_workouts / v1/workouts/	api/views.py, urls.py	Authenticated user's WorkoutSession list (profile__user scoped)
+api_challenges / v1/challenges/	api/views.py, urls.py	User's ChallengeParticipation list with progress fields
+api_payments / v1/payments/	api/views.py, urls.py	Payments where user is payer or payee, role-tagged
+api_health_shares / v1/health/shares/	api/views.py, urls.py	HealthDataShare rows granted by or received by the user (own-data only)
+FCM service-account OAuth	notifications/services.py, settings	_fcm_access_token(): static FCM_ACCESS_TOKEN override else RS256 JWT (cryptography lib) exchanged at oauth2.googleapis.com/token via FCM_SERVICE_ACCOUNT_FILE, cached in Django cache
+
+27. Phase 4 infrastructure additions
+Name	Where	Purpose
+SENTRY_DSN / sentry_sdk.init	config/settings/production.py, requirements/production.txt	Optional error tracking enabled by SPORTCONNECT_SENTRY_DSN env; sentry-sdk>=2,<3 in production requirements; guarded by ImportError + send_default_pii=False
+api/v1 Phase-4 endpoints	api/views.py, urls.py	workouts, challenges, payments, health/shares — see §26
+CI workflow	.github/workflows/ci.yml (repo root)	Pre-existing: checkout → pip install requirements/test.txt → manage.py check → makemigrations --check → full test suite on config.settings.test (sqlite in-memory, InMemoryChannelLayer)

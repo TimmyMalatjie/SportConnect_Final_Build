@@ -1,0 +1,56 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+
+{% block title %}Daily metrics - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'analytics:dashboard' as ph_url %}
+{% include "includes/_page_header.html" with title="Daily metrics" subtitle="Platform-wide aggregated metrics recorded by the daily metrics job." action_url=ph_url action_label="Analytics dashboard" action_class="sc-btn--secondary" %}
+
+{% include "includes/_collapsible_filters.html" with form=filter_form show_labels=True summary="Filter metrics" %}
+
+{% if dailymetric_list %}
+<div class="sc-card sc-mb-2" >
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Daily totals</h2>
+    <canvas id="dailyTotalsChart" height="80"></canvas>
+  </div>
+</div>
+<div class="sc-table-responsive">
+  <table class="sc-table">
+    <thead><tr><th>Date</th><th>Metric</th><th>Value</th></tr></thead>
+    <tbody>
+      {% for metric in dailymetric_list %}
+      <tr>
+        <td>{{ metric.metric_date|sc_date }}</td>
+        <td>{{ metric.metric_name }}</td>
+        <td>{{ metric.value }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% include "includes/_empty_state.html" with icon="📊" headline="No metrics recorded." message="Daily analytics metrics will appear here once activity is tracked." %}
+{% if request.GET %}<p><a href="{% url 'analytics:dailymetric_list' %}" class="sc-btn sc-btn--secondary">Clear filters</a></p>{% endif %}
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+function scC(n){return getComputedStyle(document.documentElement).getPropertyValue("--sc-chart-"+n).trim();}
+(function () {
+  var data = {{ chart_data|safe|default:"{\"labels\":[],\"values\":[]}" }};
+  var el = document.getElementById("dailyTotalsChart");
+  if (el && data.labels && data.labels.length) {
+    new Chart(el, {
+      type: "line",
+      data: { labels: data.labels, datasets: [{ label: "Total value", data: data.values, borderColor: scC(1), tension: 0.3, fill: false }] },
+      options: { responsive: true }
+    });
+  }
+})();
+</script>
+{% endblock %}

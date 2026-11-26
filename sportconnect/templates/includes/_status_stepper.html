@@ -1,0 +1,12 @@
+{# Application status stepper. Expects: steps = [{key,label,state}] where
+   state is done|current|pending|failed. #}
+<ol class="sc-stepper">
+  {% for step in steps %}
+  <li class="sc-stepper__step sc-stepper__step--{{ step.state }}">
+    <span class="sc-stepper__marker" aria-hidden="true">
+      {% if step.state == 'done' %}✓{% elif step.state == 'failed' %}✕{% else %}{{ forloop.counter }}{% endif %}
+    </span>
+    <span class="sc-stepper__label">{{ step.label }}</span>
+  </li>
+  {% endfor %}
+</ol>

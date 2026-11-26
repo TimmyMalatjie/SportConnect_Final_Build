@@ -1,0 +1,21 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}Request data export - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'privacy:dataexportrequest_list' as ph_url %}
+{% include "includes/_page_header.html" with back_url=ph_url back_label="Back" title="Request data export" %}
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <p>We will prepare a copy of your personal data for download.</p>
+    <form method="post" class="sc-form">
+      {% csrf_token %}
+      <div class="sc-form__actions">
+        <button type="submit" class="sc-btn sc-btn--primary">Request export</button>
+        <a href="{% url 'privacy:dataexportrequest_list' %}" class="sc-btn sc-btn--secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

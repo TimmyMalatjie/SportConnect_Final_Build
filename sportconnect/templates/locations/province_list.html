@@ -1,0 +1,32 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}Provinces - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <h1>Provinces</h1>
+  {% if perms.locations.add_province %}
+  <a href="{% url 'locations:province_create' %}" class="sc-btn sc-btn--primary">Add Province</a>
+  {% endif %}
+</div>
+
+{% if province_list %}
+<div class="sc-card-grid">
+  {% for province in province_list %}
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <h3 class="sc-card__title">{{ province.name }}</h3>
+    </div>
+    <div class="sc-card__footer">
+      <a href="{% url 'locations:province_detail' province.id %}" class="sc-btn sc-btn--text">View</a>
+      {% if perms.locations.change_province %}<a href="{% url 'locations:province_update' province.id %}" class="sc-btn sc-btn--text sc-btn--sm">Edit</a>{% endif %}
+      {% if perms.locations.delete_province %}<a href="{% url 'locations:province_delete' province.id %}" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger">Delete</a>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% include "includes/_empty_state.html" with icon="🗺" headline="No provinces found." message="South Africa's provinces organize local hubs and regional content." %}
+{% endif %}
+{% endblock %}

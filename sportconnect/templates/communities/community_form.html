@@ -1,0 +1,25 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}{% if object %}Edit Community{% else %}Create Community{% endif %} – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <a href="{% url 'communities:community_list' %}" class="sc-link--back">&larr; Back</a>
+  <h1>{% if object %}Edit Community{% else %}Create Community{% endif %}</h1>
+</div>
+
+<div class="sc-card sc-card--form">
+  <form method="post" enctype="multipart/form-data" class="sc-form">
+    {% csrf_token %}
+    {% include "includes/_form_fields.html" %}
+    <div class="sc-form__actions">
+      <button type="submit" class="sc-btn sc-btn--primary">Save</button>
+      {% if object %}
+      <a href="{% url 'communities:community_detail' object.slug %}" class="sc-btn sc-btn--secondary">Cancel</a>
+      {% else %}
+      <a href="{% url 'communities:community_list' %}" class="sc-btn sc-btn--secondary">Cancel</a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+{% endblock %}

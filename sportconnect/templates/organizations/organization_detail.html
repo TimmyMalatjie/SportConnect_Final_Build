@@ -1,0 +1,129 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}{{ organization.name }} – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <a href="{% url 'organizations:organization_list' %}" class="sc-link--back">&larr; Organizations</a>
+  <div class="sc-form__actions">
+    {% if can_manage_org or is_admin %}
+    <a href="{% url 'organizations:organization_manage' organization.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">Manage</a>
+    {% endif %}
+    {% if can_manage_org %}
+    <a href="{% url 'organizations:organization_update' organization.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit</a>
+    <a href="{% url 'organizations:organization_delete' organization.slug %}" class="sc-btn sc-btn--danger sc-btn--sm">Delete</a>
+    {% endif %}
+    {% if user.is_authenticated and not is_admin %}
+      {% if membership %}
+        {% if membership.status == 'active' %}
+        <form method="post" action="{% url 'organizations:organization_leave' organization.slug %}">
+          {% csrf_token %}<button type="submit" class="sc-btn sc-btn--danger sc-btn--sm">Leave</button>
+        </form>
+        {% elif membership.status == 'pending' %}
+        <span class="sc-card__meta">Join request pending</span>
+        {% else %}
+        <form method="post" action="{% url 'organizations:organization_join' organization.slug %}">
+          {% csrf_token %}<button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Request to join</button>
+        </form>
+        {% endif %}
+      {% else %}
+        <form method="post" action="{% url 'organizations:organization_join' organization.slug %}">
+          {% csrf_token %}<button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Request to join</button>
+        </form>
+      {% endif %}
+    {% endif %}
+    {% if can_manage_org %}
+    <a href="{% url 'marketing:sponsorship_create' %}?type=organization&id={{ organization.pk }}" class="sc-btn sc-btn--secondary sc-btn--sm">+ Sponsor</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="sc-card sc-mb-2" >
+  <div class="sc-card__body">
+    <p class="sc-text--sm sc-text--muted">{{ organization.get_organization_type_display }}</p>
+    <h1 class="sc-title-lg">{{ organization.name }}</h1>
+    <dl class="sc-dl">
+      {% if organization.website %}<dt>Website</dt><dd><a href="{{ organization.website }}" target="_blank" rel="noopener noreferrer">{{ organization.website }}</a></dd>{% endif %}
+      {% if organization.province %}<dt>Province</dt><dd>{{ organization.province.name }}</dd>{% endif %}
+      <dt>Active members</dt><dd>{{ member_count }}</dd>
+    </dl>
+    {% if organization.description %}<p class="sc-mt-2" >{{ organization.description|linebreaksbr }}</p>{% endif %}
+  </div>
+</div>
+
+{% if teams %}
+<section class="sc-section">
+  <h2>Teams</h2>
+  <div class="sc-card-grid">
+    {% for t in teams %}
+    <div class="sc-card">
+      <div class="sc-card__body">
+        <h3 class="sc-card__title"><a href="{{ t.get_absolute_url }}">{{ t.name }}</a></h3>
+        <p class="sc-card__meta">{{ t.get_visibility_display }}{% if t.sport %} · {{ t.sport.name }}{% endif %} · {{ t.member_count }} members</p>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if staff %}
+<section class="sc-section">
+  <h2>Staff &amp; coaches</h2>
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <ul>
+        {% for m in staff %}
+        <li>{{ m.user|display_name }} — {{ m.get_role_display }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if sponsors %}
+<section class="sc-section">
+  <h2>Partners &amp; sponsors</h2>
+  <div class="sc-card-grid">
+    {% for s in sponsors %}
+    <div class="sc-card">
+      <div class="sc-card__body">
+        <p class="sc-card__title">{{ s.sponsor.name }}</p>
+        {% if s.amount %}<p class="sc-card__meta">{{ s.amount }} {{ s.currency_code }}</p>{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if members %}
+<section class="sc-section">
+  <h2>Members</h2>
+  <div class="sc-card-grid">
+    {% for m in members %}
+    <div class="sc-card">
+      <div class="sc-card__body">
+        <h3 class="sc-card__title">{{ m.user|display_name }}</h3>
+        <p class="sc-card__meta">{{ m.get_role_display }} · <span class="sc-status sc-status--{{ m.status }}">{{ m.get_status_display }}</span></p>
+        {% if is_admin and m.user != organization.owner and m.user != user %}
+        <form method="post" action="{% url 'organizations:organization_member_role' organization.slug m.pk %}" class="sc-row">
+          {% csrf_token %}
+          <select name="role" class="sc-input sc-input--sm">
+            {% for value, label in m.Role.choices %}<option value="{{ value }}"{% if m.role == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+          <button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">Set role</button>
+        </form>
+        <form method="post" action="{% url 'organizations:organization_member_remove' organization.slug m.pk %}" onsubmit="return confirm('Remove {{ m.user|display_name }} from the organization?')">
+          {% csrf_token %}
+          <button type="submit" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger">Remove member</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

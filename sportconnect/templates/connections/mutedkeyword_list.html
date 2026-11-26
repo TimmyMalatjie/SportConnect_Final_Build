@@ -1,0 +1,47 @@
+{% extends "layouts/dashboard.html" %}
+{% load core_tags %}
+{% block title %}Muted Keywords – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'connections:user_muted_list' as ph_url %}
+{% include "includes/_page_header.html" with back_url=ph_url back_label="Muted users" title="🔇 Muted Keywords" %}
+
+<div class="sc-max-w-sm">
+  <p class="sc-text--sm sc-text--muted sc-mb-2">
+    Posts containing these words or phrases are hidden from your feed, explore and search results.
+  </p>
+
+  <div class="sc-card sc-mb-3">
+    <div class="sc-card__body">
+      <form method="post" action="{% url 'connections:mutedkeyword_create' %}" class="sc-flex sc-gap-2">
+        {% csrf_token %}
+        {{ form.keyword }}
+        <button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Add</button>
+      </form>
+      {% if form.keyword.errors %}
+      <p class="sc-text--sm sc-text-danger">{{ form.keyword.errors|join:", " }}</p>
+      {% endif %}
+    </div>
+  </div>
+
+  {% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search keywords…" bare=True %}
+
+  {% if keyword_list %}
+  <div class="sc-card">
+    <div class="sc-card__body sc-p-0">
+      {% for keyword in keyword_list %}
+      <div class="sc-mod-entry sc-flex sc-item-row--between sc-gap-2">
+        <p class="sc-text--bold sc-text--sm">#{{ keyword.keyword }}</p>
+        <form method="post" action="{% url 'connections:mutedkeyword_delete' keyword.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">Remove</button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}
+  {% include "includes/_empty_state.html" with icon="✅" message="You have not muted any keywords." %}
+  {% endif %}
+</div>
+{% endblock %}

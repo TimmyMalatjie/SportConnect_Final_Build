@@ -1,0 +1,37 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}Music accounts - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'music:music_account_link' as ph_url %}
+{% include "includes/_page_header.html" with title="Music accounts" subtitle="Link streaming accounts to share playlists and join challenges." action_url=ph_url action_label="Link account" action_class="sc-btn--primary" %}
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search accounts…" %}
+{% include "includes/_status_tabs.html" %}
+
+{% if musicaccountlink_list %}
+<div class="sc-card-grid">
+  {% for link in musicaccountlink_list %}
+  <article class="sc-card">
+    <div class="sc-card__body">
+      <h2 class="sc-card__title">{{ link.get_platform_display }}</h2>
+      <p class="sc-card__meta">{{ link.display_name|default:link.external_account_id }}{% if not link.is_active %} · Inactive{% endif %}</p>
+    </div>
+    <div class="sc-card__footer">
+      <form method="post" action="{% url 'music:music_account_unlink' pk=link.pk %}" onsubmit="return confirm('Unlink this account?');">
+        {% csrf_token %}
+        <button type="submit" class="sc-btn sc-btn--danger sc-btn--sm">Unlink</button>
+      </form>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+{% url 'music:music_account_link' as cta_url %}
+{% include "includes/_empty_state.html" with icon="🎵" headline="No music accounts linked." message="Link Spotify, Apple Music, YouTube Music and more to build workout playlists." cta_url=cta_url cta_label="Link a music account" %}
+{% endif %}
+
+<p>
+  <a href="{% url 'music:musicplaylist_list' %}" class="sc-link">My playlists</a> ·
+  <a href="{% url 'music:musicchallenge_list' %}" class="sc-link">Challenges</a>
+</p>
+{% endblock %}

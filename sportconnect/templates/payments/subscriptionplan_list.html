@@ -1,0 +1,41 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}Membership plans – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'payments:subscription_list' as ph_url %}
+{% include "includes/_page_header.html" with title="Membership plans" action_url=ph_url action_label="My subscriptions" action_class="sc-btn--secondary" %}
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search plans…" %}
+
+{% if subscriptionplan_list %}
+<div class="sc-card-grid">
+  {% for plan in subscriptionplan_list %}
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <h3 class="sc-card__title">{{ plan.name }}</h3>
+      {% if plan.description %}<p class="sc-text--sm sc-text--muted">{{ plan.description }}</p>{% endif %}
+      <p class="sc-price">
+        R{{ plan.price_amount }} <span class="sc-text--sm sc-text--muted">/ {{ plan.get_billing_period_display|lower }}</span>
+      </p>
+      {% if plan.features %}
+      <ul class="sc-list--disc">
+        {% for feature in plan.features %}<li class="sc-text--sm">{{ feature }}</li>{% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+    <div class="sc-card__footer">
+      {% if user.is_authenticated %}
+      <form method="post" action="{% url 'payments:subscriptionplan_subscribe' plan.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="sc-btn sc-btn--primary">Subscribe</button>
+      </form>
+      {% else %}
+      <a href="{% url 'accounts:login' %}" class="sc-btn sc-btn--primary">Log in to subscribe</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+{% include "includes/_empty_state.html" with icon="⭐" headline="No membership plans yet." message="Check back soon — premium plans will be announced here." %}
+{% endif %}
+{% endblock %}

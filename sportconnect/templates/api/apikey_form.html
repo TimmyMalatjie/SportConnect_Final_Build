@@ -1,0 +1,16 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}New API key – SportConnect{% endblock %}
+{% block dashboard_content %}
+{% url 'api:apikey_list' as ph_url %}
+{% include "includes/_page_header.html" with back_url=ph_url back_label="API keys" title="Create API key" %}
+<div class="sc-card sc-card--form">
+  <form method="post" class="sc-form">
+    {% csrf_token %}
+    {% include "includes/_form_fields.html" %}
+    <div class="sc-form__actions">
+      <button type="submit" class="sc-btn sc-btn--primary">Create key</button>
+      <a href="{% url 'api:apikey_list' %}" class="sc-btn sc-btn--secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

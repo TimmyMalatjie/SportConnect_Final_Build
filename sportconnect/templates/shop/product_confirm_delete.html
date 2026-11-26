@@ -1,0 +1,10 @@
+{% extends 'generic/confirm_delete.html' %}
+
+{% block title %}Delete {{ product.name }} – SportConnect{% endblock %}
+
+{% block heading %}Delete product{% endblock %}
+{% block back_url %}{% url 'shop:product_detail' product.slug %}{% endblock %}
+{% block back_label %}Back to product{% endblock %}
+{% block warning_body %}<p>Deleting <strong>{{ product.name }}</strong> cannot be undone. Past orders keep their item snapshots.</p>{% endblock %}
+{% block confirm_label %}Delete product{% endblock %}
+{% block cancel_url %}{% url 'shop:product_detail' product.slug %}{% endblock %}

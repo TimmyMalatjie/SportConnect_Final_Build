@@ -1,0 +1,44 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Review - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'reputation:review_list' as ph_url %}
+{% include "includes/_page_header.html" with back_url=ph_url back_label="Reviews" title="Review details" %}
+
+<article class="sc-card">
+  <div class="sc-card__body">
+    <p class="sc-card__meta">
+      {{ review.reviewer|display_name }}
+      reviewed
+      {{ review.reviewee|display_name }}
+      · {{ review.created_at|sc_date }}
+    </p>
+    <p aria-label="{{ review.rating }} out of 5 stars" class="sc-star sc-rating--md">
+      {% for i in "12345" %}{% if forloop.counter <= review.rating %}★{% else %}☆{% endif %}{% endfor %}
+    </p>
+    {% if review.title %}<h2 class="sc-card__title">{{ review.title }}</h2>{% endif %}
+    {% if review.is_verified %}<p class="sc-status sc-status--active">✓ {{ review.get_verification_kind_display|default:"Verified" }}</p>{% endif %}
+    <p>{{ review.body|linebreaksbr }}</p>
+    {% if review.response %}
+    <section class="sc-card">
+      <div class="sc-card__body">
+        <h2 class="sc-card__title">Response from {{ review.response.author|display_name }}</h2>
+        <p>{{ review.response.body|linebreaksbr }}</p>
+      </div>
+    </section>
+    {% endif %}
+  </div>
+  {% if user == review.reviewer or user == review.reviewee %}
+  <div class="sc-card__footer">
+    {% if user == review.reviewer %}
+    <a href="{% url 'reputation:review_update' pk=review.pk %}" class="sc-btn sc-btn--secondary">Edit review</a>
+    <a href="{% url 'reputation:review_delete' pk=review.pk %}" class="sc-btn sc-btn--danger">Delete review</a>
+    {% endif %}
+    {% if user == review.reviewee %}
+    <a href="{% url 'reputation:review_respond' pk=review.pk %}" class="sc-btn sc-btn--secondary">{% if review.response %}Edit response{% else %}Respond{% endif %}</a>
+    {% endif %}
+  </div>
+  {% endif %}
+</article>
+{% endblock %}

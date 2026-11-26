@@ -1,0 +1,99 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Availability – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+
+{% include "includes/_page_header.html" with title="My Availability" %}
+
+<section class="sc-section">
+  <h2>Weekly Rules</h2>
+  {% if availabilityrule_list %}
+  <div class="sc-card sc-mb-075">
+    <table class="sc-table">
+      <thead><tr>
+        <th>Day</th>
+        <th>From</th>
+        <th>To</th>
+        <th></th>
+      </tr></thead>
+      <tbody>
+        {% for rule in availabilityrule_list %}
+        <tr>
+          <td>{{ rule.get_weekday_display }}</td>
+          <td>{{ rule.start_time|time:"H:i" }}</td>
+          <td>{{ rule.end_time|time:"H:i" }}</td>
+          <td>
+            <form method="post" action="{% url 'bookings:availabilityrule_delete' rule.pk %}">
+              {% csrf_token %}<button type="submit" class="sc-btn sc-btn--danger sc-btn--sm">Remove</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="sc-empty-state sc-mb-075"><p>No weekly rules set.</p></div>
+  {% endif %}
+  <div class="sc-card sc-card--form">
+    <form method="post" action="{% url 'bookings:availabilityrule_create' %}" class="sc-form sc-form--inline">
+      {% csrf_token %}
+      <div class="sc-form__group">{{ rule_form.weekday.label_tag }}{{ rule_form.weekday }}</div>
+      <div class="sc-form__group">{{ rule_form.start_time.label_tag }}{{ rule_form.start_time }}</div>
+      <div class="sc-form__group">{{ rule_form.end_time.label_tag }}{{ rule_form.end_time }}</div>
+      <button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Add Rule</button>
+    </form>
+  </div>
+</section>
+
+<section class="sc-section">
+  <h2>Exceptions</h2>
+  {% if exceptions %}
+  <div class="sc-card sc-mb-075">
+    <table class="sc-table">
+      <thead><tr>
+        <th>Kind</th>
+        <th>From</th>
+        <th>To</th>
+        <th>Reason</th>
+        <th></th>
+      </tr></thead>
+      <tbody>
+        {% for exc in exceptions %}
+        <tr>
+          <td>{{ exc.get_kind_display }}</td>
+          <td>{{ exc.starts_at|sc_datetime }}</td>
+          <td>{{ exc.ends_at|sc_datetime }}</td>
+          <td>{{ exc.reason|default:"–" }}</td>
+          <td>
+            <form method="post" action="{% url 'bookings:availabilityexception_delete' exc.pk %}">
+              {% csrf_token %}<button type="submit" class="sc-btn sc-btn--danger sc-btn--sm">Remove</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="sc-empty-state sc-mb-075"><p>No exceptions set.</p></div>
+  {% endif %}
+  <div class="sc-card sc-card--form">
+    <form method="post" action="{% url 'bookings:availabilityexception_create' %}" class="sc-form">
+      {% csrf_token %}
+      <div class="sc-form__row">
+        <div class="sc-form__group">{{ exception_form.kind.label_tag }}{{ exception_form.kind }}</div>
+        <div class="sc-form__group">{{ exception_form.reason.label_tag }}{{ exception_form.reason }}</div>
+      </div>
+      <div class="sc-form__row">
+        <div class="sc-form__group">{{ exception_form.starts_at.label_tag }}{{ exception_form.starts_at }}</div>
+        <div class="sc-form__group">{{ exception_form.ends_at.label_tag }}{{ exception_form.ends_at }}</div>
+      </div>
+      <div class="sc-form__actions">
+        <button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Add Exception</button>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}

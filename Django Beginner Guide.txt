@@ -1,0 +1,507 @@
+Django for Beginners
+A short, practical guide: build a customer & booking app the right way, with tests
+Versions covered: Django 6.1 (released 5 August 2026) on Python 3.12–3.14. Everything also works on Django 5.2 LTS (Python 3.10–3.13) unless noted. Reference: docs.djangoproject.com.
+Version notes. (1) Django 6.1 needs Python 3.12+. (2) choices=Booking.Status (passing the enum class directly) works from Django 5.0; older versions need Booking.Status.choices. (3) fetch_mode() and DB_CASCADE are new in 6.1 and are not available on 5.2. (4) 5.2 LTS gets security fixes until April 2028; 6.1 mainstream support runs to April 2027.
+Throughout, one small app grows chapter by chapter: customers who have bookings managed by staff users.
+1. How Django fits together
+A project is the whole website (settings and root URLs). An app is one feature of it (here, bookings). Django follows MVT: the Model describes data, the View holds the logic that turns a request into a response, and the Template produces HTML. A request flows: browser → URLconf (urls.py) → view → model/ORM (database) → template → response.
+Terminal
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+python -m pip install "Django>=6.1,<6.2"
+python -m pip freeze > requirements.txt
+django-admin startproject config .
+python manage.py startapp bookings
+# then add "bookings" to INSTALLED_APPS in config/settings.py
+File / folder	Purpose
+manage.py	Command-line entry point (runserver, migrate, test …)
+config/settings.py	All settings: apps, database, templates, security
+config/urls.py	Root URLconf; includes each app's URLs
+bookings/models.py	Database structure (one class = one table)
+bookings/views.py	Request-handling logic
+bookings/urls.py	App URLs (you create it)
+bookings/forms.py	Form classes and validation (you create it)
+bookings/admin.py	Admin site configuration
+bookings/migrations/	Versioned database changes; commit these
+bookings/tests/	Tests (replace the generated tests.py with a package)
+bookings/templates/bookings/	App templates, namespaced by app name
+
+Common mistakes: installing Django globally; committing .venv/ or db.sqlite3; forgetting to list the app in INSTALLED_APPS (its tables are never created).
+Fix and prevent: one virtual environment per project, a .gitignore, and run python manage.py check. Test: makemigrations finds your models only if the app is installed.
+2. Naming conventions
+Django follows PEP 8. Consistent names make code predictable for you and for anyone who reads it.
+Thing	Convention	Example
+Apps, modules, files	lowercase, short; apps are usually plural nouns	bookings, forms.py
+Classes	CapWords; models are singular	Booking, BookingForm, BookingListView
+Functions, variables	snake_case, verb for functions	get_upcoming_bookings
+Constants	UPPER_SNAKE_CASE	MAX_NOTES_LENGTH
+Model fields	snake_case; no model-name prefix; _at for datetimes	starts_at, not booking_start
+ForeignKey	singular related model; related_name plural	customer / related_name="bookings"
+URL names	snake_case; namespace = app_name	bookings:booking_detail
+Templates	app/model_suffix.html	bookings/booking_list.html
+Tests	files test_*.py; classes …Tests; methods say what, when, expected	test_past_start_time_is_invalid
+
+3. Models and relationships
+A model is a Python class that maps to a database table; each field is a column. Good models make wrong data hard to store and queries easy to write. After changing models you create a migration (chapter 5).
+bookings/models.py
+# bookings/models.py
+from django.conf import settings
+from django.db import models
+from django.urls import reverse
+ 
+ 
+class Customer(models.Model):
+    full_name = models.CharField(max_length=150)
+    email = models.EmailField(unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+ 
+    class Meta:
+        ordering = ["full_name"]
+ 
+    def __str__(self):
+        return self.full_name
+ 
+ 
+class Booking(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        CONFIRMED = "confirmed", "Confirmed"
+        CANCELLED = "cancelled", "Cancelled"
+ 
+    customer = models.ForeignKey(
+        Customer, on_delete=models.CASCADE, related_name="bookings"
+    )
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="bookings"
+    )
+    starts_at = models.DateTimeField()
+    status = models.CharField(
+        max_length=10, choices=Status, default=Status.PENDING
+    )
+    notes = models.TextField(blank=True)
+ 
+    class Meta:
+        ordering = ["starts_at"]
+ 
+    def __str__(self):
+        return f"{self.customer} at {self.starts_at:%Y-%m-%d %H:%M}"
+ 
+    def get_absolute_url(self):
+        return reverse("bookings:booking_detail", kwargs={"pk": self.pk})
+Choosing fields: CharField for short text (needs max_length), TextField for long text, EmailField, DecimalField for money, DateTimeField for moments in time. Relationships: ForeignKey = many-to-one, ManyToManyField, OneToOneField. Choose on_delete deliberately: CASCADE deletes children, PROTECT blocks deletion, SET_NULL needs null=True. Always use settings.AUTH_USER_MODEL to refer to the user model.
+Common mistakes: null=True on text fields (two ways to say “empty”; use blank=True with default ""); money in FloatField (rounding errors); a plural model name (Bookings); no __str__ (admin shows “Booking object (1)”); importing User directly.
+Fix and prevent: follow the table in chapter 2 and review each model before migrating. Test: assert defaults and __str__ (chapter 11).
+4. The ORM and CRUD
+The ORM lets you read and write the database with Python instead of SQL. It also protects you from SQL injection by parameterising queries.
+Python shell: python manage.py shell
+customer = Customer.objects.create(full_name="Ann Lee", email="ann@example.com")   # Create
+Customer.objects.filter(full_name__icontains="lee")                                # Read many
+customer = Customer.objects.get(pk=1)            # Read one (raises DoesNotExist)
+customer.email = "ann@new.example.com"
+customer.save(update_fields=["email"])                                             # Update
+Booking.objects.filter(status="pending").update(status="cancelled")                # Bulk update
+customer.delete()                                                                  # Delete
+Avoid the N+1 query problem: accessing a related object inside a loop runs one query per row.
+# Slow: 1 query for bookings + 1 per booking for its customer
+for booking in Booking.objects.all():
+    print(booking.customer.full_name)
+ 
+# Fast: one query using a JOIN
+for booking in Booking.objects.select_related("customer"):
+    print(booking.customer.full_name)
+ 
+# Reverse / many-to-many relations use prefetch_related
+customers = Customer.objects.prefetch_related("bookings")
+New in Django 6.1: Booking.objects.fetch_mode(models.FETCH_PEERS) fetches missing related data for all objects in the queryset at once, which fixes many N+1 cases automatically.
+Common mistakes: get() for a record that may not exist (crashes with a 500 error); len(queryset) to count (loads every row); filtering in Python instead of the database.
+Fix: in views use get_object_or_404(); use .count() and .exists(); filter with .filter(). Test: assertNumQueries and a test that a missing id returns 404.
+5. Database configuration and migrations
+A migration is a versioned file describing a database change. SQLite (the default) is fine for learning; use PostgreSQL in production. Daily workflow:
+Terminal
+python manage.py makemigrations        # 1. generate from model changes
+python manage.py sqlmigrate bookings 0001   # 2. optional: read the SQL
+python manage.py migrate               # 3. apply to the database
+git add bookings/migrations/ && git commit
+    • Read every generated migration before applying it.
+    • Never edit or delete a migration that has been applied or shared; create a new one.
+    • A new required field on an existing table needs a default (or null=True first, fill data, then tighten).
+    • Back up production data before migrate.
+Common mistake: deleting db.sqlite3 and migration files to “fix” an error. This destroys data and breaks teammates' databases.
+Fix and prevent: add a new migration instead. Test: run python manage.py makemigrations --check --dry-run in CI; it fails if a model changed without a migration.
+6. URLs and views
+The URLconf maps a URL to a view. Each app has its own urls.py with an app_name (a namespace), included from the project.
+# config/urls.py
+from django.contrib import admin
+from django.urls import include, path
+ 
+urlpatterns = [
+    path("admin/", admin.site.urls),
+    path("accounts/", include("django.contrib.auth.urls")),
+    path("", include("bookings.urls")),
+]
+# bookings/urls.py
+from django.urls import path
+ 
+from . import views
+ 
+app_name = "bookings"
+urlpatterns = [
+    path("bookings/", views.BookingListView.as_view(), name="booking_list"),
+    path("bookings/new/", views.BookingCreateView.as_view(), name="booking_create"),
+    path("bookings/<int:pk>/", views.booking_detail, name="booking_detail"),
+]
+Function-based views (FBVs) are simple and explicit; class-based views (CBVs) save code for standard list/create/update pages.
+# bookings/views.py
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.shortcuts import get_object_or_404, render
+from django.views.generic import CreateView, ListView
+ 
+from .forms import BookingForm
+from .models import Booking
+ 
+ 
+class BookingListView(LoginRequiredMixin, ListView):
+    paginate_by = 20
+ 
+    def get_queryset(self):
+        return Booking.objects.filter(owner=self.request.user).select_related("customer")
+ 
+ 
+class BookingCreateView(LoginRequiredMixin, CreateView):
+    model = Booking
+    form_class = BookingForm
+ 
+    def form_valid(self, form):
+        form.instance.owner = self.request.user   # never trust the client for this
+        return super().form_valid(form)
+ 
+ 
+@login_required
+def booking_detail(request, pk):
+    booking = get_object_or_404(
+        Booking.objects.select_related("customer"), pk=pk, owner=request.user
+    )
+    return render(request, "bookings/booking_detail.html", {"booking": booking})
+Add LOGIN_REDIRECT_URL = "bookings:booking_list" to settings, and create registration/login.html for the login page.
+Common mistakes: hard-coded URLs like "/bookings/1/"; forgetting app_name (names collide between apps); fetching an object without checking it belongs to the user.
+Fix: use reverse() in Python and {% url 'bookings:booking_detail' booking.pk %} in templates; filter by owner. Test: reverse() the name and check status codes (chapter 11).
+7. Templates and static files
+Template inheritance puts shared HTML in a base template; child templates fill in blocks. Set TEMPLATES[0]["DIRS"] = [BASE_DIR / "templates"] for the project-level base.html. Static files (CSS, images) live in bookings/static/bookings/.
+{# templates/base.html #}
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <title>{% block title %}Bookings{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'bookings/style.css' %}">
+</head>
+<body>
+  {% block content %}{% endblock %}
+</body>
+</html>
+{# bookings/templates/bookings/booking_list.html #}
+{% extends "base.html" %}
+{% block content %}
+  <h1>Bookings</h1>
+  <ul>
+    {% for booking in booking_list %}
+      <li><a href="{{ booking.get_absolute_url }}">{{ booking.customer }}</a>
+          – {{ booking.starts_at|date:"j M Y H:i" }}</li>
+    {% empty %}
+      <li>No bookings yet.</li>
+    {% endfor %}
+  </ul>
+{% endblock %}
+Common mistakes: |safe or mark_safe on user-supplied text (XSS attack); templates saved as templates/booking_list.html (name clashes between apps); hard-coded /static/… paths.
+Fix: keep auto-escaping on, namespace templates by app, use {% static %}. Test: assertTemplateUsed and assertContains.
+8. Forms and validation
+A form turns user input into clean Python data and reports errors. Use a ModelForm when the form edits a model. Always validate on the server; browser checks can be bypassed.
+# bookings/forms.py
+from django import forms
+from django.utils import timezone
+ 
+from .models import Booking
+ 
+ 
+class BookingForm(forms.ModelForm):
+    class Meta:
+        model = Booking
+        fields = ["customer", "starts_at", "notes"]   # explicit list
+ 
+    def clean_starts_at(self):
+        starts_at = self.cleaned_data["starts_at"]
+        if starts_at <= timezone.now():
+            raise forms.ValidationError("A booking must start in the future.")
+        return starts_at
+{# bookings/templates/bookings/booking_form.html #}
+{% extends "base.html" %}
+{% block content %}
+  <form method="post">
+    {% csrf_token %}
+    {{ form }}
+    <button type="submit">Save</button>
+  </form>
+{% endblock %}
+Common mistakes: fields = "__all__" (lets users set owner or status by editing the request); validation written in the view; no {% csrf_token %} (403 error).
+Fix: list fields explicitly, put rules in clean_<field>() or clean(), set server-controlled values in form_valid. Test: valid and invalid form data (chapter 11).
+9. Django Admin
+The admin is a ready-made back-office for trusted staff, not a customer-facing interface. Create a login with python manage.py createsuperuser, then register your models.
+# bookings/admin.py
+from django.contrib import admin
+ 
+from .models import Booking, Customer
+ 
+ 
+@admin.register(Customer)
+class CustomerAdmin(admin.ModelAdmin):
+    list_display = ["full_name", "email", "created_at"]
+    search_fields = ["full_name", "email"]
+ 
+ 
+@admin.register(Booking)
+class BookingAdmin(admin.ModelAdmin):
+    list_display = ["customer", "starts_at", "status", "owner"]
+    list_filter = ["status"]
+    search_fields = ["customer__full_name", "customer__email"]
+    list_select_related = ["customer", "owner"]
+Common mistake: registering a model with no options, giving an unreadable list with no search or filters (and extra queries for related columns).
+Fix: set list_display, list_filter, search_fields, list_select_related. Test: a superuser can load the changelist page (status 200).
+10. Authentication, permissions and security
+    • Authentication = who are you: LoginRequiredMixin / @login_required (chapter 6).
+    • Permissions = what may you do: PermissionRequiredMixin with permission_required = "bookings.change_booking" (format app_label.codename).
+    • Object-level access: filter by owner (as in chapter 6). Returning 404 rather than 403 avoids revealing that another user's record exists.
+    • Passwords: create users with create_user() or set_password(); never store plain text.
+    • Never build SQL with f-strings; use the ORM or parameterised queries.
+# config/settings.py — secrets come from the environment, not from git
+import os
+ 
+SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
+DEBUG = os.environ.get("DJANGO_DEBUG") == "1"
+ALLOWED_HOSTS = [h for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "").split(",") if h]
+Common mistakes: hiding a button in the template but not protecting the view; SECRET_KEY committed to git; DEBUG=True in production.
+Fix and prevent: protect every view, keep secrets in environment variables, run python manage.py check --deploy before release. Test: anonymous users are redirected, other users get 404, users without a permission get 403.
+11. Testing (the priority)
+Why test: tests prove the code works today and tell you immediately when a change breaks something tomorrow. Three kinds matter:
+    • Unit tests check one small piece (a model method, a form) and run fast.
+    • Integration tests send a request through URL → view → database → template using self.client, the built-in fake browser (no server needed).
+    • Regression tests reproduce a bug you fixed so it can never silently return. Write the failing test first, then fix the bug.
+Django's TestCase creates a separate test database and rolls back each test, so tests never touch real data. Organise tests as a package, one file per layer:
+bookings/tests/
+    __init__.py
+    test_models.py
+    test_forms.py
+    test_views.py
+Why: protects the business rule that every booking starts as pending.
+# bookings/tests/test_models.py
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from django.utils import timezone
+ 
+from bookings.models import Booking, Customer
+ 
+User = get_user_model()
+ 
+ 
+class BookingModelTests(TestCase):
+    def test_new_booking_defaults_to_pending(self):
+        customer = Customer.objects.create(full_name="Ann Lee", email="ann@example.com")
+        owner = User.objects.create_user("alice", password="pw-12345-test")
+        booking = Booking.objects.create(
+            customer=customer, owner=owner, starts_at=timezone.now()
+        )
+        self.assertEqual(booking.status, Booking.Status.PENDING)
+Why: tests both the failure path and the success path of validation.
+# bookings/tests/test_forms.py
+from django.test import TestCase
+ 
+from bookings.forms import BookingForm
+from bookings.models import Customer
+ 
+ 
+class BookingFormTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.customer = Customer.objects.create(full_name="Ann Lee", email="ann@example.com")
+ 
+    def test_start_time_in_past_is_invalid(self):
+        form = BookingForm(data={"customer": self.customer.pk, "starts_at": "2000-01-01 10:00"})
+        self.assertFalse(form.is_valid())
+        self.assertIn("starts_at", form.errors)
+ 
+    def test_future_start_time_is_valid(self):
+        form = BookingForm(data={"customer": self.customer.pk, "starts_at": "2099-01-01 10:00"})
+        self.assertTrue(form.is_valid(), form.errors)
+Why: these cover login, permissions, data isolation between users, and safe creation.
+# bookings/tests/test_views.py
+from datetime import timedelta
+ 
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+ 
+from bookings.models import Booking, Customer
+ 
+User = get_user_model()
+ 
+ 
+class BookingViewTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = User.objects.create_user("alice", password="pw-12345-test")
+        cls.other = User.objects.create_user("bob", password="pw-12345-test")
+        cls.customer = Customer.objects.create(full_name="Ann Lee", email="ann@example.com")
+        cls.booking = Booking.objects.create(
+            customer=cls.customer, owner=cls.user,
+            starts_at=timezone.now() + timedelta(days=1),
+        )
+        cls.detail_url = reverse("bookings:booking_detail", kwargs={"pk": cls.booking.pk})
+ 
+    def test_detail_requires_login(self):
+        response = self.client.get(self.detail_url)
+        self.assertRedirects(
+            response, f"{settings.LOGIN_URL}?next={self.detail_url}",
+            fetch_redirect_response=False,
+        )
+ 
+    def test_owner_can_view_own_booking(self):
+        self.client.force_login(self.user)
+        response = self.client.get(self.detail_url)
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "bookings/booking_detail.html")
+ 
+    def test_other_users_booking_returns_404(self):
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.get(self.detail_url).status_code, 404)
+ 
+    def test_list_shows_only_own_bookings(self):
+        Booking.objects.create(
+            customer=self.customer, owner=self.other,
+            starts_at=timezone.now() + timedelta(days=2),
+        )
+        self.client.force_login(self.user)
+        response = self.client.get(reverse("bookings:booking_list"))
+        self.assertEqual(list(response.context["booking_list"]), [self.booking])
+ 
+    def test_create_sets_owner_to_logged_in_user(self):
+        self.client.force_login(self.user)
+        response = self.client.post(reverse("bookings:booking_create"), {
+            "customer": self.customer.pk, "starts_at": "2099-01-01 10:00", "notes": "",
+        })
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Booking.objects.filter(owner=self.user).count(), 2)
+Running tests and reading failures:
+Terminal
+python manage.py test                                   # everything
+python manage.py test bookings.tests.test_views         # one file
+python manage.py test bookings.tests.test_views.BookingViewTests.test_other_users_booking_returns_404
+python manage.py test --keepdb --parallel -v 2          # faster / verbose
+A FAIL means an assertion was false (read the “expected vs actual” lines). An ERROR means an exception was raised (read the traceback from the bottom up; the last project line shows where). Fix one failure at a time.
+Common mistakes: only testing the happy path; tests that depend on each other or on hard-coded ids; testing Django itself instead of your own rules; skipping tests after a bug fix.
+Fix and prevent: create data in setUpTestData, build URLs with reverse(), always add a failure-case and a permission test, and add a regression test for each bug.
+12. Reusable apps and clean architecture
+    • One app, one job. If you cannot describe it in one sentence, split it.
+    • Keep views thin. Put reusable query logic on a custom QuerySet or model method, and larger workflows in a services.py module.
+    • Do not repeat yourself: use template inheritance, shared mixins and shared form classes.
+    • Make an app reusable: no imports from your project, use settings.AUTH_USER_MODEL, namespace templates and static files, ship its own tests, and package it with pyproject.toml.
+    • Use a formatter and linter (for example Ruff) so style is automatic.
+# bookings/models.py
+class BookingQuerySet(models.QuerySet):
+    def upcoming(self):
+        return self.filter(
+            starts_at__gte=timezone.now(), status=Booking.Status.CONFIRMED
+        )
+ 
+ 
+class Booking(models.Model):
+    ...
+    objects = BookingQuerySet.as_manager()
+ 
+# usage: Booking.objects.upcoming()      (needs: from django.utils import timezone)
+Test it by creating one past, one future-pending and one future-confirmed booking, then asserting upcoming() returns only the last.
+13. Quick reference
+Model fields and relationships
+Field	Use for
+CharField(max_length=…)	Short text: names, codes
+TextField	Long text: notes, descriptions
+EmailField, URLField, SlugField	Validated text
+IntegerField, DecimalField	Whole numbers; money (never FloatField)
+BooleanField	True/False flags
+DateField, DateTimeField	Dates and moments in time (keep USE_TZ = True)
+ForeignKey / ManyToManyField / OneToOneField	Many-to-one / many-to-many / one-to-one
+blank=True / null=True	Form may be empty / database may store NULL (avoid null on text)
+
+Common ORM methods
+Method	Purpose
+all(), filter(), exclude()	Return querysets (lazy; run when used)
+get()	Exactly one object; raises DoesNotExist / MultipleObjectsReturned
+create(), get_or_create(), update_or_create()	Create or fetch in one step
+update(), delete()	Bulk change / remove matching rows
+order_by(), first(), last()	Ordering and single results
+count(), exists()	Efficient counting and checking
+select_related(), prefetch_related()	Avoid N+1 queries
+values(), annotate(), aggregate()	Dictionaries, per-row and overall calculations
+Lookups: __icontains, __in, __gte, __lt, __isnull	Used inside filter(): filter(starts_at__gte=now)
+
+Django commands
+Command	Purpose
+startproject / startapp	Create a project / an app
+runserver	Start the development server
+makemigrations / migrate	Create / apply migrations
+showmigrations / sqlmigrate	List migrations / show their SQL
+createsuperuser	Create an admin account
+shell	Interactive Python with Django loaded
+test	Run the test suite
+check / check --deploy	Find configuration and security problems
+collectstatic	Gather static files for deployment
+
+Template syntax
+Syntax	Meaning
+{{ booking.customer }}	Output a value (auto-escaped)
+{{ value|date:"j M Y" }}	Apply a filter
+{% if %}…{% elif %}…{% else %}…{% endif %}	Conditions
+{% for x in xs %}…{% empty %}…{% endfor %}	Loop with fallback
+{% url 'bookings:booking_list' %}	Reverse a namespaced URL
+{% extends %} / {% block %} / {% include %}	Inheritance and reuse
+{% load static %} + {% static 'path' %}	Static file URLs
+{% csrf_token %}	Required inside every POST form
+
+Testing methods and assertions
+Assertion / method	Checks
+assertEqual(a, b), assertTrue(x), assertFalse(x), assertIn(a, b)	Basic values and membership
+assertRaises(Exc)	Code raises the expected exception
+assertContains(response, text) / assertNotContains	Status 200 and text present / absent
+assertRedirects(response, url)	Redirect target and status
+assertTemplateUsed(response, name)	Correct template rendered
+assertFormError(form, field, errors)	Form field has the expected error
+assertNumQueries(n)	Exact database query count
+assertQuerySetEqual(qs, values)	Queryset contents
+self.client.get() / post() / force_login(user)	Simulate a browser and a logged-in user
+
+Common mistakes and solutions
+Mistake	Solution	Test with
+Model not in INSTALLED_APPS	Add it; run check	makemigrations detects it
+null=True on CharField	blank=True, default ""	Model test of default
+N+1 queries	select_related / prefetch_related	assertNumQueries
+get() without handling missing	get_object_or_404	Missing id → 404
+Edited or deleted applied migration	New migration	makemigrations --check
+Hard-coded URLs	reverse() / {% url %}	reverse() in tests
+fields = "__all__"	Explicit field list	POST extra field is ignored
+Missing permission check in view	Mixins plus owner filtering	Other user → 404 / 403
+|safe on user input	Keep auto-escaping	assertNotContains for raw tags
+DEBUG=True / secrets in git	Environment variables	check --deploy
+
+Checklists
+Building a feature
+    • Model and __str__ written; names follow chapter 2.
+    • Migration generated, read, applied and committed.
+    • URL (namespaced), view (login/permission/owner check), template and form in place.
+    • Admin registered with list_display, search and filters.
+    • Queries checked for N+1; missing records return 404.
+Testing it
+    • Model, form and view tests, including invalid input.
+    • Anonymous, wrong-user and missing-permission cases tested.
+    • A regression test added for every bug fixed.
+    • python manage.py test, makemigrations --check and check --deploy all pass.

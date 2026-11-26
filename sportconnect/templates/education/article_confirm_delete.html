@@ -1,0 +1,11 @@
+﻿{% extends 'generic/confirm_delete.html' %}
+
+{% block title %}Delete article - SportConnect{% endblock %}
+
+{% block back_url %}{% url 'education:article_list' %}{% endblock %}
+{% block back_label %}Back{% endblock %}
+{% block heading %}Delete article{% endblock %}
+{% block warning_title %}<h2 class="sc-card__title">Are you sure?</h2>{% endblock %}
+{% block warning_body %}<p>You are about to delete "{{ object.title }}". This cannot be undone.</p>{% endblock %}
+{% block confirm_label %}Confirm delete{% endblock %}
+{% block cancel_url %}{{ object.get_absolute_url }}{% endblock %}

@@ -1,0 +1,35 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}{% if object %}Edit {{ object.title }}{% else %}New recruitment post{% endif %} – SportConnect{% endblock %}
+{% block dashboard_content %}
+<div class="sc-page-header">
+  {% if object %}
+  <a href="{% url 'recruitment:recruitmentpost_detail' object.slug %}" class="sc-link--back">&larr; Back to post</a>
+  <h1>Edit recruitment post</h1>
+  {% else %}
+  <a href="{% url 'recruitment:recruitmentpost_list' %}" class="sc-link--back">&larr; Back to recruitment</a>
+  <h1>Create a recruitment post</h1>
+  {% endif %}
+</div>
+
+<div class="sc-card sc-card--form">
+  {% if not has_managed_teams and not object %}
+  <div class="sc-card__body">
+    <p>You need to manage a team before you can post a recruitment opportunity.</p>
+    <a href="{% url 'teams:team_list' %}" class="sc-btn sc-btn--secondary">Browse teams</a>
+  </div>
+  {% else %}
+  <form method="post" class="sc-form">
+    {% csrf_token %}
+    {% include "includes/_form_fields.html" %}
+    <div class="sc-form__actions">
+      <button type="submit" class="sc-btn sc-btn--primary">{% if object %}Save changes{% else %}Create post{% endif %}</button>
+      {% if object %}
+      <a href="{% url 'recruitment:recruitmentpost_detail' object.slug %}" class="sc-btn sc-btn--secondary">Cancel</a>
+      {% else %}
+      <a href="{% url 'recruitment:recruitmentpost_list' %}" class="sc-btn sc-btn--secondary">Cancel</a>
+      {% endif %}
+    </div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

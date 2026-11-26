@@ -1,0 +1,30 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+
+{% block title %}Data deletion requests - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'privacy:datadeletionrequest_create' as ph_url %}
+{% include "includes/_page_header.html" with title="Data deletion requests" subtitle="Track POPIA deletion requests for your account." action_url=ph_url action_label="Request deletion" action_class="sc-btn--primary" %}
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search requests…" %}
+{% include "includes/_status_tabs.html" %}
+
+{% if datadeletionrequest_list %}
+<div class="sc-table-responsive">
+  <table class="sc-table">
+    <thead><tr><th>Requested</th><th>Status</th><th>Reason</th></tr></thead>
+    <tbody>
+      {% for r in datadeletionrequest_list %}
+      <tr>
+        <td>{{ r.created_at|sc_datetime }}</td>
+        <td>{{ r.get_status_display }}</td>
+        <td>{{ r.reason|default:"—"|truncatewords:20 }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+{% include "includes/_empty_state.html" with icon="🗑" headline="No deletion requests." message="You can request deletion of your personal data at any time." cta_url=ph_url cta_label="Request account deletion" %}
+{% endif %}
+{% endblock %}

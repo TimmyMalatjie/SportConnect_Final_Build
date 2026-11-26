@@ -1,0 +1,36 @@
+{% load core_tags %}
+{% comment %}
+Athlete metric card — personal records, performance metrics, training load.
+
+  {% url 'athletes:personalrecord_update' record.pk as edit_url %}
+  {% include "includes/_metric_card.html" with meta=record.metric_type.name value=record.value|floatformat:"-3" unit=record.unit date=record.achieved_on verified=record.is_verified url=edit_url link_label="Edit" %}
+
+Params:
+  meta       small caption above the value (e.g. metric type name)
+  value      (required) display value — pass pre-formatted
+  unit       optional unit suffix
+  date       optional date (rendered via sc_date)
+  verified   truthy → renders includes/_verification_badge.html kind="pb"
+  sparkline_values / sparkline_color / gauge_percent — optional viz (core_tags)
+  url / link_label — optional primary CTA (URL must be pre-resolved)
+  url_danger / link_label_danger — optional destructive secondary CTA
+  external_url / external_label — optional outbound link (e.g. official result)
+  tone       optional modifier: sc-metric-card--<tone>
+{% endcomment %}
+<article class="sc-card sc-metric-card{% if tone %} sc-metric-card--{{ tone }}{% endif %}">
+  <div class="sc-card__body">
+    {% if meta %}<p class="sc-card__meta">{{ meta }}</p>{% endif %}
+    <h2 class="sc-card__title">{{ value }}{% if unit %} <span class="sc-metric-card__unit">{{ unit }}</span>{% endif %}</h2>
+    {% if date %}<p class="sc-card__meta">{{ date|sc_date }}</p>{% endif %}
+    {% if verified %}{% include "includes/_verification_badge.html" with kind="pb" label="Verified" %}{% endif %}
+    {% if sparkline_values %}{% render_sparkline sparkline_values color=sparkline_color|default:"#0a84ff" %}{% endif %}
+    {% if gauge_percent != None %}{% render_gauge gauge_percent %}{% endif %}
+    {% if url or url_danger or external_url %}
+    <p class="sc-row">
+      {% if url %}<a href="{{ url }}" class="sc-btn sc-btn--text sc-btn--sm">{{ link_label|default:"View" }}</a>{% endif %}
+      {% if url_danger %}<a href="{{ url_danger }}" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger">{{ link_label_danger|default:"Delete" }}</a>{% endif %}
+      {% if external_url %}<a href="{{ external_url }}" target="_blank" rel="noopener noreferrer" class="sc-link sc-text--sm">{{ external_label|default:"Official result" }}</a>{% endif %}
+    </p>
+    {% endif %}
+  </div>
+</article>

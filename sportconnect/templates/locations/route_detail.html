@@ -1,0 +1,90 @@
+{% extends "layouts/dashboard.html" %}
+{% block title %}{{ object.name }} - SportConnect{% endblock %}
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <a href="{% url 'locations:route_list' %}" class="sc-link--back">&larr; Back</a>
+  <h1>{{ object.name }}</h1>
+  {% if can_edit %}
+  <div class="sc-row">
+    <a href="{% url 'locations:route_update' object.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit route</a>
+    <a href="{% url 'locations:route_delete' object.slug %}" class="sc-btn sc-btn--danger sc-btn--sm">Delete route</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    {% if object.distance_km %}<p><strong>Distance:</strong> {{ object.distance_km }} km</p>{% endif %}
+    {% if object.place_name %}<p><strong>Area:</strong> {{ object.place_name }}</p>{% endif %}
+    {% if object.description %}<p>{{ object.description }}</p>{% endif %}
+    {% if object.latitude != None and object.longitude != None %}
+      <p><a href="https://www.google.com/maps/search/?api=1&amp;query={{ object.latitude }},{{ object.longitude }}" target="_blank" rel="noopener noreferrer" class="sc-btn sc-btn--secondary sc-btn--sm">Open route start in Google Maps</a></p>
+      {% if path_points|length > 1 %}
+        {% with first=path_points.0 last=path_points|last %}
+        <p><a href="https://www.google.com/maps/dir/?api=1&amp;origin={{ first.latitude }},{{ first.longitude }}&amp;destination={{ last.latitude }},{{ last.longitude }}{% for point in path_points %}{% if not forloop.first and not forloop.last %}&amp;waypoints={{ point.latitude }},{{ point.longitude }}{% endif %}{% endfor %}" target="_blank" rel="noopener noreferrer" class="sc-btn sc-btn--secondary sc-btn--sm">Get directions</a></p>
+        {% endwith %}
+      {% endif %}
+      {% if google_maps_api_key and path_points|length > 1 %}
+      <div id="route-map" class="sc-map-embed" role="application" aria-label="Map of {{ object.name }}"></div>
+      {{ path_points|json_script:"route-path-points" }}
+      <script>
+        function initRouteMap() {
+          var points = JSON.parse(document.getElementById("route-path-points").textContent);
+          var path = points.map(function(p) { return {lat: p.latitude, lng: p.longitude}; });
+          var map = new google.maps.Map(document.getElementById("route-map"), {
+            center: path[0],
+            zoom: 13
+          });
+          new google.maps.Polyline({
+            path: path,
+            geodesic: true,
+            strokeColor: "#0a84ff",
+            strokeOpacity: 0.9,
+            strokeWeight: 5,
+            map: map
+          });
+          var bounds = new google.maps.LatLngBounds();
+          path.forEach(function(position) {
+            bounds.extend(position);
+            new google.maps.Marker({position: position, map: map});
+          });
+          map.fitBounds(bounds);
+        }
+      </script>
+      <script async defer src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key|urlencode }}&callback=initRouteMap"></script>
+      {% else %}
+      <iframe class="sc-embed-frame" title="Map of route start" src="https://maps.google.com/maps?q={{ object.latitude }},{{ object.longitude }}&amp;z=13&amp;output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+      <p class="sc-text--sm sc-text--muted">{% if path_points|length > 1 %}The map marks the route starting point; add a Google Maps API key to draw the full route path.{% else %}The map marks the route starting point; route geometry is not available yet.{% endif %}</p>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+
+<section class="sc-section">
+  <h2>Route Safety</h2>
+  {% if average_safety_rating %}<p><strong>Average rating:</strong> {{ average_safety_rating|floatformat:1 }}/5</p>{% endif %}
+  {% if user.is_authenticated %}
+  <div class="sc-card sc-card--form sc-mb-2" >
+    <form method="post" action="{% url 'locations:route_safety_rating' object.slug %}" class="sc-form">
+      {% csrf_token %}
+      <div class="sc-form__group">
+        <label class="sc-label">Your safety rating{% if has_safety_rating %} (updates your previous rating){% endif %}</label>
+        {{ safety_rating_form.rating }}
+        {% if safety_rating_form.rating.errors %}<ul class="sc-form__errors">{% for error in safety_rating_form.rating.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+      <div class="sc-form__group">{{ safety_rating_form.comment.label_tag }}{{ safety_rating_form.comment }}</div>
+      <button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Save rating</button>
+    </form>
+  </div>
+  {% endif %}
+  {% for report in safety_ratings %}
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <p><strong>{{ report.rating }}/5</strong></p>
+      {% if report.comment %}<p>{{ report.comment }}</p>{% endif %}
+      <p class="sc-card__meta">{{ report.user.username }} &middot; {{ report.created_at|date:"d M Y" }}</p>
+    </div>
+  </div>
+  {% empty %}{% include "includes/_empty_state.html" with message="No route safety reports yet." %}{% endfor %}
+</section>
+{% endblock %}

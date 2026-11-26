@@ -1,0 +1,131 @@
+{% extends "layouts/dashboard.html" %}
+{% load core_tags %}
+{% block title %}Case #{{ case.pk }} – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <h1>⚖️ Case #{{ case.pk }}</h1>
+  <a href="{% url 'moderation:moderationcase_list' %}" class="sc-btn sc-btn--text sc-btn--sm">← All cases</a>
+</div>
+
+<div class="sc-mod-stack">
+
+  {# ── Case summary ── #}
+  <div class="sc-card">
+    <div class="sc-card__header">
+      <span class="sc-text--bold">Case details</span>
+      <span class="sc-status sc-status--{{ case.status }}">{{ case.get_status_display }}</span>
+    </div>
+    <div class="sc-card__body sc-col sc-col--tight">
+      {% if case.summary %}<p>{{ case.summary }}</p>{% endif %}
+      <p class="sc-text--sm sc-text--muted">
+        Priority: <strong>{{ case.priority }}</strong> ·
+        Assigned to: <strong>{{ case.assigned_to.username|default:"Unassigned" }}</strong> ·
+        Opened: {{ case.created_at|date:"j M Y H:i" }}
+        {% if case.resolved_at %} · Resolved: {{ case.resolved_at|date:"j M Y H:i" }}{% endif %}
+      </p>
+    </div>
+  </div>
+
+  {# ── Reports ── #}
+  <div class="sc-card">
+    <div class="sc-card__header"><span class="sc-text--bold">🚩 Reports ({{ reports|length }})</span></div>
+    <div class="sc-card__body sc-p-0">
+      {% for report in reports %}
+      <div class="sc-mod-entry">
+        <div class="sc-mod-entry__head">
+          <div>
+            <span class="sc-text--bold sc-text--sm">{{ report.get_reason_display }}</span>
+            <span class="sc-text--sm sc-text--muted"> · by {{ report.reporter.username }} · {{ report.created_at|sc_date }}</span>
+          </div>
+          <span class="sc-status sc-status--{{ report.status }} sc-text-2xs">{{ report.get_status_display }}</span>
+        </div>
+        {% if report.details %}<p class="sc-text--sm sc-mt-025">{{ report.details }}</p>{% endif %}
+        <p class="sc-text--sm sc-text--muted sc-mt-025">Content: {{ report.target|default:"(deleted)" }}</p>
+      </div>
+      {% empty %}
+      {% include "includes/_empty_state.html" with message="No reports linked." %}
+      {% endfor %}
+    </div>
+  </div>
+
+  {# ── Action history ── #}
+  {% if actions %}
+  <div class="sc-card">
+    <div class="sc-card__header"><span class="sc-text--bold">📋 Action history</span></div>
+    <div class="sc-card__body sc-p-0">
+      {% for action in actions %}
+      <div class="sc-mod-entry">
+        <span class="sc-text--bold sc-text--sm">{{ action.get_action_display }}</span>
+        <span class="sc-text--sm sc-text--muted"> · {{ action.moderator.username }} · {{ action.created_at|date:"j M Y H:i" }}</span>
+        <p class="sc-text--sm sc-mt-025">{{ action.reason }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {# ── Apply action ── #}
+  {% if case.status != "actioned" and case.status != "dismissed" %}
+  <div class="sc-card">
+    <div class="sc-card__header"><span class="sc-text--bold">🛠 Apply action</span></div>
+    <div class="sc-card__body sc-col sc-col--lg">
+      <form class="sc-col" method="post" action="{% url 'moderation:moderation_case_action' pk=case.pk %}">
+        {% csrf_token %}
+        <div>
+          <label class="sc-label">Action</label>
+          {{ action_form.action }}
+        </div>
+        <div>
+          <label class="sc-label">Reason / note</label>
+          {{ action_form.reason }}
+        </div>
+        <div class="sc-row sc-row--spaced">
+          <button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Apply action</button>
+          <button type="submit" form="resolve-form" class="sc-btn sc-btn--secondary sc-btn--sm">Resolve case</button>
+        </div>
+      </form>
+      <form class="sc-hidden" id="resolve-form" method="post" action="{% url 'moderation:moderation_case_resolve' pk=case.pk %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="{{ action_form.action.value }}">
+        <input type="hidden" name="reason" value="{{ action_form.reason.value }}">
+      </form>
+      <form method="post" action="{% url 'moderation:moderation_case_dismiss' pk=case.pk %}" class="sc-mt-neg-025">
+        {% csrf_token %}
+        <button type="submit" class="sc-btn sc-btn--text sc-btn--sm sc-btn--text-muted">Dismiss case (no action needed)</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+
+  {# ── Appeals ── #}
+  {% if appeals %}
+  <div class="sc-card">
+    <div class="sc-card__header"><span class="sc-text--bold">📣 Appeals</span></div>
+    <div class="sc-card__body sc-p-0">
+      {% for appeal in appeals %}
+      <div class="sc-mod-entry">
+        <div class="sc-mod-entry__between">
+          <span class="sc-text--bold sc-text--sm">{{ appeal.user.username }}</span>
+          <span class="sc-status sc-status--{{ appeal.status }} sc-text-2xs">{{ appeal.get_status_display }}</span>
+        </div>
+        <p class="sc-text--sm sc-mt-025">{{ appeal.body }}</p>
+        {% if request.user.is_staff and appeal.status == "pending" %}
+        <form method="post" action="{% url 'moderation:appeal_review' pk=appeal.pk %}" class="sc-row sc-mt-1">
+          {% csrf_token %}
+          <select name="status" class="sc-input sc-input--xs">
+            <option value="under_review">Under review</option>
+            <option value="upheld">Upheld</option>
+            <option value="overturned">Overturned</option>
+          </select>
+          <button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">Update</button>
+        </form>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

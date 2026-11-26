@@ -1,0 +1,147 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}Progress charts – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <h1>📈 Progress charts</h1>
+    <p>Your body measurements and performance metrics over time.</p>
+  </div>
+  <div class="sc-row sc-flex--wrap">
+    <a href="?format=json" class="sc-btn sc-btn--secondary sc-btn--sm" target="_blank">JSON data</a>
+    <a href="{% url 'athletes:progress_export' %}?dataset=all" class="sc-btn sc-btn--secondary sc-btn--sm">Export all (ZIP)</a>
+    <details>
+      <summary class="sc-btn sc-btn--secondary sc-btn--sm sc-summary-btn">Export CSV…</summary>
+      <div class="sc-export-panel">
+        <a href="{% url 'athletes:progress_export' %}?dataset=metrics" class="sc-link sc-text--sm">Performance metrics</a>
+        <a href="{% url 'athletes:progress_export' %}?dataset=records" class="sc-link sc-text--sm">Personal records</a>
+        <a href="{% url 'athletes:progress_export' %}?dataset=measurements" class="sc-link sc-text--sm">Body measurements</a>
+        <a href="{% url 'athletes:progress_export' %}?dataset=training_load" class="sc-link sc-text--sm">Training load</a>
+        <a href="{% url 'athletes:progress_export' %}?dataset=competitions" class="sc-link sc-text--sm">Competition entries</a>
+      </div>
+    </details>
+  </div>
+</div>
+
+<div class="sc-filter-bar">
+  <form method="get" class="sc-form sc-form--inline" id="progressFilter">
+    <div class="sc-form__group">
+      <label for="progress-start">From</label>
+      <input id="progress-start" type="date" name="start" value="{{ request.GET.start }}">
+    </div>
+    <div class="sc-form__group">
+      <label for="progress-end">To</label>
+      <input id="progress-end" type="date" name="end" value="{{ request.GET.end }}">
+    </div>
+    <div class="sc-form__group">
+      <label for="progress-range">Quick range</label>
+      <select id="progress-range">
+        <option value="">Custom</option>
+        <option value="7">Last 7 days</option>
+        <option value="30">Last 30 days</option>
+        <option value="90">Last 90 days</option>
+        <option value="365">Last year</option>
+      </select>
+    </div>
+    <button type="submit" class="sc-btn sc-btn--primary">Apply</button>
+    {% if request.GET.start or request.GET.end %}
+    <a href="{% url 'athletes:progress_charts' %}" class="sc-btn sc-btn--secondary">Clear</a>
+    {% endif %}
+  </form>
+</div>
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <h3 class="sc-card__title">Body weight</h3>
+    <canvas id="weightChart" height="90"></canvas>
+    <h3 class="sc-card__title sc-mt-3" >Body fat %</h3>
+    <canvas id="bodyFatChart" height="90"></canvas>
+    <h3 class="sc-card__title sc-mt-3" >Training load trend</h3>
+    <canvas id="trainingLoadChart" height="90"></canvas>
+    <h3 class="sc-card__title sc-mt-3" >Season-by-season competition review</h3>
+    <canvas id="seasonChart" height="90"></canvas>
+    <div id="metricCharts"></div>
+    <p id="emptyMsg" class="sc-text--muted sc-hidden">No data yet — add measurements, performance metrics or training load to see charts.</p>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+function scC(n){return getComputedStyle(document.documentElement).getPropertyValue("--sc-chart-"+n).trim();}
+(function () {
+  var rangeSel = document.getElementById("progress-range");
+  rangeSel.addEventListener("change", function () {
+    var days = parseInt(rangeSel.value, 10);
+    if (!days) return;
+    var end = new Date();
+    var start = new Date();
+    start.setDate(start.getDate() - days);
+    var fmt = function (d) { return d.toISOString().slice(0, 10); };
+    document.getElementById("progress-start").value = fmt(start);
+    document.getElementById("progress-end").value = fmt(end);
+  });
+  var params = new URLSearchParams(window.location.search);
+  params.set("format", "json");
+  fetch("{% url 'athletes:progress_charts' %}?" + params.toString())
+  .then(r => r.json())
+  .then(data => {
+    const hasData = data.weight.length || data.body_fat.length || data.training_load.length || Object.keys(data.metrics).length;
+    if (!hasData) { document.getElementById("emptyMsg").style.display = "block"; return; }
+    const labels = d => d.map(p => p.measured_on);
+    const vals = d => d.map(p => parseFloat(p.value));
+    new Chart(document.getElementById("weightChart"), {
+      type: "line",
+      data: { labels: labels(data.weight), datasets: [{ label: "Weight (" + (data.weight[0]?.unit || "kg") + ")", data: vals(data.weight), borderColor: scC(1), tension: .3, fill: false }] },
+      options: { responsive: true }
+    });
+    new Chart(document.getElementById("bodyFatChart"), {
+      type: "line",
+      data: { labels: labels(data.body_fat), datasets: [{ label: "Body fat (" + (data.body_fat[0]?.unit || "%") + ")", data: vals(data.body_fat), borderColor: scC(2), tension: .3, fill: false }] },
+      options: { responsive: true }
+    });
+    new Chart(document.getElementById("trainingLoadChart"), {
+      type: "line",
+      data: {
+        labels: data.training_load.map(p => p.recorded_on),
+        datasets: [{
+          label: "Training load",
+          data: data.training_load.map(p => parseFloat(p.value)),
+          borderColor: scC(3),
+          tension: .3,
+          fill: false
+        }]
+      },
+      options: { responsive: true }
+    });
+    const seasonLabels = Object.keys(data.seasons).sort();
+    new Chart(document.getElementById("seasonChart"), {
+      type: "bar",
+      data: {
+        labels: seasonLabels,
+        datasets: [
+          { label: "Competitions", data: seasonLabels.map(year => data.seasons[year].competitions), backgroundColor: scC(1) },
+          { label: "Completed", data: seasonLabels.map(year => data.seasons[year].completions), backgroundColor: scC(2) }
+        ]
+      },
+      options: { responsive: true }
+    });
+    const container = document.getElementById("metricCharts");
+    const colors = [scC(4),scC(3),scC(6),scC(5),scC(4)];
+    let i = 0;
+    for (const [name, series] of Object.entries(data.metrics)) {
+      const h = document.createElement("h3");
+      h.className = "sc-card__title";
+      h.style.marginTop = "1.5rem";
+      h.textContent = name + " (" + series.unit + ")";
+      const c = document.createElement("canvas");
+      c.height = 90;
+      container.appendChild(h); container.appendChild(c);
+      new Chart(c, {
+        type: "line",
+        data: { labels: series.points.map(p => p.date), datasets: [{ label: name, data: series.points.map(p => p.value), borderColor: colors[i++ % colors.length], tension: .3, fill: false }] },
+        options: { responsive: true }
+      });
+    }
+  });
+</script>
+{% endblock %}

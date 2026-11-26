@@ -1,0 +1,10 @@
+{% extends 'generic/confirm_delete.html' %}
+
+{% block title %}Delete Measurement - SportConnect{% endblock %}
+
+{% block heading %}Delete Measurement{% endblock %}
+{% block back_url %}{% url 'athletes:bodymeasurement_detail' bodymeasurement.id %}{% endblock %}
+{% block back_label %}Back{% endblock %}
+{% block warning_body %}<p>Deleting this measurement cannot be undone.</p>{% endblock %}
+{% block confirm_label %}Delete{% endblock %}
+{% block cancel_url %}{% url 'athletes:bodymeasurement_detail' bodymeasurement.id %}{% endblock %}

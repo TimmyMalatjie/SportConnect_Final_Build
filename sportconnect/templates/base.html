@@ -1,0 +1,161 @@
+{% load static marketing_tags core_tags %}
+<!doctype html>
+<html lang="en-ZA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="{% block meta_description %}SportConnect — Connect, train, and compete with your community across South Africa.{% endblock %}">
+  <meta name="theme-color" content="#0a84ff">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  {% if user.is_authenticated %}
+  <meta name="live-counts-url" content="{% url 'core:live_counts' %}">
+  <meta name="live-stats-url" content="{% url 'core:live_stats' %}">
+  <meta name="notifications-url" content="{% url 'notifications:notification_list' %}">
+  {% endif %}
+  <title>{% block title %}SportConnect — Connect, Train, Compete{% endblock %}</title>
+  <meta property="og:type" content="{% block og_type %}website{% endblock %}">
+  <meta property="og:title" content="{% block og_title %}SportConnect — Connect, Train, Compete{% endblock %}">
+  <meta property="og:description" content="{% block og_description %}South Africa's home for athletes, coaches, teams and wellness professionals.{% endblock %}">
+  <meta property="og:url" content="{% block og_url %}{{ request.build_absolute_uri }}{% endblock %}">
+  {% if social_image_url %}<meta property="og:image" content="{{ social_image_url }}">{% endif %}
+  <meta name="twitter:card" content="{% block twitter_card %}summary{% endblock %}">
+  <meta name="twitter:title" content="{% block twitter_title %}SportConnect — Connect, Train, Compete{% endblock %}">
+  <meta name="twitter:description" content="{% block twitter_description %}South Africa's home for athletes, coaches, teams and wellness professionals.{% endblock %}">
+  {% if social_image_url %}<meta name="twitter:image" content="{{ social_image_url }}">{% endif %}
+  <link rel="icon" type="image/png" href="{% static 'core/img/favicon.png' %}">
+  <link rel="manifest" href="{% static 'core/manifest.webmanifest' %}">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="stylesheet" href="{% static 'core/css/base.css' %}">
+  <meta name="palette-url" content="{% url 'core:palette_search' %}">
+  <script>
+    // Apply saved theme/contrast before paint
+    (function () {
+      try {
+        var t = localStorage.getItem('sc-theme');
+        if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+        var c = localStorage.getItem('sc-contrast');
+        if (c === 'high') document.documentElement.setAttribute('data-contrast', 'high');
+      } catch (e) {}
+    })();
+  </script>
+  {% block extra_head %}{% endblock %}
+  {% adsense_head %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <a href="#main-content" class="sc-skip-link">Skip to main content</a>
+  {% include 'includes/_navbar.html' %}
+  <main class="sc-main" id="main-content">
+    {% include 'includes/_messages.html' %}
+    {% block content %}{% endblock %}
+  </main>
+
+  {% include 'includes/_bottom_nav.html' %}
+  {% include 'includes/_command_palette.html' %}
+  {% include 'includes/_shortcuts.html' %}
+
+  <script>
+    // Auto-dismiss flash messages after 5 s
+    document.querySelectorAll('.sc-message__close').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        btn.closest('.sc-message').remove();
+      });
+    });
+    setTimeout(function() {
+      document.querySelectorAll('.sc-message').forEach(function(el) {
+        el.style.opacity = '0';
+        setTimeout(function() { el.remove(); }, 400);
+      });
+    }, 5000);
+    // Mobile nav toggle
+    var navToggle = document.getElementById('sc-nav-toggle');
+    var navMenu = document.getElementById('sc-nav-menu');
+    if (navToggle && navMenu) {
+      navToggle.addEventListener('click', function() {
+        navMenu.classList.toggle('sc-navbar__menu--open');
+        navToggle.setAttribute('aria-expanded', navMenu.classList.contains('sc-navbar__menu--open'));
+      });
+    }
+    // Collapsible sections: .sc-collapse collapses on mobile only.
+    // Sidebar groups (.sc-sidebar__group) collapse on all viewports —
+    // expanded only when they contain the active link or the user
+    // expanded them; manual state persists in sessionStorage.
+    var collapseMQ = window.matchMedia('(max-width: 768px)');
+    var SIDEBAR_STATE_KEY = 'sc-sidebar-groups';
+    function sidebarStates() {
+      try { return JSON.parse(sessionStorage.getItem(SIDEBAR_STATE_KEY) || '{}'); } catch (e) { return {}; }
+    }
+    function saveSidebarState(label, collapsed) {
+      try {
+        var s = sidebarStates();
+        s[label] = collapsed;
+        sessionStorage.setItem(SIDEBAR_STATE_KEY, JSON.stringify(s));
+      } catch (e) {}
+    }
+    function sidebarGroupLabel(group) {
+      var btn = group.querySelector('.sc-sidebar__group-toggle');
+      return btn ? btn.textContent.trim() : '';
+    }
+    function syncSidebarGroups() {
+      var states = sidebarStates();
+      document.querySelectorAll('.sc-sidebar__group').forEach(function (group) {
+        var btn = group.querySelector('.sc-collapse__toggle');
+        var hasActive = !!group.querySelector('.sc-sidebar__link--active, .sc-sidebar__link[aria-current]');
+        var label = sidebarGroupLabel(group);
+        var collapsed = label in states ? states[label] : !hasActive;
+        group.classList.toggle('sc-collapse--collapsed', collapsed);
+        if (btn) { btn.setAttribute('aria-expanded', String(!collapsed)); }
+      });
+    }
+    function syncCollapses() {
+      var mobile = collapseMQ.matches;
+      document.querySelectorAll('.sc-collapse').forEach(function(root) {
+        if (root.tagName === 'DETAILS') { return; }
+        var btn = root.querySelector('.sc-collapse__toggle');
+        root.classList.toggle('sc-collapse--collapsed', mobile);
+        if (btn) { btn.setAttribute('aria-expanded', String(!mobile)); }
+      });
+      syncSidebarGroups();
+    }
+    document.querySelectorAll('.sc-collapse__toggle').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var sidebarGroup = btn.closest('.sc-sidebar__group');
+        if (sidebarGroup) {
+          var groupCollapsed = sidebarGroup.classList.toggle('sc-collapse--collapsed');
+          btn.setAttribute('aria-expanded', String(!groupCollapsed));
+          saveSidebarState(sidebarGroupLabel(sidebarGroup), groupCollapsed);
+          return;
+        }
+        if (!collapseMQ.matches) { return; }
+        var root = btn.closest('.sc-collapse');
+        if (!root) { return; }
+        var collapsed = root.classList.toggle('sc-collapse--collapsed');
+        btn.setAttribute('aria-expanded', String(!collapsed));
+      });
+    });
+    syncCollapses();
+    if (collapseMQ.addEventListener) {
+      collapseMQ.addEventListener('change', syncCollapses);
+    } else if (collapseMQ.addListener) {
+      collapseMQ.addListener(syncCollapses);
+    }
+  </script>
+  <script src="{% static 'core/js/media_preview.js' %}" defer></script>
+  <script src="{% static 'core/js/quick_actions.js' %}" defer></script>
+  <script src="{% static 'core/js/inline_edit.js' %}" defer></script>
+  <script src="{% static 'core/js/bulk_actions.js' %}" defer></script>
+  <script src="{% static 'core/js/command_palette.js' %}" defer></script>
+  <script src="{% static 'core/js/media_editor.js' %}" defer></script>
+  {% if user.is_authenticated %}
+  <script src="{% static 'core/js/live_counts.js' %}" defer></script>
+  <script src="{% static 'core/js/live_stats.js' %}" defer></script>
+  {% endif %}
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('{% static 'core/sw.js' %}').catch(function () {});
+      });
+    }
+  </script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

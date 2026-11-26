@@ -1,0 +1,36 @@
+{% comment %}
+Bulk-action bar for selectable lists. Hidden until JS (static/core/js/
+bulk_actions.js) finds checked inputs matching [data-bulk-item] inside the
+[data-bulk-scope] container; then it unhides and collects their values into
+hidden "ids" inputs before submit. Without JS the bar stays hidden and each
+row's own actions remain the path.
+
+Params:
+  bulk_url    endpoint the form POSTs to
+  noun        plural noun used in the button/count text (default "items")
+  actions     list of {label, verb} — renders one submit per action posting
+              to bulk_url?verb=<verb> (verb defaults to label slug)
+              OR a single {label, url} posts directly to url.
+  fields      optional list of {name, label, input_type} extra inputs shown
+              in the bar (e.g. status select rendered manually)
+
+Markup contract for list templates:
+  <div data-bulk-scope>
+    ... rows with <input type="checkbox" data-bulk-item value="{{ obj.pk }}">
+    ... {% include 'includes/_bulk_bar.html' with ... %}
+  </div>
+{% endcomment %}
+<div class="sc-bulk-bar" data-bulk-bar hidden>
+  <form method="post" action="{{ bulk_url }}" class="sc-bulk-bar__form" data-bulk-form>
+    {% csrf_token %}
+    <span class="sc-bulk-bar__count"><span data-bulk-count>0</span> {{ noun|default:"items" }} selected</span>
+    <span data-bulk-ids hidden></span>
+    {% for action in actions %}
+    <button type="submit" name="verb" value="{{ action.verb|default:action.label|slugify }}"
+            class="sc-btn sc-btn--sm {% if action.danger %}sc-btn--danger{% else %}sc-btn--primary{% endif %}">
+      {{ action.label }}
+    </button>
+    {% endfor %}
+    <button type="button" class="sc-btn sc-btn--ghost sc-btn--sm" data-bulk-clear>Clear</button>
+  </form>
+</div>

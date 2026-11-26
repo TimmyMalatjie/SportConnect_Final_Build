@@ -1,0 +1,34 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}Quizzes - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <h1>Quizzes</h1>
+    <p>Test your knowledge with quizzes from learning content.</p>
+  </div>
+  {% if user.is_authenticated %}<a href="{% url 'education:quiz_create' %}" class="sc-btn sc-btn--primary sc-btn--sm">+ New quiz</a>{% endif %}
+</div>
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search quizzes…" %}
+
+{% if quiz_list %}
+<div class="sc-card-grid">
+  {% for quiz in quiz_list %}
+  <article class="sc-card">
+    <div class="sc-card__body">
+      <h2 class="sc-card__title"><a href="{% url 'education:quiz_detail' slug=quiz.slug %}">{{ quiz.title }}</a></h2>
+      {% if quiz.description %}<p class="sc-card__text">{{ quiz.description|truncatewords:25 }}</p>{% endif %}
+      <p class="sc-card__meta">Passing score: {{ quiz.passing_score }}%</p>
+    </div>
+    <div class="sc-card__footer">
+      <a href="{% url 'education:quiz_detail' slug=quiz.slug %}" class="sc-btn sc-btn--secondary sc-btn--sm">View</a>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+{% url 'education:article_list' as cta_url %}
+{% include "includes/_empty_state.html" with icon="🧠" headline="No quizzes yet." message="Test your knowledge with quizzes from learning content." cta_url=cta_url cta_label="Explore articles" %}
+{% endif %}
+{% endblock %}

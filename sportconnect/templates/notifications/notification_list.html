@@ -1,0 +1,58 @@
+{% extends "layouts/dashboard.html" %}
+{% load core_tags %}
+{% block title %}Notifications – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <h1>🔔 Notifications
+    {% if unread_count %}<span class="sc-badge sc-badge--primary sc-notif-badge">{{ unread_count }}</span>{% endif %}
+  </h1>
+  <div class="sc-row">
+    {% if unread_count %}
+    <form method="post" action="{% url 'notifications:notification_mark_all_read' %}">
+      {% csrf_token %}
+      <button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">✓ Mark all read</button>
+    </form>
+    {% endif %}
+    <a href="{% url 'notifications:notificationpreference_update' %}" class="sc-btn sc-btn--text sc-btn--sm">⚙️ Preferences</a>
+  </div>
+</div>
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search notifications…" %}
+{% include "includes/_status_tabs.html" %}
+
+{% if notification_list %}
+<div class="sc-card">
+  <ul class="sc-list--plain">
+    {% for notification in notification_list %}
+    <li class="sc-item-row sc-item-row--top sc-item-row--between{% if not notification.is_read %} sc-notif-item--unread{% endif %}">
+      <div class="sc-flex-1 sc-min-w-0">
+        <a href="{% url 'notifications:notification_detail' notification.public_id %}" class="sc-notif-link{% if not notification.is_read %} sc-notif-link--unread{% else %} sc-notif-link--read{% endif %}">
+          <span class="sc-status sc-status--draft sc-step-index">{{ notification.get_kind_display }}</span>
+          {{ notification.title }}
+        </a>
+        {% if notification.body %}
+        <p class="sc-text--sm sc-text--muted sc-mt-02">{{ notification.body|truncatewords:20 }}</p>
+        {% endif %}
+        <p class="sc-text--sm sc-text--muted sc-mt-02">
+          {% if notification.actor %}{{ notification.actor|display_name }} · {% endif %}
+          {{ notification.created_at|time_ago }}
+        </p>
+      </div>
+      {% if not notification.is_read %}
+      <form method="post" action="{% url 'notifications:notification_mark_read' notification.public_id %}" class="sc-notif-action">
+        {% csrf_token %}
+        <button type="submit" class="sc-btn sc-btn--text sc-btn--sm" title="Mark as read">●</button>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+
+{% include 'includes/_pagination.html' %}
+
+{% else %}
+{% url 'discovery:feed' as cta_url %}
+{% include "includes/_empty_state.html" with icon="🔔" headline="You're all caught up!" message="No new notifications." cta_url=cta_url cta_label="Explore the feed" %}
+{% endif %}
+{% endblock %}

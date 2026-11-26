@@ -1,0 +1,18 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}Send encouragement – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'posts:post_list' as ph_url %}
+{% include "includes/_page_header.html" with back_url=ph_url back_label="Posts" title="💪 Send encouragement" %}
+<div class="sc-card sc-card--form sc-max-w-sm" >
+  <form method="post" class="sc-form">
+    {% csrf_token %}
+    {% if 'post' in request.GET %}<input type="hidden" name="target_post" value="{{ request.GET.post }}">{% endif %}
+    {% include "includes/_form_fields.html" %}
+    <div class="sc-form__actions">
+      <button type="submit" class="sc-btn sc-btn--primary">Send</button>
+      <a href="{% url 'posts:encouragement_inbox' %}" class="sc-btn sc-btn--secondary">Inbox</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

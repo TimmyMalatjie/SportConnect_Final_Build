@@ -1,0 +1,38 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+
+{% block title %}Invoices - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+
+{% include "includes/_page_header.html" with title="Invoices" subtitle="Invoices issued to or by you." %}
+
+{% include "includes/_status_tabs.html" %}
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search invoices…" %}
+
+{% if invoice_list %}
+<div class="sc-table-responsive">
+  <table class="sc-table">
+    <thead>
+      <tr><th>Invoice</th><th>Billed to</th><th>Status</th><th>Total</th><th>Issued</th><th>Due</th></tr>
+    </thead>
+    <tbody>
+      {% for invoice in invoice_list %}
+      <tr>
+        <td><a href="{% url 'payments:invoice_detail' invoice.public_id %}">{{ invoice }}</a></td>
+        <td>{{ invoice.billed_to|display_name }}</td>
+        <td>{{ invoice.get_status_display }}</td>
+        <td>{{ invoice.total_amount }} {{ invoice.currency_code }}</td>
+        <td>{% if invoice.issued_on %}{{ invoice.issued_on|sc_date }}{% else %}—{% endif %}</td>
+        <td>{% if invoice.due_on %}{{ invoice.due_on|sc_date }}{% else %}—{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% url 'payments:payment_list' as cta_url %}
+{% include "includes/_empty_state.html" with icon="🧾" headline="No invoices yet." message="Invoices for bookings, subscriptions and services will appear here." cta_url=cta_url cta_label="View payments" %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,172 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Wearable Data - SportConnect{% endblock %}
+{% block dashboard_content %}
+{% url 'wearables:wearableconnection_list' as ph_url %}
+{% include "includes/_page_header.html" with title="Wearable and health sync" subtitle="Activity, sleep, recovery, nutrition and training signals." action_url=ph_url action_label="Manage devices" action_class="sc-btn--primary" %}
+
+<section class="sc-card-grid">
+  {% for connection in connections %}
+  <article class="sc-card">
+    <div class="sc-card__body">
+      <h2 class="sc-card__title">{{ connection.get_provider_display }}</h2>
+      <p class="sc-card__meta">{{ connection.get_status_display }}</p>
+      <p class="sc-text--sm">{% if connection.last_synced_at %}Synced {{ connection.last_synced_at|sc_datetime }}{% else %}Never synced{% endif %}</p>
+    </div>
+  </article>
+  {% empty %}
+  <div class="sc-empty-state">
+    {% include "includes/_empty_state.html" with message="No wearable platforms connected." %}
+    <a href="{% url 'wearables:wearableconnection_list' %}" class="sc-btn sc-btn--primary">Connect a device</a>
+  </div>
+  {% endfor %}
+</section>
+
+<section class="sc-section">
+  <h2>Imported workouts</h2>
+  {% for activity in activities %}
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <h3 class="sc-card__title">{{ activity.name|default:activity.activity_type }}</h3>
+      <p class="sc-card__meta">{{ activity.connection.get_provider_display }} · {{ activity.started_at|sc_datetime }}</p>
+      <p>
+        {% if activity.duration_seconds %}{{ activity.duration_seconds|divisibleby:60|yesno:"" }} {{ activity.duration_seconds|floatformat:0 }} seconds{% endif %}
+        {% if activity.distance_m %} · {{ activity.distance_m }} m{% endif %}
+        {% if activity.calories %} · {{ activity.calories }} kcal{% endif %}
+      </p>
+      {% if activity.average_heart_rate or activity.max_heart_rate %}
+      <p class="sc-text--sm">Heart rate{% if activity.average_heart_rate %}: avg {{ activity.average_heart_rate }} bpm{% endif %}{% if activity.max_heart_rate %}, max {{ activity.max_heart_rate }} bpm{% endif %}</p>
+      {% endif %}
+      {% if activity.gps_route %}<p class="sc-text--sm">GPS route data available</p>{% endif %}
+    </div>
+  </div>
+  {% empty %}<p class="sc-empty-state">No workouts imported. <a href="{% url 'wearables:wearableconnection_list' %}">Connect a device</a> or <a href="{% url 'wearables:wearablesyncrun_list' %}">run a sync</a>.</p>{% endfor %}
+</section>
+
+<section class="sc-section">
+  <h2>Daily activity <a href="{% url 'wearables:dailyactivitysummary_create' %}" class="sc-btn sc-btn--secondary sc-btn--sm">+ Add</a></h2>
+  {% if daily_activity %}
+  <canvas id="stepsChart" height="80"></canvas>
+  <canvas id="activeMinutesChart" height="80"></canvas>
+  <canvas id="distanceChart" height="80"></canvas>
+  <canvas id="caloriesChart" height="80"></canvas>
+  {% endif %}
+  {% for summary in daily_activity %}
+  <p class="sc-text--sm">{{ summary.date|sc_date }} — {{ summary.steps }} steps · {{ summary.active_minutes }} active minutes · {{ summary.distance_m }} m · {{ summary.calories }} kcal
+    <a href="{% url 'wearables:dailyactivitysummary_update' pk=summary.pk %}">edit</a> ·
+    <a href="{% url 'wearables:dailyactivitysummary_delete' pk=summary.pk %}">delete</a></p>
+  {% empty %}<p class="sc-empty-state">No daily activity summaries. <a href="{% url 'wearables:dailyactivitysummary_create' %}">Add one manually</a>.</p>{% endfor %}
+</section>
+
+<section class="sc-section">
+  <h2>Sleep and recovery
+    <a href="{% url 'wearables:sleeprecord_create' %}" class="sc-btn sc-btn--secondary sc-btn--sm">+ Sleep</a>
+    <a href="{% url 'wearables:recoverymetric_create' %}" class="sc-btn sc-btn--secondary sc-btn--sm">+ Recovery</a>
+  </h2>
+  {% if sleep_records %}<canvas id="sleepChart" height="80"></canvas>{% endif %}
+  {% if sleep_records %}<canvas id="sleepQualityChart" height="80"></canvas>{% endif %}
+  {% if recovery_metrics %}<canvas id="recoveryChart" height="80"></canvas>{% endif %}
+  {% for sleep in sleep_records %}
+  <p class="sc-text--sm">{{ sleep.recorded_on|sc_date }} — {{ sleep.duration_minutes|default:"—" }} minutes{% if sleep.quality %} · quality {{ sleep.quality }}/100{% endif %}
+    <a href="{% url 'wearables:sleeprecord_update' pk=sleep.pk %}">edit</a> ·
+    <a href="{% url 'wearables:sleeprecord_delete' pk=sleep.pk %}">delete</a></p>
+  {% empty %}<p class="sc-empty-state">No sleep records. <a href="{% url 'wearables:sleeprecord_create' %}">Add one manually</a>.</p>{% endfor %}
+  {% for metric in recovery_metrics %}
+  <p class="sc-text--sm">{{ metric.recorded_on|sc_date }} — {{ metric.metric }}: {{ metric.value }} {{ metric.unit }}
+    <a href="{% url 'wearables:recoverymetric_update' pk=metric.pk %}">edit</a> ·
+    <a href="{% url 'wearables:recoverymetric_delete' pk=metric.pk %}">delete</a></p>
+  {% empty %}<p class="sc-empty-state">No recovery metrics. <a href="{% url 'wearables:recoverymetric_create' %}">Add one manually</a>.</p>{% endfor %}
+</section>
+
+<section class="sc-section">
+  <h2>Nutrition and hydration <a href="{% url 'wearables:nutritionlogentry_create' %}" class="sc-btn sc-btn--secondary sc-btn--sm">+ Add</a></h2>
+  {% for entry in nutrition_entries %}
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <h3 class="sc-card__title">{{ entry.get_meal_type_display }} · {{ entry.logged_on|sc_date }}
+        <a href="{% url 'wearables:nutritionlogentry_update' pk=entry.pk %}" class="sc-text--sm">edit</a> ·
+        <a href="{% url 'wearables:nutritionlogentry_delete' pk=entry.pk %}" class="sc-text--sm">delete</a></h3>
+      <p>{{ entry.description }}</p>
+      {% if entry.calories %}<p class="sc-card__meta">{{ entry.calories }} kcal{% if entry.protein_g %} · {{ entry.protein_g }} g protein{% endif %}{% if entry.carbohydrate_g %} · {{ entry.carbohydrate_g }} g carbs{% endif %}{% if entry.fat_g %} · {{ entry.fat_g }} g fat{% endif %}</p>{% endif %}
+    </div>
+  </div>
+  {% empty %}<p class="sc-empty-state">No nutrition records. <a href="{% url 'wearables:nutritionlogentry_create' %}">Add one manually</a>.</p>{% endfor %}
+</section>
+
+<section class="sc-section">
+  <h2>Sync history</h2>
+  {% for run in sync_runs %}
+  <p class="sc-text--sm">{{ run.connection.get_provider_display }} · {{ run.get_status_display }} · {{ run.activities_imported }} activities · {{ run.created_at|sc_datetime }}</p>
+  {% empty %}<p class="sc-empty-state">No sync history. <a href="{% url 'wearables:wearablesyncrun_list' %}">View sync runs</a>.</p>{% endfor %}
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+function scC(n){return getComputedStyle(document.documentElement).getPropertyValue("--sc-chart-"+n).trim();}
+(function () {
+  var data = {{ chart_data|safe }};
+  function lineChart(id, labels, values, label, color) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    new Chart(el, {
+      type: "line",
+      data: { labels: labels, datasets: [{ label: label, data: values, borderColor: color, tension: 0.3, fill: false }] },
+      options: { responsive: true }
+    });
+  }
+  if (data.daily_activity && data.daily_activity.length) {
+    var da = data.daily_activity;
+    lineChart("stepsChart", da.map(function (d) { return d.date; }), da.map(function (d) { return d.steps; }), "Steps", scC(1));
+    lineChart("activeMinutesChart", da.map(function (d) { return d.date; }), da.map(function (d) { return d.active_minutes; }), "Active minutes", scC(3));
+    lineChart("distanceChart", da.map(function (d) { return d.date; }), da.map(function (d) { return Math.round((d.distance_m || 0) / 100) / 10; }), "Distance (km)", scC(6));
+    var calEl = document.getElementById("caloriesChart");
+    if (calEl) {
+      new Chart(calEl, {
+        type: "bar",
+        data: { labels: da.map(function (d) { return d.date; }), datasets: [{ label: "Calories", data: da.map(function (d) { return d.calories; }), backgroundColor: scC(3) }] },
+        options: { responsive: true }
+      });
+    }
+  }
+  if (data.sleep && data.sleep.length) {
+    lineChart("sleepChart", data.sleep.map(function (d) { return d.date; }), data.sleep.map(function (d) { return d.minutes; }), "Sleep (min)", scC(4));
+    var qualityCounts = {};
+    data.sleep.forEach(function (d) {
+      if (d.quality != null) { qualityCounts[d.quality] = (qualityCounts[d.quality] || 0) + 1; }
+    });
+    var qLabels = Object.keys(qualityCounts).sort();
+    var qEl = document.getElementById("sleepQualityChart");
+    if (qEl && qLabels.length) {
+      new Chart(qEl, {
+        type: "doughnut",
+        data: {
+          labels: qLabels.map(function (q) { return "Quality " + q; }),
+          datasets: [{ data: qLabels.map(function (q) { return qualityCounts[q]; }), backgroundColor: [scC(2), scC(1), scC(6), scC(3), scC(4), scC(5)] }]
+        },
+        options: { responsive: true }
+      });
+    }
+  }
+  if (data.recovery && data.recovery.length) {
+    var byMetric = {};
+    data.recovery.forEach(function (r) {
+      (byMetric[r.metric] = byMetric[r.metric] || { labels: [], values: [] });
+      byMetric[r.metric].labels.push(r.date);
+      byMetric[r.metric].values.push(r.value);
+    });
+    var el = document.getElementById("recoveryChart");
+    if (el) {
+      var datasets = Object.keys(byMetric).map(function (name, i) {
+        var colors = [scC(2), scC(5), scC(6), scC(4)];
+        return { label: name, data: byMetric[name].values, borderColor: colors[i % colors.length], tension: 0.3, fill: false };
+      });
+      new Chart(el, {
+        type: "line",
+        data: { labels: byMetric[Object.keys(byMetric)[0]].labels, datasets: datasets },
+        options: { responsive: true }
+      });
+    }
+  }
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends "layouts/dashboard.html" %}
+{% load core_tags %}
+{% block title %}Messages – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <h1>💬 Messages</h1>
+  <div class="sc-row">
+    <a href="{% url 'messaging:message_search' %}" class="sc-btn sc-btn--secondary sc-btn--sm">🔍 Search</a>
+    <a href="{% url 'messaging:messagerequest_list' %}" class="sc-btn sc-btn--secondary sc-btn--sm">📥 Requests{% if pending_message_request_count %} ({{ pending_message_request_count }}){% endif %}</a>
+    <a href="{% url 'messaging:group_conversation_create' %}" class="sc-btn sc-btn--secondary sc-btn--sm">👥 New Group</a>
+    <a href="{% url 'messaging:conversation_create' %}" class="sc-btn sc-btn--primary sc-btn--sm">✉️ New Message</a>
+  </div>
+</div>
+
+{% include "includes/_search_bar.html" with q=q placeholder="Search conversations…" %}
+
+<div class="sc-tabs sc-mb-1">
+  <a href="{% url 'messaging:conversation_list' %}" class="sc-tab {% if not show_archived %}sc-tab--active{% endif %}">Chats</a>
+  <a href="{% url 'messaging:conversation_list' %}?filter=archived" class="sc-tab {% if show_archived %}sc-tab--active{% endif %}">Archived</a>
+</div>
+
+{% if conversation_rows %}
+<div class="sc-card">
+  <ul class="sc-list--plain">
+    {% for row in conversation_rows %}
+    {% with conversation=row.conversation other=row.other %}
+    <li class="sc-border-b">
+      <a href="{{ conversation.get_absolute_url }}" class="sc-link-row">
+        <div class="sc-avatar sc-avatar--sm sc-avatar--placeholder">
+          {% if other %}{{ other.user.get_short_name|first|upper }}{% elif conversation.kind == "group" %}#{{ conversation.title|first|upper|default:"?" }}{% else %}?{% endif %}
+        </div>
+        <div class="sc-flex-1 sc-min-w-0">
+          <p class="sc-text-bold-m0">
+            {% if row.mine.is_pinned %}📌 {% endif %}{% if row.mine.is_muted %}🔇 {% endif %}
+            {% if conversation.kind == "group" and conversation.title %}
+              {{ conversation.title }}
+            {% elif other %}
+              {{ other.user|display_name }}
+            {% else %}
+              Conversation
+            {% endif %}
+            {% if row.unread_count %}<span class="sc-badge sc-badge--primary sc-badge--xs">{{ row.unread_count }}</span>{% endif %}
+          </p>
+          {% if row.last_message %}
+          <p class="sc-text--sm sc-text--muted sc-m-0 sc-truncate">
+            {% if conversation.kind == "group" %}{{ row.last_message.sender.get_short_name }}: {% endif %}{{ row.last_message.preview|truncatechars:60 }}
+          </p>
+          {% endif %}
+          <p class="sc-text--sm sc-text--muted sc-m-0">{{ conversation.updated_at|time_ago }}</p>
+        </div>
+        <span class="sc-status sc-status--draft sc-badge--xs sc-flex-shrink-0">{{ conversation.get_kind_display }}</span>
+      </a>
+      <div class="sc-row sc-flex--wrap sc-gap-1 sc-pt-1">
+        <form method="post" action="{% url 'messaging:conversation_flag' conversation.public_id %}" class="sc-inline">
+          {% csrf_token %}
+          <input type="hidden" name="flag" value="is_pinned">
+          <input type="hidden" name="value" value="{% if row.mine.is_pinned %}0{% else %}1{% endif %}">
+          <button type="submit" class="sc-btn sc-btn--ghost sc-btn--xs">{% if row.mine.is_pinned %}Unpin{% else %}Pin{% endif %}</button>
+        </form>
+        <form method="post" action="{% url 'messaging:conversation_flag' conversation.public_id %}" class="sc-inline">
+          {% csrf_token %}
+          <input type="hidden" name="flag" value="is_muted">
+          <input type="hidden" name="value" value="{% if row.mine.is_muted %}0{% else %}1{% endif %}">
+          <button type="submit" class="sc-btn sc-btn--ghost sc-btn--xs">{% if row.mine.is_muted %}Unmute{% else %}Mute{% endif %}</button>
+        </form>
+        <form method="post" action="{% url 'messaging:conversation_flag' conversation.public_id %}" class="sc-inline">
+          {% csrf_token %}
+          <input type="hidden" name="flag" value="is_archived">
+          <input type="hidden" name="value" value="{% if row.mine.is_archived %}0{% else %}1{% endif %}">
+          <button type="submit" class="sc-btn sc-btn--ghost sc-btn--xs">{% if row.mine.is_archived %}Unarchive{% else %}Archive{% endif %}</button>
+        </form>
+      </div>
+    </li>
+    {% endwith %}
+    {% endfor %}
+  </ul>
+</div>
+
+{% include 'includes/_pagination.html' %}
+
+{% else %}
+{% url 'messaging:conversation_create' as cta_url %}
+{% include "includes/_empty_state.html" with icon="💬" headline="No conversations yet." message="Start a private chat with athletes, coaches and teammates." cta_url=cta_url cta_label="Start a new message" %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}Add sponsorship – {{ object.name }} - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <a href="{{ object.get_absolute_url }}" class="sc-link--back">&larr; {{ object.name }}</a>
+  <h1>Add sponsorship</h1>
+</div>
+<div class="sc-card sc-card--form sc-max-w-md" >
+  <form method="post" class="sc-form">
+    {% csrf_token %}
+    <input type="hidden" name="object_type" value="{{ object_type }}">
+    <input type="hidden" name="object_id" value="{{ object_id }}">
+    {% include "includes/_form_fields.html" %}
+    <div class="sc-form__actions">
+      <button type="submit" class="sc-btn sc-btn--primary">Save</button>
+      <a href="{{ object.get_absolute_url }}" class="sc-btn sc-btn--secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

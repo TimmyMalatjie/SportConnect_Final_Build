@@ -1,0 +1,47 @@
+﻿from django.urls import path
+
+from . import views
+
+app_name = "education"
+
+urlpatterns = [
+    path("news/", views.news_list, name="news_list"),
+    path("learning/", views.learning_hub, name="learning_hub"),
+    path("articles/", views.article_list, name="article_list"),
+    path("articles/new/", views.article_create, name="article_create"),
+    path("articles/<slug:slug>/", views.article_detail, name="article_detail"),
+    path("articles/<slug:slug>/comment/", views.article_comment, name="article_comment"),
+    path("articles/<slug:slug>/edit/", views.article_update, name="article_update"),
+    path("articles/<slug:slug>/delete/", views.article_delete, name="article_delete"),
+    path("learning-paths/", views.learningpath_list, name="learningpath_list"),
+    path("learning-paths/new/", views.learningpath_create, name="learningpath_create"),
+    path("learning-paths/<slug:slug>/", views.learningpath_detail, name="learningpath_detail"),
+    path("learning-paths/<slug:slug>/enroll/", views.learningpath_enroll, name="learningpath_enroll"),
+    path("learning-paths/<slug:slug>/steps/<int:step_id>/toggle/", views.learningpathstep_toggle, name="learningpathstep_toggle"),
+    path("learning-paths/<slug:slug>/edit/", views.learningpath_update, name="learningpath_update"),
+    path("learning-paths/<slug:slug>/delete/", views.learningpath_delete, name="learningpath_delete"),
+    path("learning-paths/<slug:slug>/steps/new/", views.learningpathstep_create, name="learningpathstep_create"),
+    path("learning-paths/<slug:slug>/steps/<int:step_id>/edit/", views.learningpathstep_update, name="learningpathstep_update"),
+    path("learning-paths/<slug:slug>/steps/<int:step_id>/delete/", views.learningpathstep_delete, name="learningpathstep_delete"),
+    path("bookmarks/", views.bookmark_list, name="bookmark_list"),
+    path("bookmarks/toggle/", views.bookmark_toggle, name="bookmark_toggle"),
+    path("quizzes/", views.quiz_list, name="quiz_list"),
+    path("quizzes/new/", views.quiz_create, name="quiz_create"),
+    path("quizzes/<slug:slug>/", views.quiz_detail, name="quiz_detail"),
+    path("quizzes/<slug:slug>/edit/", views.quiz_update, name="quiz_update"),
+    path("quizzes/<slug:slug>/delete/", views.quiz_delete, name="quiz_delete"),
+    path("quizzes/<slug:slug>/take/", views.quiz_take, name="quiz_take"),
+    path("quizzes/<slug:slug>/questions/new/", views.quizquestion_create, name="quizquestion_create"),
+    path("quizzes/<slug:slug>/questions/<int:question_id>/edit/", views.quizquestion_update, name="quizquestion_update"),
+    path("quizzes/<slug:slug>/questions/<int:question_id>/delete/", views.quizquestion_delete, name="quizquestion_delete"),
+    path("quizzes/<slug:slug>/questions/<int:question_id>/choices/new/", views.quizchoice_create, name="quizchoice_create"),
+    path("quizzes/<slug:slug>/questions/<int:question_id>/choices/<int:choice_id>/edit/", views.quizchoice_update, name="quizchoice_update"),
+    path("quizzes/<slug:slug>/questions/<int:question_id>/choices/<int:choice_id>/delete/", views.quizchoice_delete, name="quizchoice_delete"),
+    path("collections/", views.collection_list, name="collection_list"),
+    path("collections/new/", views.collection_create, name="collection_create"),
+    path("collections/<int:pk>/", views.collection_detail, name="collection_detail"),
+    path("collections/<int:pk>/edit/", views.collection_update, name="collection_update"),
+    path("collections/<int:pk>/delete/", views.collection_delete, name="collection_delete"),
+    path("collections/<int:pk>/items/add/", views.collection_add_item, name="collection_add_item"),
+    path("collections/<int:pk>/items/<int:item_id>/remove/", views.collection_remove_item, name="collection_remove_item"),
+]

@@ -1,0 +1,67 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}{{ suburb.name }} - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <a href="{% url 'locations:city_detail' suburb.city.pk %}" class="sc-link--back">&larr; Back to {{ suburb.city.name }}</a>
+  <h1>{{ suburb.name }}</h1>
+  {% if user.is_staff %}
+  <div class="sc-row">
+    <a href="{% url 'locations:suburb_update' suburb.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit suburb</a>
+    <a href="{% url 'locations:suburb_delete' suburb.pk %}" class="sc-btn sc-btn--danger sc-btn--sm">Delete suburb</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <p><strong>City:</strong> {{ suburb.city.name }}</p>
+    <p><strong>Province:</strong>
+      <a href="{% url 'locations:province_detail' suburb.city.province.pk %}">{{ suburb.city.province.name }}</a>
+    </p>
+    <a href="{% url 'locations:map_explorer' %}?city={{ suburb.city.name|urlencode }}&amp;suburb={{ suburb.name|urlencode }}" class="sc-btn sc-btn--secondary sc-btn--sm">Explore this neighborhood</a>
+  </div>
+</div>
+
+<section class="sc-section">
+  <h2>Neighborhood safety</h2>
+  {% if average_area_safety %}<p>Average community rating: <strong>{{ average_area_safety|floatformat:1 }}/5</strong></p>{% endif %}
+  {% if user.is_authenticated %}
+  <div class="sc-card sc-card--form sc-mb-2" >
+    <form method="post" action="{% url 'locations:area_safety_rating' suburb.pk %}" class="sc-form">
+      {% csrf_token %}
+      <div class="sc-form__group"><label class="sc-label">Safety rating{% if has_area_safety_rating %} (updates your previous rating){% endif %}</label>{{ area_safety_form.rating }}</div>
+      <div class="sc-form__group">{{ area_safety_form.comment.label_tag }}{{ area_safety_form.comment }}</div>
+      <button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Save area rating</button>
+    </form>
+  </div>
+  {% endif %}
+  {% for report in area_safety_ratings %}
+  <div class="sc-card"><div class="sc-card__body">
+    <p><strong>{{ report.rating }}/5</strong> · {{ report.user.username }}</p>
+    {% if report.comment %}<p>{{ report.comment }}</p>{% endif %}
+  </div></div>
+  {% empty %}{% include "includes/_empty_state.html" with message="No community safety ratings yet." %}{% endfor %}
+</section>
+
+<section class="sc-section">
+  <h2>Neighborhood Hubs</h2>
+  {% for community in communities %}
+  <div class="sc-card">
+    <div class="sc-card__body"><h3 class="sc-card__title">{{ community.name }}</h3></div>
+    <div class="sc-card__footer"><a href="{% url 'communities:community_detail' community.slug %}" class="sc-btn sc-btn--primary sc-btn--sm">View Hub</a></div>
+  </div>
+  {% empty %}{% include "includes/_empty_state.html" with message="No neighborhood hubs have been created." %}{% endfor %}
+</section>
+
+<section class="sc-section">
+  <h2>Training Venues</h2>
+  {% for venue in venues %}
+  <div class="sc-card">
+    <div class="sc-card__body"><h3 class="sc-card__title">{{ venue.name }}</h3></div>
+    <div class="sc-card__footer"><a href="{% url 'locations:venue_detail' venue.pk %}" class="sc-btn sc-btn--text sc-btn--sm">View</a></div>
+  </div>
+  {% empty %}{% include "includes/_empty_state.html" with message="No venues registered in this suburb." %}{% endfor %}
+</section>
+{% endblock %}

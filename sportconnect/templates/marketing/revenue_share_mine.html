@@ -1,0 +1,70 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}My earnings – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+
+{% include "includes/_page_header.html" with title="My earnings" %}
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search earnings…" %}
+
+{% if revenueshare_list %}
+<div class="sc-card sc-mb-2" >
+  <div class="sc-card__body">
+    <h3>Earnings by period</h3>
+    <canvas id="earningsChart" height="80"></canvas>
+  </div>
+</div>
+{% endif %}
+
+{% if revenueshare_list %}
+<div class="sc-card">
+  <table class="sc-table">
+    <thead>
+      <tr>
+        <th>Period</th>
+        <th>Amount</th>
+        <th>Status</th>
+        <th>Paid at</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in revenueshare_list %}
+      <tr>
+        <td class="sc-text--sm">{{ s.period_start|sc_date }} – {{ s.period_end|sc_date }}</td>
+        <td>{{ s.amount }} {{ s.currency_code }}</td>
+        <td><span class="sc-status sc-status--{{ s.status }}">{{ s.get_status_display }}</span></td>
+        <td class="sc-text--sm sc-text--muted">{% if s.paid_at %}{{ s.paid_at|sc_date }}{% else %}—{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+<div class="sc-empty-state">
+  <p>No earnings recorded yet.</p>
+  <a href="{% url 'marketing:adplacement_submit' %}" class="sc-btn sc-btn--primary">Advertise with us</a>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+function scC(n){return getComputedStyle(document.documentElement).getPropertyValue("--sc-chart-"+n).trim();}
+(function () {
+  var data = {{ earnings_chart|default:"null" }};
+  var el = document.getElementById("earningsChart");
+  if (data && el) {
+    new Chart(el, {
+      type: "bar",
+      data: {
+        labels: data.labels,
+        datasets: [{ label: "Earnings", data: data.amounts, backgroundColor: scC(2) }]
+      },
+      options: { responsive: true, plugins: { legend: { display: false } } }
+    });
+  }
+})();
+</script>
+{% endblock %}

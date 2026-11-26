@@ -1,0 +1,55 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}Connection Requests – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+
+{% include "includes/_page_header.html" with title="Connection Requests" %}
+
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search by name…" %}
+
+{% include "includes/_status_tabs.html" %}
+
+<section class="sc-section">
+  <h2>Received</h2>
+  {% for req in connectionrequest_list %}
+    {% if req.recipient == user and req.status == "pending" %}
+    <div class="sc-card">
+      <div class="sc-card__body">
+        <p><strong>{{ req.sender.username }}</strong>{% if req.message %}: {{ req.message }}{% endif %}</p>
+      </div>
+      <div class="sc-card__footer">
+        <form class="sc-inline" method="post" action="{% url 'connections:connectionrequest_respond' req.pk 'accept' %}">
+          {% csrf_token %}<button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Accept</button>
+        </form>
+        <form class="sc-inline" method="post" action="{% url 'connections:connectionrequest_respond' req.pk 'decline' %}">
+          {% csrf_token %}<button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">Decline</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  {% empty %}
+  {% url 'connections:purpose' as cta_url %}
+  {% include "includes/_empty_state.html" with icon="📨" headline="No pending requests." message="When someone wants to connect with you, their request will appear here." cta_url=cta_url cta_label="Find people to connect with" %}
+  {% endfor %}
+</section>
+
+<section class="sc-section">
+  <h2>Sent</h2>
+  {% for req in connectionrequest_list %}
+    {% if req.sender == user %}
+    <div class="sc-card">
+      <div class="sc-card__body">
+        <p>To <strong>{{ req.recipient.username }}</strong> – <span class="sc-badge">{{ req.get_status_display }}</span></p>
+      </div>
+      {% if req.status == "pending" %}
+      <div class="sc-card__footer">
+        <form class="sc-inline" method="post" action="{% url 'connections:connectionrequest_respond' req.pk 'cancel' %}">
+          {% csrf_token %}<button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">Cancel</button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+  {% endfor %}
+</section>
+{% endblock %}

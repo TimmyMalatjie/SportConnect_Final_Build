@@ -1,0 +1,54 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Verification review queue - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+
+{% include "includes/_page_header.html" with title="Verification review queue" subtitle="Review submitted evidence and record a decision." %}
+
+{% if verificationrequest_list %}
+<div class="sc-card-grid">
+  {% for item in verificationrequest_list %}
+  <article class="sc-card">
+    <div class="sc-card__body">
+      <h2 class="sc-card__title">{{ item.get_kind_display }}</h2>
+      <p class="sc-card__text">{{ item.user|display_name }}</p>
+      <p class="sc-card__meta">Submitted {{ item.created_at|sc_datetime }}</p>
+
+      <h3>Evidence ({{ item.documents.count }})</h3>
+      {% if item.documents.all %}
+      <ul>
+        {% for document in item.documents.all %}
+        <li>
+          {{ document.document_type|default:"Evidence" }}
+          — <a href="{% url 'verification:verificationdocument_download' public_id=document.public_id %}">Download file</a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p>No evidence documents uploaded.</p>
+      {% endif %}
+
+      <form method="post" action="{% url 'verification:verification_review' public_id=item.public_id %}" class="sc-form">
+        {% csrf_token %}
+        <div class="sc-form__group">
+          <label for="review-action-{{ item.public_id }}">Decision</label>
+          <select id="review-action-{{ item.public_id }}" name="action" class="sc-input" required>
+            <option value="approve">Approve</option>
+            <option value="reject">Reject</option>
+          </select>
+        </div>
+        <div class="sc-form__group">
+          <label for="review-note-{{ item.public_id }}">Review note</label>
+          <textarea id="review-note-{{ item.public_id }}" name="note" rows="3" class="sc-input"></textarea>
+        </div>
+        <button type="submit" class="sc-btn sc-btn--primary">Save decision</button>
+      </form>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+{% include "includes/_empty_state.html" with icon="✅" headline="All caught up." message="No pending verification requests." %}
+{% endif %}
+{% endblock %}

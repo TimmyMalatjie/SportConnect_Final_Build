@@ -1,0 +1,1 @@
+Shared abstract building blocks only - no tables: TimeStampedModel, SoftDeleteModel, VisibilityModel, SeoModel, GeoTaggedModel, plus permissions mixins. Every app inherits from these; nothing else lives here.

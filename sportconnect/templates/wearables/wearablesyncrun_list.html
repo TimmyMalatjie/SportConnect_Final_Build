@@ -1,0 +1,50 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}Sync history - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <h1>Sync history</h1>
+    <p>Past sync runs from your connected wearable platforms.</p>
+  </div>
+  <div class="sc-row sc-flex--wrap">
+    <form method="post" action="{% url 'wearables:wearable_sync_all' %}">{% csrf_token %}
+      <button type="submit" class="sc-btn sc-btn--primary">Sync all devices</button>
+    </form>
+    <a href="{% url 'wearables:wearableconnection_list' %}" class="sc-btn sc-btn--secondary">Manage connections</a>
+    <a href="{% url 'wearables:dashboard' %}" class="sc-btn sc-btn--secondary">Health dashboard</a>
+  </div>
+</div>
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search sync runs…" %}
+{% include "includes/_status_tabs.html" %}
+
+{% if wearablesyncrun_list %}
+<div class="sc-table-responsive">
+  <table class="sc-table">
+    <thead>
+      <tr><th>Platform</th><th>Status</th><th>Started</th><th>Finished</th><th>Activities</th><th>Detail</th></tr>
+    </thead>
+    <tbody>
+      {% for run in wearablesyncrun_list %}
+      <tr>
+        <td>{{ run.connection.provider|title }}</td>
+        <td>{{ run.get_status_display }}</td>
+        <td>{% if run.started_at %}{{ run.started_at|date:"j M Y H:i" }}{% else %}—{% endif %}</td>
+        <td>{% if run.finished_at %}{{ run.finished_at|date:"j M Y H:i" }}{% else %}—{% endif %}</td>
+        <td>{{ run.activities_imported }}</td>
+        <td>
+          <a href="{% url 'wearables:wearableconnection_detail' pk=run.connection.pk %}" class="sc-link">Connection</a>
+          {% if run.error_message %}<br><span class="sc-text--sm sc-text-danger" >{{ run.error_message|truncatewords:10 }}</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include 'includes/_pagination.html' %}
+{% else %}
+{% url 'wearables:wearableconnection_list' as cta_url %}
+{% include "includes/_empty_state.html" with icon="🔄" headline="No sync runs yet." message="Connect a device and sync to import your activities, sleep and recovery metrics." cta_url=cta_url cta_label="Connect a device" %}
+{% endif %}
+{% endblock %}

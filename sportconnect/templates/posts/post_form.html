@@ -1,0 +1,159 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}{% if object %}Edit Post{% else %}New Post{% endif %} – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <a href="{% url 'posts:content_studio' %}" class="sc-link--back">← Content studio</a>
+  <h1>{% if object %}Edit Post{% else %}New Post{% endif %}</h1>
+</div>
+
+<div class="sc-card sc-card--form">
+  <form method="post" enctype="multipart/form-data" class="sc-form"
+        data-autosave-url="{% url 'posts:post_autosave' %}"
+        data-update-url="{% if object %}{% url 'posts:post_update' object.pk %}{% else %}{% url 'posts:post_update' 0 %}{% endif %}"
+        data-post-id="{{ object.pk|default:'' }}"
+        data-autosave-enabled="{% if not object or object.status == 'draft' %}true{% else %}false{% endif %}">
+    {% csrf_token %}
+    {% include "includes/_form_fields.html" %}
+    <div class="sc-form__actions">
+      <button type="submit" class="sc-btn sc-btn--primary">{% if object %}Save Changes{% else %}Publish{% endif %}</button>
+      <a href="{% url 'posts:content_studio' %}" class="sc-btn sc-btn--secondary">Cancel</a>
+    </div>
+    </form>
+    <p id="post-autosave-status" class="sc-text--sm sc-text--muted" aria-live="polite">Text and post details autosave for drafts; selected files upload when you save.</p>
+  </div>
+
+  <section class="sc-card sc-mt-2" aria-labelledby="post-seo-title" >
+    <div class="sc-card__body">
+      <h2 class="sc-card__title" id="post-seo-title">SEO score: {{ seo_analysis.score }}%</h2>
+      <progress value="{{ seo_analysis.score }}" max="100" aria-label="Post SEO score">{{ seo_analysis.score }}%</progress>
+      <ul class="sc-list sc-mt-075">
+        {% for check in seo_analysis.checks %}
+        <li>{% if check.passed %}✓{% else %}○{% endif %} {{ check.label }}{% if not check.passed %} — {{ check.tip }}{% endif %}</li>
+        {% endfor %}
+      </ul>
+      {% if seo_analysis.keyword_suggestions %}
+      <p class="sc-text--sm sc-mt-075"><strong>Keyword ideas:</strong>
+        {% for keyword in seo_analysis.keyword_suggestions %}{{ keyword }}{% if not forloop.last %}, {% endif %}{% endfor %}
+      </p>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if media_items %}
+  <div class="sc-card sc-mt-2" >
+    <div class="sc-card__body">
+      <h3 class="sc-card__title">Attached media</h3>
+      <div class="sc-d-flex sc-gap-075 sc-flex--wrap">
+        {% for item in media_items %}
+        <div class="sc-text--center" >
+          {% if item.media.is_image %}<img class="sc-media-thumb" src="{{ item.media.file.url }}" alt="">{% endif %}
+          <form class="sc-mt-025" method="post" action="{% url 'posts:post_media_delete' item.pk %}">{% csrf_token %}<button type="submit" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger" >Remove</button></form>
+          {% if item.media.is_image and other_media|length > 1 %}
+          <form class="sc-inline-form" method="post" action="{% url 'posts:post_media_pair' item.pk %}">
+            {% csrf_token %}
+            <select name="pair_with" class="sc-input sc-input--max110">
+              <option value="">Pair…</option>
+              {% for other in other_media %}{% if other.pk != item.pk %}<option value="{{ other.pk }}" {% if item.pair_with_id == other.pk %}selected{% endif %}>#{{ other.position }}</option>{% endif %}{% endfor %}
+            </select>
+            <button type="submit" class="sc-btn sc-btn--text sc-btn--sm">Set</button>
+          </form>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      <p class="sc-text--sm sc-text--muted sc-mt-1" >Pair two images to render them as a before/after comparison on the post.</p>
+    </div>
+  </div>
+  {% endif %}
+</div>
+<script>
+(() => {
+  const form = document.querySelector("form[data-autosave-url]");
+  const status = document.getElementById("post-autosave-status");
+  if (!form || form.dataset.autosaveEnabled !== "true") return;
+  const body = form.elements.namedItem("body");
+  const csrf = form.elements.namedItem("csrfmiddlewaretoken").value;
+  let timer;
+  let saving = false;
+  let queued = false;
+
+  const OFFLINE_KEY = "sc-post-draft-offline";
+
+  function saveOfflineDraft() {
+    try {
+      localStorage.setItem(OFFLINE_KEY, JSON.stringify({
+        body: body.value,
+        post_type: form.elements.namedItem("post_type")?.value || "",
+        saved_at: Date.now(),
+      }));
+    } catch (e) {}
+  }
+
+  function restoreOfflineDraft() {
+    try {
+      const raw = localStorage.getItem(OFFLINE_KEY);
+      if (!raw || body.value.trim() || form.dataset.postId) return;
+      const draft = JSON.parse(raw);
+      if (!draft.body || !draft.body.trim()) return;
+      if (!window.confirm("An unsent offline draft was found. Restore it?")) {
+        localStorage.removeItem(OFFLINE_KEY);
+        return;
+      }
+      body.value = draft.body;
+      const pt = form.elements.namedItem("post_type");
+      if (pt && draft.post_type) pt.value = draft.post_type;
+      status.textContent = "Offline draft restored.";
+    } catch (e) {}
+  }
+
+  async function saveDraft() {
+    if (saving) {
+      queued = true;
+      return;
+    }
+    if (!body.value.trim() && !form.dataset.postId) return;
+    saving = true;
+    status.textContent = "Saving draft…";
+    try {
+      const payload = new FormData(form);
+      payload.delete("media_files");
+      payload.set("post_id", form.dataset.postId);
+      payload.set("status", "draft");
+      const response = await fetch(form.dataset.autosaveUrl, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {"X-CSRFToken": csrf},
+        body: payload
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Draft could not be saved.");
+      localStorage.removeItem(OFFLINE_KEY);
+      form.dataset.postId = result.post_id;
+      form.action = form.dataset.updateUrl.replace("/0/edit/", `/${result.post_id}/edit/`);
+      status.textContent = "Draft saved.";
+    } catch (error) {
+      saveOfflineDraft();
+      status.textContent = (error.message || "Draft could not be saved.") + " — kept a local copy.";
+    } finally {
+      saving = false;
+      if (queued) {
+        queued = false;
+        saveDraft();
+      }
+    }
+  }
+
+  function scheduleSave() {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(saveDraft, 900);
+  }
+  for (const field of form.elements) {
+    if (field.type === "file" || field.type === "hidden" || field.type === "submit") continue;
+    field.addEventListener("input", scheduleSave);
+    field.addEventListener("change", scheduleSave);
+  }
+  restoreOfflineDraft();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends 'generic/confirm_delete.html' %}
+
+{% block title %}Delete Team - SportConnect{% endblock %}
+
+{% block heading %}Delete Team{% endblock %}
+{% block back_url %}{% url 'teams:team_detail' team.slug %}{% endblock %}
+{% block back_label %}Back to team{% endblock %}
+{% block warning_body %}<p>Deleting <strong>{{ team.name }}</strong> cannot be undone. Its roster and team records may also be removed.</p>{% endblock %}
+{% block confirm_label %}Delete team{% endblock %}
+{% block cancel_url %}{% url 'teams:team_detail' team.slug %}{% endblock %}

@@ -1,0 +1,30 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}My Services – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'bookings:service_create' as ph_url %}
+{% include "includes/_page_header.html" with title="My services" subtitle="Manage the services clients can book with you." action_url=ph_url action_label="Add service" action_class="sc-btn--primary" %}
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search services…" %}
+{% include "includes/_status_tabs.html" %}
+
+{% if service_list %}
+<div class="sc-card-grid">
+  {% for service in service_list %}
+  <article class="sc-card">
+    <div class="sc-card__body">
+      <h2 class="sc-card__title">{{ service.name }}</h2>
+      {% if service.description %}<p class="sc-card__text">{{ service.description|truncatewords:24 }}</p>{% endif %}
+      <p class="sc-card__meta">{{ service.duration_minutes }} minutes</p>
+      <p class="sc-card__meta">{{ service.booking_count }} booking{{ service.booking_count|pluralize }}</p>
+    </div>
+    <div class="sc-card__footer">
+      <a href="{% url 'bookings:service_update' pk=service.pk %}" class="sc-btn sc-btn--secondary">Edit</a>
+      <a href="{% url 'bookings:service_delete' pk=service.pk %}" class="sc-btn sc-btn--danger">Delete</a>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+{% include "includes/_empty_state.html" with icon="🛎" headline="No services yet." message="Add a service so clients can book sessions with you." cta_url=ph_url cta_label="Add your first service" %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends 'layouts/dashboard.html' %}
+{% block title %}Mentorships – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+
+{% include "includes/_page_header.html" with title="Mentorships" %}
+
+{% include "includes/_search_bar.html" with q=request.GET.q placeholder="Search by name…" %}
+
+{% include "includes/_status_tabs.html" %}
+
+{% for pairing in mentorshippairing_list %}
+<div class="sc-card">
+  <div class="sc-card__body">
+    {% if pairing.mentor == user %}
+    <p>You mentor <strong>{{ pairing.mentee.username }}</strong></p>
+    {% else %}
+    <p><strong>{{ pairing.mentor.username }}</strong> mentors you</p>
+    {% endif %}
+    <p class="sc-card__meta">
+      <span class="sc-badge">{{ pairing.get_status_display }}</span>
+      {% if pairing.focus %}&middot; {{ pairing.focus }}{% endif %}
+    </p>
+  </div>
+  {% if pairing.status != "ended" %}
+  <div class="sc-card__footer">
+    <form class="sc-inline" method="post" action="{% url 'connections:mentorshippairing_end' pairing.pk %}">
+      {% csrf_token %}<button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">End Mentorship</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+{% empty %}
+{% url 'connections:purpose' as cta_url %}
+{% include "includes/_empty_state.html" with icon="🎓" headline="No mentorships yet." message="Connect with experienced athletes and professionals to learn and grow." cta_url=cta_url cta_label="Find a mentor or mentee" %}
+{% endfor %}
+{% endblock %}

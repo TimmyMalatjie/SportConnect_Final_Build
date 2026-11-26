@@ -1,0 +1,67 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+{% block title %}Availability – {{ target|display_name }} - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <a href="{% url 'profiles:profile_detail' target.profile.slug %}" class="sc-link--back">&larr; Profile</a>
+  <h1>Weekly availability</h1>
+  <p class="sc-text--muted">{{ target|display_name }}</p>
+</div>
+
+<div class="sc-card">
+  <div class="sc-card__body">
+    <table class="sc-table">
+      <thead><tr><th>Day</th><th>Available</th></tr></thead>
+      <tbody>
+        {% for day in week_schedule %}
+        <tr>
+          <td>{{ day.label }}</td>
+          <td>
+            {% for rule in day.rules %}
+              {{ rule.start_time|time:"H:i" }}–{{ rule.end_time|time:"H:i" }}{% if not forloop.last %}, {% endif %}
+            {% empty %}
+              <span class="sc-text--muted">—</span>
+            {% endfor %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if upcoming %}
+<div class="sc-card sc-mt-2">
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Upcoming bookings</h2>
+    <table class="sc-table">
+      <thead><tr><th>When</th><th>Client</th><th>Service</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for booking in upcoming %}
+        <tr>
+          <td>{{ booking.starts_at|sc_datetime }}</td>
+          <td>{{ booking.owner|display_name }}</td>
+          <td>{{ booking.service.name }}</td>
+          <td><span class="sc-status sc-status--{{ booking.status }}">{{ booking.get_status_display }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% if exceptions %}
+<div class="sc-card sc-mt-2" >
+  <div class="sc-card__body">
+    <h2 class="sc-card__title">Upcoming exceptions</h2>
+    <ul>
+      {% for exc in exceptions %}
+      <li>{{ exc.starts_at|date:"D j M Y H:i" }} – {{ exc.ends_at|date:"H:i" }} · {{ exc.get_kind_display }}{% if exc.reason %} ({{ exc.reason }}){% endif %}</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

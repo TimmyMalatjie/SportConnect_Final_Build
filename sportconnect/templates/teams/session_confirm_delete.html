@@ -1,0 +1,10 @@
+{% extends 'generic/confirm_delete.html' %}
+
+{% block title %}Delete training session - {{ team.name }}{% endblock %}
+
+{% block heading %}Delete training session{% endblock %}
+{% block back_url %}{% url 'teams:session_list' slug=team.slug %}{% endblock %}
+{% block back_label %}Training sessions{% endblock %}
+{% block warning_body %}<p>Delete <strong>{{ session.title }}</strong>? Its attendance records will also be removed.</p>{% endblock %}
+{% block confirm_label %}Delete session{% endblock %}
+{% block cancel_url %}{% url 'teams:session_list' slug=team.slug %}{% endblock %}

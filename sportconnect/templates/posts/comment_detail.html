@@ -1,0 +1,32 @@
+{% extends "layouts/dashboard.html" %}
+{% load core_tags %}
+{% block title %}Comment – SportConnect{% endblock %}
+
+{% block dashboard_content %}
+{% url 'posts:comment_list' as ph_url %}
+{% include "includes/_page_header.html" with title="💬 Comment" action_url=ph_url action_label="← Back" action_class="sc-btn--text sc-btn--sm" %}
+
+<div class="sc-card sc-max-w-md" >
+  <div class="sc-card__header">
+    <div class="sc-flex sc-row--spaced">
+      {% include "includes/_avatar.html" with user=comment.author size='sm' %}
+      <div>
+        <p class="sc-text-bold-m0">{{ comment.author|display_name }}</p>
+        <p class="sc-text--sm sc-text--muted sc-m-0">{{ comment.created_at|sc_datetime }}</p>
+      </div>
+    </div>
+  </div>
+  <div class="sc-card__body">
+    <p class="sc-prewrap">{{ comment.body }}</p>
+    {% if comment.edited_at %}<p class="sc-text--sm sc-text--muted">edited</p>{% endif %}
+    {% if comment.author == user or user.is_staff %}
+    <p class="sc-row">
+      <a href="{% url 'posts:comment_update' comment.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">Edit</a>
+      <form method="post" action="{% url 'posts:comment_delete' comment.pk %}" onsubmit="return confirm('Delete this comment?')">
+        {% csrf_token %}<button type="submit" class="sc-btn sc-btn--danger sc-btn--sm">Delete</button>
+      </form>
+    </p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
