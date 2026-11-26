@@ -34,6 +34,14 @@ class Service(TimeStampedModel):
         max_digits=10, decimal_places=2, null=True, blank=True
     )
     rate_currency_code = models.CharField(max_length=3, default="ZAR", blank=True)
+    cancellation_fee_percent = models.PositiveSmallIntegerField(
+        default=0, help_text="Percent of the paid amount charged on late cancellation (0-100)."
+    )
+    cancellation_free_hours = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        help_text="Cancellations made more than this many hours before the start are free. Blank = fee always applies.",
+    )
     is_active = models.BooleanField(default=True)
 
     class Meta:
@@ -82,6 +90,9 @@ class Booking(TimeStampedModel):
     )
     notes = models.TextField(blank=True)
     cancellation_reason = models.TextField(blank=True)
+    cancellation_fee_amount = models.DecimalField(
+        max_digits=10, decimal_places=2, null=True, blank=True
+    )
     reminder_sent_at = models.DateTimeField(null=True, blank=True)
 
     objects = BookingQuerySet.as_manager()

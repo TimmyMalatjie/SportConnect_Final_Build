@@ -96,9 +96,20 @@ class BookingRescheduleForm(forms.ModelForm):
 
 
 class ServiceForm(forms.ModelForm):
+    cancellation_fee_percent = forms.IntegerField(
+        required=False, min_value=0, max_value=100
+    )
+
+    def clean_cancellation_fee_percent(self):
+        return self.cleaned_data.get("cancellation_fee_percent") or 0
+
     class Meta:
         model = Service
-        fields = ["name", "description", "duration_minutes", "rate_amount", "rate_currency_code", "is_active"]
+        fields = [
+            "name", "description", "duration_minutes", "rate_amount",
+            "rate_currency_code", "cancellation_fee_percent",
+            "cancellation_free_hours", "is_active",
+        ]
 
 
 class ServicePackageForm(forms.ModelForm):

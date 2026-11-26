@@ -31,6 +31,7 @@ from .selectors import bookings_visible_to
 from .services import (
     available_slots,
     cancel_booking,
+    cancellation_fee,
     complete_booking,
     confirm_booking,
     create_booking,
@@ -243,6 +244,11 @@ def booking_detail(request, pk):
         "can_pay": booking.owner_id == request.user.pk
         and booking.status in (Booking.Status.PENDING, Booking.Status.CONFIRMED)
         and booking.payment_id is None,
+        "cancellation_fee": (
+            cancellation_fee(booking, actor=request.user)
+            if booking.status in (Booking.Status.PENDING, Booking.Status.CONFIRMED)
+            else None
+        ),
     }
     ctx["quick_actions"] = _booking_quick_actions(request, booking, ctx)
     return render(request, "bookings/booking_detail.html", ctx)

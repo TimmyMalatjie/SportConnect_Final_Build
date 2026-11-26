@@ -18,7 +18,7 @@ from core.view_mixins import apply_search, status_tab_context
 from payments.services import get_payment_provider
 
 from .forms import CheckoutForm, ProductForm
-from .models import CartItem, Order, OrderItem, Product, WishlistItem
+from .models import CartItem, DigitalEntitlement, Order, OrderItem, Product, WishlistItem
 from . import services
 
 
@@ -251,11 +251,15 @@ class CheckoutView(LoginRequiredMixin, View):
                     "cart_total": services.cart_total(cart),
                 },
             )
-        order, error = services.create_order_from_cart(
-            request.user,
-            shipping_address=form.cleaned_data.get("shipping_address", ""),
-            notes=form.cleaned_data.get("notes", ""),
-        )
+        try:
+            order, error = services.create_order_from_cart(
+                request.user,
+                shipping_address=form.cleaned_data.get("shipping_address", ""),
+                notes=form.cleaned_data.get("notes", ""),
+            )
+        except ValueError as exc:
+            messages.error(request, str(exc))
+            return redirect("shop:cart_view")
         if error:
             messages.error(request, error)
             return redirect("shop:cart_view")
@@ -333,6 +337,9 @@ class OrderDetailView(LoginRequiredMixin, DetailView):
             item.product_id and item.product.seller_id == self.request.user.pk
             for item in self.object.items.all()
         )
+        context["digital_downloads"] = DigitalEntitlement.objects.filter(
+            order_item__order=self.object
+        ).select_related("asset", "order_item")
         return context
 
 

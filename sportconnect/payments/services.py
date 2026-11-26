@@ -520,6 +520,10 @@ def fail_payment(payment, reason=""):
             from bookings.services import handle_booking_payment_failed
 
             handle_booking_payment_failed(booking, reason=reason)
+    elif payment.purpose == Payment.Purpose.SHOP_ORDER:
+        from shop.services import handle_order_payment_failed
+
+        handle_order_payment_failed(payment)
     return payment
 
 

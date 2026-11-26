@@ -10,7 +10,16 @@ from django.utils import timezone
 from payments.services import create_payment
 from payments.models import Payment
 
-from .models import Cart, CartItem, Order, OrderItem, Product, Wishlist, WishlistItem
+from .models import (
+    Cart,
+    CartItem,
+    DigitalEntitlement,
+    Order,
+    OrderItem,
+    Product,
+    Wishlist,
+    WishlistItem,
+)
 
 
 def get_or_create_cart(user):
@@ -29,6 +38,61 @@ def cart_total(cart):
 
 def _stock_limited(product):
     return product.product_type == product.ProductType.PHYSICAL
+
+
+def _vat_rate():
+    return Decimal(str(getattr(settings, "SA_VAT_RATE_PERCENT", 15)))
+
+
+def _inclusive_vat(total):
+    """VAT portion of a VAT-inclusive total (SA VAT)."""
+    rate = _vat_rate()
+    if rate <= 0 or total <= 0:
+        return Decimal("0")
+    return (total * rate / (Decimal("100") + rate)).quantize(Decimal("0.01"))
+
+
+def _reserve_stock(order):
+    """Decrement stock for a pending order's physical items.
+
+    Products are already row-locked by the caller's transaction; the
+    conditional update guards against overselling regardless.
+    """
+    for item in order.items.select_related("product"):
+        if item.product_id and _stock_limited(item.product):
+            updated = Product.objects.filter(
+                pk=item.product_id,
+                stock_quantity__gte=item.quantity,
+            ).update(stock_quantity=F("stock_quantity") - item.quantity)
+            if not updated:
+                raise ValueError(f"Not enough stock for {item.product_name}.")
+
+
+def _restore_stock(order):
+    """Return an order's reserved stock to inventory."""
+    for item in order.items.select_related("product"):
+        if item.product_id and _stock_limited(item.product):
+            Product.objects.filter(pk=item.product_id).update(
+                stock_quantity=F("stock_quantity") + item.quantity
+            )
+
+
+def _grant_digital_entitlements(order):
+    """Create DigitalEntitlement rows for digital items in a paid order."""
+    for item in order.items.select_related("product__digital_asset"):
+        product = item.product
+        if (
+            product is not None
+            and product.product_type == product.ProductType.DIGITAL
+            and product.digital_asset_id
+        ):
+            DigitalEntitlement.objects.get_or_create(
+                order_item=item,
+                defaults={
+                    "buyer": order.buyer,
+                    "asset": product.digital_asset,
+                },
+            )
 
 
 @transaction.atomic
@@ -105,6 +169,7 @@ def create_order_from_cart(user, shipping_address="", notes=""):
         buyer=user,
         status=Order.Status.PENDING,
         total_amount=total,
+        tax_amount=_inclusive_vat(total),
         currency_code=items[0].product.currency_code,
         shipping_address=shipping_address,
         notes=notes,
@@ -117,6 +182,7 @@ def create_order_from_cart(user, shipping_address="", notes=""):
             quantity=item.quantity,
             unit_price=item.product.price_amount,
         )
+    _reserve_stock(order)
     payment = create_payment(
         payer=user,
         amount=total,
@@ -131,16 +197,16 @@ def create_order_from_cart(user, shipping_address="", notes=""):
 
 
 def mark_order_paid_for_payment(payment):
-    """Called by payments.fulfill_payment when a SHOP_ORDER payment is captured."""
+    """Called by payments.fulfill_payment when a SHOP_ORDER payment is captured.
+
+    Stock was already reserved at checkout; here we only grant digital
+    entitlements and auto-fulfil orders containing no physical goods.
+    """
     for order in payment.shop_orders.filter(status=Order.Status.PENDING):
         with transaction.atomic():
             order.status = Order.Status.PAID
             order.save(update_fields=["status", "updated_at"])
-            for item in order.items.select_related("product"):
-                if item.product_id and _stock_limited(item.product):
-                    Product.objects.filter(pk=item.product_id).update(
-                        stock_quantity=F("stock_quantity") - item.quantity
-                    )
+            _grant_digital_entitlements(order)
             items_qs = order.items.select_related("product")
             has_physical = any(
                 item.product_id and _stock_limited(item.product)
@@ -208,6 +274,15 @@ def handle_order_payment_refunded(payment):
     return orders
 
 
+def handle_order_payment_failed(payment):
+    """Release reserved stock and cancel orders whose payment failed."""
+    for order in payment.shop_orders.filter(status=Order.Status.PENDING):
+        with transaction.atomic():
+            _restore_stock(order)
+            order.status = Order.Status.CANCELLED
+            order.save(update_fields=["status", "updated_at"])
+
+
 def cancel_order(order):
     if order.status not in (
         Order.Status.PENDING,
@@ -224,6 +299,7 @@ def cancel_order(order):
         return order
     if order.status == Order.Status.FULFILLED:
         return order
+    _restore_stock(order)
     order.status = Order.Status.CANCELLED
     order.save(update_fields=["status", "updated_at"])
     if payment is not None and payment.status == Payment.Status.PENDING:

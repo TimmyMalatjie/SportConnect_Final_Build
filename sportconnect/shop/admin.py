@@ -1,6 +1,9 @@
 from django.contrib import admin
 
-from .models import Cart, CartItem, Order, OrderItem, Product, Wishlist, WishlistItem
+from .models import (
+    Cart, CartItem, DigitalEntitlement, Order, OrderItem, Product,
+    Wishlist, WishlistItem,
+)
 
 
 @admin.register(Product)
@@ -42,3 +45,9 @@ class OrderAdmin(admin.ModelAdmin):
 @admin.register(OrderItem)
 class OrderItemAdmin(admin.ModelAdmin):
     list_display = ("order", "product_name", "quantity", "unit_price")
+
+
+@admin.register(DigitalEntitlement)
+class DigitalEntitlementAdmin(admin.ModelAdmin):
+    list_display = ("buyer", "asset", "order_item", "created_at")
+    search_fields = ("buyer__username", "asset__pk")

@@ -214,19 +214,57 @@ def confirm_booking(booking, actor=None):
     return booking
 
 
+def cancellation_fee(booking, actor=None):
+    """Cancellation fee owed when ``actor`` cancels ``booking``.
+
+    Returns a Decimal amount. The fee only applies when the booking owner
+    (client) cancels a paid booking inside the service's late-cancellation
+    window; provider/staff cancellations and unpaid bookings are free.
+    """
+    from decimal import Decimal
+
+    from payments.models import Payment
+
+    service = booking.service
+    if service.cancellation_fee_percent <= 0:
+        return Decimal("0")
+    if actor is not None and actor.pk != booking.owner_id:
+        return Decimal("0")
+    payment = booking.payment
+    if payment is None or payment.status != Payment.Status.PAID:
+        return Decimal("0")
+    if service.cancellation_free_hours is not None:
+        hours_until = (
+            booking.starts_at - timezone.now()
+        ).total_seconds() / 3600
+        if hours_until > service.cancellation_free_hours:
+            return Decimal("0")
+    base = payment.amount or service.rate_amount or Decimal("0")
+    return (base * service.cancellation_fee_percent / 100).quantize(
+        Decimal("0.01")
+    )
+
+
 def cancel_booking(booking, actor=None, reason=""):
     if booking.status not in (Booking.Status.PENDING, Booking.Status.CONFIRMED):
         raise BookingStateError(
             f"Cannot cancel booking in status {booking.status}"
         )
+    fee = cancellation_fee(booking, actor=actor)
     booking.status = Booking.Status.CANCELLED
-    update_fields = ["status", "updated_at"]
+    update_fields = ["status", "cancellation_fee_amount", "updated_at"]
+    booking.cancellation_fee_amount = fee or None
     if reason:
         booking.cancellation_reason = reason
         update_fields.append("cancellation_reason")
     booking.save(update_fields=update_fields)
     when = timezone.localtime(booking.starts_at).strftime("%d %b %Y %H:%M")
     body = f"Reason: {reason}" if reason else ""
+    if fee:
+        body = (
+            f"{body} A cancellation fee of {booking.service.rate_currency_code} "
+            f"{fee} applies per the service's cancellation policy."
+        ).strip()
     _notify_booking_participants(
         booking,
         f"Booking cancelled: {booking.service.name} on {when}",

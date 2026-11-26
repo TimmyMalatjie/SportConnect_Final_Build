@@ -23,6 +23,10 @@ class Order(TimeStampedModel):
         max_length=15, choices=Status.choices, default=Status.PENDING
     )
     total_amount = models.DecimalField(max_digits=12, decimal_places=2)
+    tax_amount = models.DecimalField(
+        max_digits=12, decimal_places=2, default=0,
+        help_text="VAT portion of total_amount (prices are VAT-inclusive).",
+    )
     currency_code = models.CharField(max_length=3, default="ZAR")
     shipping_address = models.TextField(blank=True)
     notes = models.TextField(blank=True)

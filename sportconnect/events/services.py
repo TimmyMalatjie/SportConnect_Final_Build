@@ -1,4 +1,5 @@
-﻿from django.utils import timezone
+﻿from django.db import transaction
+from django.utils import timezone
 
 from notifications.services import send_notification
 
@@ -60,30 +61,81 @@ _USER_RSVP_STATUSES = {
 }
 
 
+def _spots_remaining(event):
+    """Spots left before capacity; None when the event is uncapped."""
+    if event.capacity is None:
+        return None
+    going = event.registrations.filter(
+        status=EventRegistration.Status.GOING
+    ).count()
+    return event.capacity - going
+
+
+def _promote_waitlisted(event):
+    """Move the earliest waitlisted attendee to GOING if a spot is free.
+
+    Caller must hold a lock on the event row (see rsvp/cancel paths).
+    """
+    if _spots_remaining(event) is None or _spots_remaining(event) <= 0:
+        return None
+    candidate = (
+        event.registrations.filter(status=EventRegistration.Status.WAITLISTED)
+        .order_by("created_at")
+        .first()
+    )
+    if candidate is None:
+        return None
+    candidate.status = EventRegistration.Status.GOING
+    candidate.save(update_fields=["status", "updated_at"])
+    if event.entry_fee and event.entry_fee > 0:
+        from payments.services import create_event_registration_payment
+
+        create_event_registration_payment(candidate)
+    send_notification(
+        candidate.user,
+        "event",
+        f"A spot opened up — you're registered for {event.title}",
+        actor=event.organizer,
+        content_object=event,
+    )
+    return candidate
+
+
 def rsvp(user, event, status=EventRegistration.Status.GOING):
     if status not in _USER_RSVP_STATUSES:
         raise RegistrationStateError(
             f"Attendees cannot set status {status}"
         )
-    registration = EventRegistration.objects.filter(
-        event=event, user=user
-    ).first()
-    if (
-        registration
-        and registration.status == EventRegistration.Status.ATTENDED
-    ):
-        return registration
-    was_going = (
-        registration is not None
-        and registration.status == EventRegistration.Status.GOING
-    )
-    registration, _ = EventRegistration.objects.update_or_create(
-        event=event,
-        user=user,
-        defaults={"status": status},
-    )
+    with transaction.atomic():
+        # Lock the event row so concurrent RSVPs cannot oversell capacity.
+        event = Event.objects.select_for_update().get(pk=event.pk)
+        existing = EventRegistration.objects.filter(
+            event=event, user=user
+        ).first()
+        if (
+            existing
+            and existing.status == EventRegistration.Status.ATTENDED
+        ):
+            return existing
+        was_going = (
+            existing is not None
+            and existing.status == EventRegistration.Status.GOING
+        )
+        effective_status = status
+        if (
+            status == EventRegistration.Status.GOING
+            and not was_going
+            and _spots_remaining(event) is not None
+            and _spots_remaining(event) <= 0
+        ):
+            effective_status = EventRegistration.Status.WAITLISTED
+        registration, _ = EventRegistration.objects.update_or_create(
+            event=event,
+            user=user,
+            defaults={"status": effective_status},
+        )
     requires_payment = (
-        status == EventRegistration.Status.GOING
+        effective_status == EventRegistration.Status.GOING
         and event.entry_fee
         and event.entry_fee > 0
     )
@@ -91,7 +143,7 @@ def rsvp(user, event, status=EventRegistration.Status.GOING):
         from payments.services import create_event_registration_payment
 
         create_event_registration_payment(registration)
-    if status == EventRegistration.Status.GOING and not requires_payment:
+    if effective_status == EventRegistration.Status.GOING and not requires_payment:
         send_notification(
             event.organizer,
             "event",
@@ -105,6 +157,14 @@ def rsvp(user, event, status=EventRegistration.Status.GOING):
             award_points(
                 user, 10, f"RSVP'd going to {event.title}", source=registration
             )
+    elif effective_status == EventRegistration.Status.WAITLISTED and status == EventRegistration.Status.GOING:
+        send_notification(
+            user,
+            "event",
+            f"{event.title} is full — you've been added to the waitlist",
+            actor=event.organizer,
+            content_object=event,
+        )
     return registration
 
 
@@ -132,8 +192,13 @@ def fulfill_event_registration_payment(payment):
 
 
 def cancel_registration(registration):
-    registration.status = EventRegistration.Status.CANCELLED
-    registration.save(update_fields=["status", "updated_at"])
+    with transaction.atomic():
+        event = Event.objects.select_for_update().get(
+            pk=registration.event_id
+        )
+        registration.status = EventRegistration.Status.CANCELLED
+        registration.save(update_fields=["status", "updated_at"])
+        _promote_waitlisted(event)
     return registration
 
 
@@ -240,8 +305,19 @@ def set_registration_status(registration, status):
         raise RegistrationStateError(
             f"Cannot move registration from {registration.status} to {status}"
         )
-    registration.status = status
-    registration.save(update_fields=["status", "updated_at"])
+    freed_spot = (
+        registration.status == EventRegistration.Status.GOING
+        and status != EventRegistration.Status.GOING
+    )
+    with transaction.atomic():
+        if freed_spot:
+            event = Event.objects.select_for_update().get(
+                pk=registration.event_id
+            )
+        registration.status = status
+        registration.save(update_fields=["status", "updated_at"])
+        if freed_spot:
+            _promote_waitlisted(event)
     return registration
 
 

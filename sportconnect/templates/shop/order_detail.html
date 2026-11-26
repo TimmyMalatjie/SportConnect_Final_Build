@@ -10,7 +10,7 @@
   <div class="sc-card__body">
     <dl>
       <dt>Status</dt><dd><span class="sc-badge sc-badge--{{ order.status }}">{{ order.get_status_display }}</span></dd>
-      <dt>Total</dt><dd>{{ order.currency_code }} {{ order.total_amount|floatformat:2 }}</dd>
+      <dt>Total</dt><dd>{{ order.currency_code }} {{ order.total_amount|floatformat:2 }} (incl. VAT {{ order.currency_code }} {{ order.tax_amount|floatformat:2 }})</dd>
       <dt>Buyer</dt><dd>{{ order.buyer|display_name }}</dd>
       <dt>Placed</dt><dd>{{ order.created_at|date:"Y-m-d H:i" }}</dd>
       {% if order.payment %}<dt>Payment</dt><dd><a href="{% url 'payments:payment_detail' order.payment.public_id %}">{{ order.payment.public_id }}</a> ({{ order.payment.get_status_display }})</dd>{% endif %}
@@ -21,13 +21,11 @@
       {% if order.notes %}<dt>Notes</dt><dd>{{ order.notes }}</dd>{% endif %}
     </dl>
 
-    {% if order.status == 'fulfilled' %}
+    {% if digital_downloads %}
     <h3>Downloads</h3>
     <ul>
-      {% for item in order.items.all %}
-        {% if item.product.digital_asset %}
-        <li><a href="{{ item.product.digital_asset.file.url }}" class="sc-btn sc-btn--secondary sc-btn--sm">Download {{ item.product_name }}</a></li>
-        {% endif %}
+      {% for entitlement in digital_downloads %}
+        <li><a href="{{ entitlement.asset.file.url }}" class="sc-btn sc-btn--secondary sc-btn--sm">Download {{ entitlement.order_item.product_name }}</a></li>
       {% endfor %}
     </ul>
     {% endif %}

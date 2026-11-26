@@ -116,3 +116,72 @@ class RegistrationStatusTests(TestCase):
         set_registration_status(registration, EventRegistration.Status.ATTENDED)
         registration.refresh_from_db()
         self.assertEqual(registration.status, EventRegistration.Status.ATTENDED)
+
+
+class CapacityAndWaitlistTests(TestCase):
+    def setUp(self):
+        self.organizer = User.objects.create_user(username="orgcap", password="pw")
+        self.event = Event.objects.create(
+            title="Fun Run",
+            event_type=Event.EventType.RACE,
+            organizer=self.organizer,
+            starts_at=timezone.now() + timedelta(days=7),
+            capacity=1,
+        )
+
+    def _user(self, name):
+        return User.objects.create_user(username=name, password="pw")
+
+    def test_rsvp_over_capacity_goes_to_waitlist(self):
+        from events.services import rsvp
+
+        first = self._user("first")
+        second = self._user("second")
+        rsvp(first, self.event)
+        reg = rsvp(second, self.event)
+        self.assertEqual(reg.status, EventRegistration.Status.WAITLISTED)
+
+    def test_cancel_promotes_earliest_waitlisted(self):
+        from events.services import cancel_registration, rsvp
+
+        first = self._user("first2")
+        second = self._user("second2")
+        third = self._user("third2")
+        r1 = rsvp(first, self.event)
+        r2 = rsvp(second, self.event)
+        r3 = rsvp(third, self.event)
+        cancel_registration(r1)
+        r2.refresh_from_db()
+        r3.refresh_from_db()
+        self.assertEqual(r2.status, EventRegistration.Status.GOING)
+        self.assertEqual(r3.status, EventRegistration.Status.WAITLISTED)
+
+    def test_existing_going_user_not_demoted_on_re_rsvp(self):
+        from events.services import rsvp
+
+        first = self._user("first3")
+        second = self._user("second3")
+        r1 = rsvp(first, self.event)
+        rsvp(second, self.event)  # waitlisted
+        again = rsvp(first, self.event)
+        self.assertEqual(again.status, EventRegistration.Status.GOING)
+
+    def test_set_registration_status_frees_spot_and_promotes(self):
+        from events.services import rsvp
+
+        first = self._user("first4")
+        second = self._user("second4")
+        r1 = rsvp(first, self.event)
+        r2 = rsvp(second, self.event)
+        set_registration_status(r1, EventRegistration.Status.CANCELLED)
+        r2.refresh_from_db()
+        self.assertEqual(r2.status, EventRegistration.Status.GOING)
+
+    def test_uncapped_event_never_waitlists(self):
+        from events.services import rsvp
+
+        self.event.capacity = None
+        self.event.save(update_fields=["capacity"])
+        for i in range(3):
+            reg = rsvp(self._user(f"u{i}"), self.event)
+            self.assertEqual(reg.status, EventRegistration.Status.GOING)
