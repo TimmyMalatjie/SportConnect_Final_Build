@@ -606,3 +606,10 @@ ApiUsageMiddleware v2 coverage	api/middleware.py	Usage logging now covers /api/v
 36. Phase 3 docs
 Name	Where	Purpose
 accessibility-audit.md	docs/	Keyboard/visual/media a11y audit: shipped items verified in code, manual follow-ups listed (focus trapping, alt text, SR pass)
+
+37. Phase 4 scale groundwork
+Name	Where	Purpose
+STORAGES["private"]	config/settings/base.py	Private-file backend alias: S3Boto3Storage (private ACL, querystring auth, private/ prefix) when SPORTCONNECT_S3_BUCKET set, else PrivateMediaStorage
+get_private_storage	core/storage.py	Lazy resolver used as VerificationDocument.file storage callable (migration 0007)
+ReplicaReadRouter / REPLICA_READ_APPS	core/db_routers.py, settings	Read-replica routing for lag-tolerant apps (default analytics) via DATABASE_REPLICA_URL
+DEPLOYMENT.md scale section	DEPLOYMENT.md	PgBouncer, partitioning deferral, Redis/Celery scaling, CDN defaults, quarterly DR drill checklist

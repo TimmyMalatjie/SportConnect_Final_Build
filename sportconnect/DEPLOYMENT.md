@@ -106,3 +106,54 @@ encrypted 2FA secrets (`accounts/0005`, `0006`), removed `VerificationDocument.p
    `payments.tasks.process_payment_webhook_task`.
 5. Verify: login, feed, a booking flow, and one PayFast sandbox ITN.
 6. Post-incident: document root cause and update this file.
+
+## Scale configuration (Phase 4)
+
+### Read replica
+
+Set `DATABASE_REPLICA_URL` to a Postgres read-replica connection string.
+`core.db_routers.ReplicaReadRouter` then routes **reads** for apps listed
+in `SPORTCONNECT_REPLICA_READ_APPS` (default: `analytics`) to the replica;
+writes and migrations always hit `default`. Only add lag-tolerant apps —
+never bookings, payments, auth, or messaging.
+
+### Connection pooling
+
+Put PgBouncer (or RDS Proxy) in front of Postgres in transaction-pooling
+mode; point `DATABASE_URL`/`DATABASE_REPLICA_URL` at the pooler. Celery
+workers and web dynos should share the pooler endpoint so connection
+counts stay bounded under autoscaling.
+
+### Table partitioning
+
+Deferred until measured need. Candidates when they grow: `ApiUsageLog`,
+`ContentImpression`, `NotificationDelivery`, `PaymentWebhookEvent` —
+all append-mostly time-series tables. Use Postgres declarative
+partitioning by `created_at` month via a dedicated migration +
+`django-pg-partman` or raw `PARTITION BY RANGE`; route queries through
+existing managers so app code is unaffected.
+
+### Redis / Celery scaling
+
+Redis Cluster when a single node's memory/ops ceiling is hit — Celery
+broker, Channels layer, and cache all tolerate cluster mode via
+`redis-py` cluster client (verify `channels_redis` cluster support first).
+Celery workers autoscale on queue depth (`--autoscale` or a K8s HPA on
+`celery` queue length metric).
+
+### CDN defaults
+
+Public media already prefers S3 + `SPORTCONNECT_CDN_BASE_URL`
+(`CDNS3Storage`). Verification/private documents now also use S3 when
+`SPORTCONNECT_S3_BUCKET` is set — private ACL, `private/` prefix,
+delivered via authorised views or short-lived presigned URLs. Static
+assets remain WhiteNoise-served; put them behind the CDN at the edge if
+desired (set `STATIC_URL` to the CDN origin).
+
+### DR drills
+
+Run quarterly: (1) PITR restore to a scratch DB and verify row counts on
+`payments_payment`, `posts_post`, `events_event`; (2) replay pending
+`PaymentWebhookEvent` rows against the restored DB; (3) failover test —
+promote replica, repoint `DATABASE_URL`, confirm feed + booking smoke
+test. Record results in this file's revision history.

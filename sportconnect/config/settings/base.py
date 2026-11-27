@@ -198,6 +198,20 @@ DATABASES = {
     )
 }
 
+# Optional read replica — set DATABASE_REPLICA_URL to a Postgres
+# connection string. Reads for apps in REPLICA_READ_APPS are routed
+# there by core.db_routers.ReplicaReadRouter; writes always hit default.
+REPLICA_URL = env("DATABASE_REPLICA_URL", default="")
+if REPLICA_URL:
+    DATABASES["replica"] = dj_database_url.parse(REPLICA_URL, conn_max_age=600)
+
+# Lag-tolerant apps whose reads may hit the replica. Analytics/impressions
+# are the safe default; do NOT add bookings/payments/auth/messaging.
+REPLICA_READ_APPS = env.list(
+    "SPORTCONNECT_REPLICA_READ_APPS", default=["analytics"]
+)
+DATABASE_ROUTERS = ["core.db_routers.ReplicaReadRouter"]
+
 if (
     not DEBUG
     and not env("SPORTCONNECT_ALLOW_SQLITE")
@@ -314,6 +328,26 @@ if S3_BUCKET:
         },
         "staticfiles": {
             "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+        },
+        # Private files (verification documents etc.): private ACL, served
+        # only through authorised views or short-lived presigned URLs.
+        "private": {
+            "BACKEND": "storages.backends.s3boto3.S3Boto3Storage",
+            "OPTIONS": {
+                "bucket_name": AWS_STORAGE_BUCKET_NAME,
+                "location": "private",
+                "default_acl": "private",
+                "querystring_auth": True,
+                "file_overwrite": False,
+            },
+        },
+    }
+else:
+    STORAGES = {
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+        "private": {
+            "BACKEND": "core.storage.PrivateMediaStorage",
         },
     }
 

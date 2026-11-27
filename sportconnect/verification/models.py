@@ -6,7 +6,7 @@ from django.db import models
 from django.utils import timezone
 
 from core.models import TimeStampedModel
-from core.storage import private_media_storage
+from core.storage import get_private_storage
 
 
 def verification_document_file_upload_path(instance, filename):
@@ -99,7 +99,7 @@ class VerificationDocument(TimeStampedModel):
     # served only through the authorised verification_document_download view.
     file = models.FileField(
         upload_to=verification_document_file_upload_path,
-        storage=private_media_storage,
+        storage=get_private_storage,
     )
 
     class Meta:
