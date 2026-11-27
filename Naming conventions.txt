@@ -602,3 +602,7 @@ SportConnectTokenObtainPairSerializer	api/v2.py	Adds signup_role claim to issued
 REST_FRAMEWORK / SIMPLE_JWT	config/settings/base.py	JWT auth default for DRF; 15min access / 7d refresh, rotation on
 /api/v2/* routes	api/urls.py	v2_token_obtain, v2_token_refresh, v2_me, v2_posts, v2_feed, v2_notifications(+read-all)
 ApiUsageMiddleware v2 coverage	api/middleware.py	Usage logging now covers /api/v2/ as well as /api/v1/
+
+36. Phase 3 docs
+Name	Where	Purpose
+accessibility-audit.md	docs/	Keyboard/visual/media a11y audit: shipped items verified in code, manual follow-ups listed (focus trapping, alt text, SR pass)

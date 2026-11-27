@@ -147,6 +147,24 @@ apps that own it and records status. Statuses:
 - **Fixed latent bug** — `MediaAssetListView` referenced a non-existent
   `MediaAsset.Status`; status tabs now filter on the latest
   `MediaProcessingJob` status annotation.
+- **Wearables/geo** — provider retry backoff middleware, Strava webhook
+  subscription management UI, `core/geo.py` bounding-box prefilter for
+  `MapExplorerView`; PostGIS/TimescaleDB/pgvector decisions documented in
+  `docs/telemetry-scale-decisions.md` (all deferred with triggers).
+- **Feed ranking v2** — `discovery/scoring.py` impression dedupe
+  (14-day `ContentImpression` window), author-diversity re-rank, and a
+  seen-not-engaged score penalty; `docs/feed-ranking-decisions.md`.
+- **API v2 (JWT)** — `/api/v2/` DRF endpoints (token obtain/refresh,
+  me, posts, feed, notifications) via simplejwt; webhook delivery DLQ
+  verified (exponential backoff + FAILED state already shipped).
+- **Accessibility** — high-contrast + dark-theme toggles (pre-existing),
+  adjustable text size (`data-fontsize`), video captions; audit +
+  remaining manual items in `docs/accessibility-audit.md`.
+- **Moderation SLA** — `Report.sla_deadline`/`sla_breached` (24h
+  high-severity, 72h standard); queue triages oldest-first with breach
+  badges.
+- **FCM push** — `send_fcm_push` HTTP v1 provider now test-covered;
+  service-account JWT minting path env-gated.
 
 ## Verification status
 
