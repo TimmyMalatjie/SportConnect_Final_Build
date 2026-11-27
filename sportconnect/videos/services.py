@@ -11,6 +11,7 @@ from .models import (
     StreamPollOption,
     StreamPollVote,
     Video,
+    VideoCaption,
     VideoPlaylist,
     VideoPlaylistItem,
 )
@@ -167,6 +168,33 @@ def archive_livestream(stream):
     return stream
 
 
+def promote_recording_to_replay(stream, recording_url):
+    """Best-effort stream→recording→Video promotion.
+
+    Stores the provider recording URL on the stream and, when the stream has
+    ``recording_enabled`` and no replay yet, creates a draft ``Video`` so the
+    host can review/publish it. The draft has no ``video_asset`` — the
+    recording lives at the provider URL until an ingest step downloads it.
+    """
+    stream.recording_url = recording_url or ""
+    stream.save(update_fields=["recording_url", "updated_at"])
+    if stream.replay_video_id or not stream.recording_enabled:
+        return stream
+    video = Video.objects.create(
+        uploader=stream.host,
+        title=f"Replay: {stream.title}",
+        description=(
+            f"Recording of the livestream \"{stream.title}\". "
+            "Source: " + (recording_url or "provider recording")
+        ),
+        sport=stream.sport,
+        status=Video.Status.DRAFT,
+    )
+    stream.replay_video = video
+    stream.save(update_fields=["replay_video", "updated_at"])
+    return stream
+
+
 def post_stream_chat(stream, author, body):
     return StreamChatMessage.objects.create(stream=stream, author=author, body=body)
 
@@ -190,6 +218,32 @@ def close_stream_poll(poll):
 def vote_stream_poll(poll, user, option):
     vote, _ = StreamPollVote.objects.update_or_create(poll=poll, user=user, defaults={"option": option})
     return vote
+
+
+def add_video_caption(video, language, vtt_asset=None, is_default=False):
+    """Attach a caption track to a video; replaces any track for the language."""
+    caption, _ = VideoCaption.objects.update_or_create(
+        video=video,
+        language=language,
+        defaults={"vtt_asset": vtt_asset, "is_default": is_default},
+    )
+    if is_default:
+        VideoCaption.objects.filter(video=video).exclude(pk=caption.pk).update(
+            is_default=False
+        )
+    return caption
+
+
+def remove_video_caption(caption):
+    caption.delete()
+    return True
+
+
+def set_default_video_caption(video, caption):
+    VideoCaption.objects.filter(video=video).update(is_default=False)
+    caption.is_default = True
+    caption.save(update_fields=["is_default", "updated_at"])
+    return caption
 
 
 def record_video_progress(user, video, position_seconds, duration_seconds=None):

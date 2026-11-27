@@ -554,3 +554,15 @@ ImportedActivityDetailView / _route_polyline / _series_polyline	wearables/views.
 _record_activity_metrics	wearables/services.py	avg_pace/distance/duration -> athletes PerformanceMetric (get_or_create metric types, source=strava)
 _import_provider_wellness / _as_list / _first_key / _record_date	wearables/services.py	Garmin sleep/daily/HRV wellness endpoints mapped defensively into SleepRecord/DailyActivitySummary/RecoveryMetric during sync
 StubWearableClient / _STUB_PROVIDERS	wearables/providers/stub.py, __init__.py	fitbit/whoop/apple_health registry entries returning no data until real OAuth; SUPPORTED_PROVIDERS stays live-only
+
+30. Phase 3 media additions (roadmap implementation)
+Name	Where	Purpose
+s3_direct_upload_enabled / create_presigned_upload / confirm_presigned_upload / _storage_object_key / _job_kind_for_asset	media/services.py	Direct-to-S3 upload: presigned POST gated on AWS_STORAGE_BUCKET_NAME + S3 storage backend; placeholder MediaAsset confirmed via head_object then queues MediaProcessingJob; object key matches django-storages location prefix
+media_presign / media_presign_confirm	media/views.py, urls.py	POST /media/presign/ (JSON -> {asset_id, upload_url, fields}) and /media/presign/<asset_id>/confirm/ (503 when S3 unconfigured, 409 until object lands)
+CDNS3Storage	media/storage.py	S3Boto3Storage subclass rewriting public URLs through SPORTCONNECT_CDN_BASE_URL; wired in config/settings/base.py STORAGES when the env var is set
+MediaAssetListView status fix	media/views.py	Status tabs now count/filter latest_job_status (MediaProcessingJob.Status) instead of the non-existent MediaAsset.Status
+VideoCaptionForm / video_caption_add / video_caption_delete	videos/forms.py, views.py, urls.py	Owner/staff .vtt/.srt upload -> MediaAsset + VideoCaption; language-replacing update_or_create; is_default exclusive via services
+add_video_caption / remove_video_caption / set_default_video_caption	videos/services.py	Single write path for caption tracks; enforces one default per video
+LiveStream.recording_url	videos/models/livestream.py, migration 0009	Provider recording URL stored by webhook handlers; rendered as "Recording" link on livestream detail
+promote_recording_to_replay	videos/services.py	Best-effort stream->recording->Video: stores URL + creates draft replay Video (uploader=host, sport copied) once per stream; skips when recording_enabled=False or replay exists
+LiveKitProvider egress_ended / MuxProvider video.asset.ready promotion	videos/providers/livekit.py, mux.py	Egress file_results/segments or Mux playback_ids -> promote_recording_to_replay; Mux verify_webhook svix HMAC already shipped, now covered by tests

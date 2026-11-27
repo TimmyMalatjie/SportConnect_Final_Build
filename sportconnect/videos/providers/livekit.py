@@ -197,4 +197,26 @@ class LiveKitProvider(BaseStreamProvider):
             stream.started_at = timezone.now()
             stream.save(update_fields=["status", "started_at", "updated_at"])
             return True
+        if event == "egress_ended":
+            info = payload.get("egress_info") or {}
+            location = ""
+            for result in info.get("file_results") or []:
+                location = result.get("filename") or result.get("location") or ""
+                if location:
+                    break
+            if not location:
+                for segment in info.get("segments") or []:
+                    location = (
+                        segment.get("filename")
+                        or segment.get("playlist")
+                        or ""
+                    )
+                    if location:
+                        break
+            if not location:
+                return False
+            from ..services import promote_recording_to_replay
+
+            promote_recording_to_replay(stream, location)
+            return True
         return False

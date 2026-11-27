@@ -25,6 +25,7 @@ from .forms import (
     ReelForm,
     StreamChatForm,
     StreamPollCreateForm,
+    VideoCaptionForm,
     VideoChapterForm,
     VideoPlaylistForm,
     VideoUploadForm,
@@ -38,11 +39,13 @@ from .models import (
     StreamPollOption,
     StreamPollVote,
     Video,
+    VideoCaption,
     VideoChapter,
     VideoPlaylist,
     VideoPlaylistItem,
 )
 from .services import (
+    add_video_caption,
     add_video_to_playlist,
     archive_livestream,
     close_stream_poll,
@@ -53,6 +56,7 @@ from .services import (
     end_livestream,
     post_stream_chat,
     record_video_progress,
+    remove_video_caption,
     remove_video_from_playlist,
     start_livestream,
     vote_stream_poll,
@@ -259,6 +263,8 @@ class VideoDetailView(DetailView):
             pass
         context["progress_url"] = reverse("videos:video_progress", args=[self.object.pk])
         context["resume_position"] = 0
+        context["captions"] = self.object.captions.select_related("vtt_asset")
+        context["video_caption_form"] = VideoCaptionForm()
         context["hls_url"] = ""
         if self.object.video_asset_id:
             rendition = (
@@ -330,6 +336,44 @@ class VideoUpdateView(LoginRequiredMixin, UpdateView):
         video.save()
         messages.success(self.request, "Video updated.")
         return redirect(video.get_absolute_url())
+
+
+@login_required
+@require_POST
+def video_caption_add(request, pk):
+    """Attach a WebVTT caption track to a video (owner/staff only)."""
+    video = get_object_or_404(Video, pk=pk)
+    if video.uploader_id != request.user.pk and not request.user.is_staff:
+        raise PermissionDenied
+    form = VideoCaptionForm(request.POST, request.FILES)
+    if not form.is_valid():
+        messages.error(request, "Please choose a language and a .vtt/.srt file.")
+        return redirect("videos:video_detail", pk=video.pk)
+    vtt = form.cleaned_data["vtt_file"]
+    asset = create_media_asset(owner=request.user, file=vtt, kind="caption")
+    add_video_caption(
+        video,
+        language=form.cleaned_data["language"],
+        vtt_asset=asset,
+        is_default=form.cleaned_data["is_default"],
+    )
+    messages.success(request, "Caption track added.")
+    return redirect("videos:video_detail", pk=video.pk)
+
+
+@login_required
+@require_POST
+def video_caption_delete(request, caption_id):
+    """Remove a caption track (video owner/staff only)."""
+    caption = get_object_or_404(
+        VideoCaption.objects.select_related("video"), pk=caption_id
+    )
+    if caption.video.uploader_id != request.user.pk and not request.user.is_staff:
+        raise PermissionDenied
+    video_pk = caption.video_id
+    remove_video_caption(caption)
+    messages.success(request, "Caption track removed.")
+    return redirect("videos:video_detail", pk=video_pk)
 
 
 class VideoDeleteView(LoginRequiredMixin, DeleteView):

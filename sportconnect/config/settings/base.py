@@ -17,6 +17,7 @@ env = environ.Env(
     SPORTCONNECT_GOOGLE_CALENDAR=(bool, False),
     SPORTCONNECT_S3_BUCKET=(str, ""),
     SPORTCONNECT_S3_MEDIA_URL=(str, ""),
+    SPORTCONNECT_CDN_BASE_URL=(str, ""),
     SPORTCONNECT_ADSENSE_CLIENT=(str, ""),
     SPORTCONNECT_ADSENSE_SLOT=(str, ""),
     SPORTCONNECT_PAYMENT_PROVIDER=(str, "stub"),
@@ -275,7 +276,11 @@ if S3_BUCKET:
     )
     STORAGES = {
         "default": {
-            "BACKEND": "storages.backends.s3boto3.S3Boto3Storage",
+            "BACKEND": (
+                "media.storage.CDNS3Storage"
+                if env("SPORTCONNECT_CDN_BASE_URL", default="")
+                else "storages.backends.s3boto3.S3Boto3Storage"
+            ),
             "OPTIONS": {
                 "location": "media",
                 "default_acl": "public-read",

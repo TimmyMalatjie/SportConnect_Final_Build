@@ -30,6 +30,9 @@
 {% if livestream.replay_video %}
 <p><a href="{{ livestream.replay_video.get_absolute_url }}" class="sc-btn sc-btn--secondary sc-btn--sm">Watch replay</a></p>
 {% endif %}
+{% if livestream.recording_url %}
+<p><a href="{{ livestream.recording_url }}" target="_blank" rel="noopener" class="sc-link">Recording</a></p>
+{% endif %}
 {% if livestream.description %}<p>{{ livestream.description|linebreaks }}</p>{% endif %}
 {% if livestream.stream_url %}<p><a href="{{ livestream.stream_url }}">Watch stream</a></p>{% endif %}
 {% if can_manage %}

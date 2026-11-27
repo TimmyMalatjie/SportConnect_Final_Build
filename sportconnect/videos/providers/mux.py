@@ -111,11 +111,15 @@ class MuxProvider(BaseStreamProvider):
             end_livestream(stream)
             return True
         if event_type == "video.asset.ready":
-            # Recording finished — log for replay linking (provider playback
-            # id can be mapped to a Video asset in a follow-up step).
             playback_id = data.get("playback_ids", [{}])[0].get("id")
             logger.info(
                 "mux replay asset %s ready for stream %s", playback_id, stream.pk
             )
+            if playback_id:
+                from ..services import promote_recording_to_replay
+
+                promote_recording_to_replay(
+                    stream, f"https://stream.mux.com/{playback_id}.m3u8"
+                )
             return True
         return False

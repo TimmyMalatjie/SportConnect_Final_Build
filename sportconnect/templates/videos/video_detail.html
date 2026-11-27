@@ -41,8 +41,12 @@
 
   <div class="sc-video-player">
     {% if hls_url %}
-    <video id="learningVideo" controls></video>
-    {% elif video.video_asset %}<video id="learningVideo" src="{{ video.video_asset.file.url }}" controls></video>{% endif %}
+    <video id="learningVideo" controls>
+      {% for caption in captions %}{% if caption.vtt_asset %}<track kind="captions" src="{{ caption.vtt_asset.file.url }}" srclang="{{ caption.language }}" label="{{ caption.get_language_display }}"{% if caption.is_default %} default{% endif %}>{% endif %}{% endfor %}
+    </video>
+    {% elif video.video_asset %}<video id="learningVideo" src="{{ video.video_asset.file.url }}" controls>
+      {% for caption in captions %}{% if caption.vtt_asset %}<track kind="captions" src="{{ caption.vtt_asset.file.url }}" srclang="{{ caption.language }}" label="{{ caption.get_language_display }}"{% if caption.is_default %} default{% endif %}>{% endif %}{% endfor %}
+    </video>{% endif %}
   </div>
 
   <div class="sc-card">
@@ -69,6 +73,38 @@
       </ul>
       {% if user == video.uploader or user.is_staff %}
       <p><a href="{% url 'videos:videochapter_create' video_pk=video.pk %}" class="sc-btn sc-btn--secondary sc-btn--sm">+ Add chapter</a></p>
+      {% endif %}
+      {% endif %}
+
+      {% if captions or user == video.uploader or user.is_staff %}
+      <h3>Captions</h3>
+      <ul>
+        {% for caption in captions %}
+        <li>
+          {{ caption.get_language_display }}{% if caption.is_default %} <span class="sc-card__meta">(default)</span>{% endif %}
+          {% if user == video.uploader or user.is_staff %}
+          <form method="post" action="{% url 'videos:video_caption_delete' caption_id=caption.pk %}" onsubmit="return confirm('Remove this caption track?')" class="sc-inline">
+            {% csrf_token %}
+            <button type="submit" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger">Remove</button>
+          </form>
+          {% endif %}
+        </li>
+        {% empty %}
+        <li class="sc-card__meta">No caption tracks yet.</li>
+        {% endfor %}
+      </ul>
+      {% if user == video.uploader or user.is_staff %}
+      <form method="post" action="{% url 'videos:video_caption_add' pk=video.pk %}" enctype="multipart/form-data" class="sc-form">
+        {% csrf_token %}
+        <label class="sc-label" for="caption_language">Language</label>
+        <select id="caption_language" name="language" class="sc-input" required>
+          {% for value, label in video_caption_form.language.field.choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+        </select>
+        <label class="sc-label" for="caption_vtt">Caption file (.vtt / .srt)</label>
+        <input type="file" id="caption_vtt" name="vtt_file" class="sc-input" accept=".vtt,.srt,text/vtt" required>
+        <label class="sc-label"><input type="checkbox" name="is_default" value="on"> Default track</label>
+        <button type="submit" class="sc-btn sc-btn--secondary sc-btn--sm">Upload captions</button>
+      </form>
       {% endif %}
       {% endif %}
     </div>

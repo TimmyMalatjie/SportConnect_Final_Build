@@ -2,15 +2,20 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 from videos.exceptions import LivestreamStateError
-from videos.models import LiveStream, StreamPoll, StreamPollOption
+from videos.models import LiveStream, StreamPoll, StreamPollOption, Video, VideoCaption
 from videos.services import (
+    add_video_caption,
     archive_livestream,
     create_livestream,
     create_stream_poll,
     end_livestream,
+    promote_recording_to_replay,
+    remove_video_caption,
+    set_default_video_caption,
     start_livestream,
     vote_stream_poll,
 )
+from media.models import MediaAsset
 
 User = get_user_model()
 
@@ -88,3 +93,83 @@ class LivestreamServiceTests(TestCase):
                 recipient=self.viewer, kind="livestream"
             ).exists()
         )
+
+
+class VideoCaptionServiceTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="captioner", password="x")
+        self.video = Video.objects.create(uploader=self.user, title="How to punt")
+        self.asset = MediaAsset.objects.create(
+            owner=self.user, file="media/captions/en.vtt"
+        )
+
+    def test_add_caption_and_language_replacement(self):
+        cap = add_video_caption(
+            self.video, "en-za", vtt_asset=self.asset, is_default=True
+        )
+        self.assertEqual(cap.language, "en-za")
+        self.assertTrue(cap.is_default)
+        # Same language replaces rather than duplicates.
+        other = MediaAsset.objects.create(
+            owner=self.user, file="media/captions/en2.vtt"
+        )
+        add_video_caption(self.video, "en-za", vtt_asset=other)
+        self.assertEqual(self.video.captions.count(), 1)
+        cap.refresh_from_db()
+        self.assertEqual(cap.vtt_asset, other)
+
+    def test_default_is_exclusive(self):
+        en = add_video_caption(self.video, "en-za", is_default=True)
+        af = add_video_caption(self.video, "af", is_default=True)
+        en.refresh_from_db()
+        af.refresh_from_db()
+        self.assertFalse(en.is_default)
+        self.assertTrue(af.is_default)
+        set_default_video_caption(self.video, en)
+        af.refresh_from_db()
+        self.assertFalse(af.is_default)
+        self.assertTrue(en.is_default)
+
+    def test_remove_caption(self):
+        cap = add_video_caption(self.video, "zu")
+        remove_video_caption(cap)
+        self.assertEqual(self.video.captions.count(), 0)
+
+
+class RecordingPromotionTests(TestCase):
+    def setUp(self):
+        self.host = User.objects.create_user(username="rec_host", password="x")
+        self.stream = create_livestream(
+            self.host,
+            title="Match day",
+            status=LiveStream.Status.ENDED,
+            recording_enabled=True,
+        )
+
+    def test_promotion_creates_replay_video_and_url(self):
+        promote_recording_to_replay(self.stream, "https://cdn.example.com/rec.m3u8")
+        self.stream.refresh_from_db()
+        self.assertEqual(
+            self.stream.recording_url, "https://cdn.example.com/rec.m3u8"
+        )
+        self.assertIsNotNone(self.stream.replay_video_id)
+        replay = self.stream.replay_video
+        self.assertEqual(replay.uploader, self.host)
+        self.assertEqual(replay.status, Video.Status.DRAFT)
+        self.assertIn("Match day", replay.title)
+
+    def test_promotion_idempotent(self):
+        promote_recording_to_replay(self.stream, "https://a.example.com/1.m3u8")
+        first = self.stream.replay_video_id
+        promote_recording_to_replay(self.stream, "https://b.example.com/2.m3u8")
+        self.stream.refresh_from_db()
+        self.assertEqual(self.stream.replay_video_id, first)
+        self.assertEqual(self.stream.recording_url, "https://b.example.com/2.m3u8")
+
+    def test_recording_disabled_skips_video(self):
+        self.stream.recording_enabled = False
+        self.stream.save(update_fields=["recording_enabled"])
+        promote_recording_to_replay(self.stream, "https://a.example.com/1.m3u8")
+        self.stream.refresh_from_db()
+        self.assertIsNone(self.stream.replay_video_id)
+        self.assertEqual(self.stream.recording_url, "https://a.example.com/1.m3u8")

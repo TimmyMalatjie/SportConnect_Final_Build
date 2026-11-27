@@ -98,8 +98,8 @@ apps that own it and records status. Statuses:
 
 ## Accessibility & inclusivity — Partial
 
-- Present: semantic HTML, `aria-*`/`alt` coverage across ~71 templates, keyboard-operable `<details>` disclosures in shared partials.
-- Missing/verify: high-contrast mode, adjustable text size, captions/subtitles on videos, voice navigation, sign-language content, color-blindness palette check, age-appropriate filtering.
+- Present: semantic HTML, `aria-*`/`alt` coverage across ~71 templates, keyboard-operable `<details>` disclosures in shared partials, video caption tracks (`VideoCaption` + `<track>` rendering, owner upload UI).
+- Missing/verify: high-contrast mode, adjustable text size, voice navigation, sign-language content, color-blindness palette check, age-appropriate filtering.
 
 ## Decisions (resolved)
 
@@ -114,8 +114,8 @@ apps that own it and records status. Statuses:
    payment methods, auto-renew + dunning, payouts, VAT) shipped in Phase 1
    so enabling tiers later is a config/product decision, not an
    engineering project.
-4. **Accessibility pack — Phase 3.** High-contrast + text-size are cheap
-   CSS wins; captions need the video pipeline.
+4. **Accessibility pack — Phase 3.** Captions shipped (see Phase 3
+   additions); high-contrast + text-size remain cheap CSS wins.
 5. **Offline/low-data mode — Phase 3.** PWA groundwork exists; full
    offline is a separate epic.
 
@@ -132,6 +132,21 @@ apps that own it and records status. Statuses:
   edits, deletions, reactions and attachment updates; read receipts push
   `read` events. HTTP endpoints remain the fallback for file uploads.
 - **Payments completion** — see premium-tier row above.
+
+## Phase 3 additions (post-analysis)
+
+- **Media pipeline** — presigned S3 direct upload
+  (`media:create_presigned_upload`/`confirm_presigned_upload`, endpoints
+  `/media/presign/` + `/media/presign/<id>/confirm/`, gated on
+  `AWS_STORAGE_BUCKET_NAME`); CDN URL layer (`media.storage.CDNS3Storage`
+  via `SPORTCONNECT_CDN_BASE_URL`); video captions (`VideoCaption` upload/
+  delete/set-default, `<track>` elements in the player); recording→replay
+  promotion (`LiveStream.recording_url` + `promote_recording_to_replay`,
+  LiveKit `egress_ended` and Mux `video.asset.ready` webhooks); Mux
+  webhook svix-style HMAC verification (already shipped, now tested).
+- **Fixed latent bug** — `MediaAssetListView` referenced a non-existent
+  `MediaAsset.Status`; status tabs now filter on the latest
+  `MediaProcessingJob` status annotation.
 
 ## Verification status
 

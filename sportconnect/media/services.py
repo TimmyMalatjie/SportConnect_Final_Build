@@ -1,7 +1,10 @@
 import logging
+import uuid
 from io import BytesIO
+from pathlib import Path
 
 from django.core.files.base import ContentFile
+from django.utils import timezone
 
 from .models import MediaAsset, MediaProcessingJob, MediaRendition
 
@@ -527,3 +530,130 @@ def cleanup_stale_media(hours=24, days=30, dry_run=False):
         result["assets_deleted"],
     )
     return result
+
+
+# ---------------------------------------------------------------------------
+# Direct-to-S3 presigned uploads
+# ---------------------------------------------------------------------------
+
+PRESIGN_MAX_BYTES = 5 * 1024 ** 3  # S3 single-POST limit
+PRESIGN_EXPIRES_SECONDS = 3600
+
+
+def s3_direct_upload_enabled():
+    """True when the default storage backend is S3-compatible."""
+    from django.conf import settings
+    from django.core.files.storage import default_storage
+
+    if not getattr(settings, "AWS_STORAGE_BUCKET_NAME", ""):
+        return False
+    return "storages.backends.s3" in default_storage.__class__.__module__
+
+
+def _s3_client():
+    import boto3
+    from django.conf import settings
+
+    kwargs = {"region_name": getattr(settings, "AWS_S3_REGION_NAME", "") or None}
+    endpoint = getattr(settings, "AWS_S3_ENDPOINT_URL", "")
+    if endpoint:
+        kwargs["endpoint_url"] = endpoint
+    return boto3.client("s3", **kwargs)
+
+
+def _presign_target_name(filename):
+    ext = Path(filename or "file").suffix.lower() or ".bin"
+    return (
+        f"media/mediaasset/{timezone.now():%Y/%m}/"
+        f"{uuid.uuid4().hex}{ext}"
+    )
+
+
+def _storage_object_key(name):
+    """Object key as django-storages sees it (location prefix applied)."""
+    from django.core.files.storage import default_storage
+
+    location = getattr(default_storage, "location", "") or ""
+    name = (name or "").lstrip("/")
+    return f"{location.strip('/')}/{name}" if location.strip("/") else name
+
+
+def create_presigned_upload(owner, filename, content_type="", size_bytes=None, alt_text=""):
+    """Create a MediaAsset placeholder and return a presigned S3 POST.
+
+    Returns ``{"asset_id", "upload_url", "fields"}`` for the client to POST
+    the file directly to object storage, then call
+    :func:`confirm_presigned_upload`.
+    """
+    from django.core.exceptions import ValidationError
+
+    if not s3_direct_upload_enabled():
+        raise ValidationError("Direct S3 upload is not configured.")
+    if size_bytes is not None and size_bytes > PRESIGN_MAX_BYTES:
+        raise ValidationError("File exceeds the maximum upload size.")
+    name = _presign_target_name(filename)
+    asset = MediaAsset.objects.create(
+        owner=owner, alt_text=alt_text or "", file=name
+    )
+
+    key = _storage_object_key(name)
+    fields = {"key": key}
+    conditions = [["content-length-range", 1, PRESIGN_MAX_BYTES]]
+    if content_type:
+        fields["Content-Type"] = content_type
+        conditions.append(["eq", "$Content-Type", content_type])
+    from django.conf import settings
+
+    post = _s3_client().generate_presigned_post(
+        Bucket=settings.AWS_STORAGE_BUCKET_NAME,
+        Key=key,
+        Fields=fields,
+        Conditions=conditions,
+        Expires=PRESIGN_EXPIRES_SECONDS,
+    )
+    return {
+        "asset_id": asset.pk,
+        "upload_url": post["url"],
+        "fields": post["fields"],
+        "key": name,
+    }
+
+
+def _job_kind_for_asset(asset):
+    if (asset.mime_type or "").startswith("video/") or (
+        asset.file and asset.file.name.lower().endswith(
+            (".mp4", ".mov", ".webm", ".mkv", ".avi")
+        )
+    ):
+        return "video"
+    return "thumbnail"
+
+
+def confirm_presigned_upload(asset, expected_key=None):
+    """Verify the object landed in S3, then queue processing.
+
+    Returns the asset on success; raises ``FileNotFoundError`` when the
+    object is missing.
+    """
+    from botocore.exceptions import ClientError
+    from django.conf import settings
+
+    if not s3_direct_upload_enabled():
+        raise ValidationError("Direct S3 upload is not configured.")
+    key = expected_key or _storage_object_key(asset.file.name)
+    try:
+        head = _s3_client().head_object(
+            Bucket=settings.AWS_STORAGE_BUCKET_NAME, Key=key
+        )
+    except ClientError as exc:
+        if exc.response.get("Error", {}).get("Code") in ("404", "NoSuchKey", "NotFound"):
+            raise FileNotFoundError("Uploaded object not found in storage.")
+        raise
+    asset.mime_type = head.get("ContentType", "") or asset.mime_type
+    asset.save(update_fields=["mime_type", "updated_at"])
+    MediaProcessingJob.objects.get_or_create(
+        asset=asset,
+        kind=_job_kind_for_asset(asset),
+        defaults={"status": MediaProcessingJob.Status.UPLOADED},
+    )
+    return asset

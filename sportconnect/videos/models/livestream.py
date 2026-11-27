@@ -53,6 +53,7 @@ class LiveStream(TimeStampedModel, VisibilityModel):
         blank=True,
         related_name="source_livestream",
     )
+    recording_url = models.URLField(blank=True)
     recording_enabled = models.BooleanField(default=True)
     auto_archive = models.BooleanField(default=True)
     quality = models.CharField(

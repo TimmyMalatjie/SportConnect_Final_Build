@@ -1,11 +1,19 @@
 from datetime import timedelta
+from unittest import mock
 
+from botocore.exceptions import ClientError
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.core.exceptions import ValidationError
+from django.test import TestCase, override_settings
 from django.utils import timezone
 
 from media.models import MediaAsset, MediaProcessingJob
-from media.services import cleanup_stale_media
+from media.services import (
+    cleanup_stale_media,
+    confirm_presigned_upload,
+    create_presigned_upload,
+    s3_direct_upload_enabled,
+)
 from profiles.models import Profile
 
 User = get_user_model()
@@ -75,3 +83,73 @@ class CleanupStaleMediaTests(TestCase):
         job.refresh_from_db()
         self.assertEqual(job.status, MediaProcessingJob.Status.UPLOADED)
         self.assertTrue(MediaAsset.objects.filter(pk=asset.pk).exists())
+
+
+class PresignedUploadTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="uploader2", password="pw")
+
+    def test_disabled_without_s3_bucket(self):
+        self.assertFalse(s3_direct_upload_enabled())
+        with self.assertRaises(ValidationError):
+            create_presigned_upload(self.user, "x.png")
+
+    @mock.patch("media.services._s3_client")
+    @mock.patch("media.services.s3_direct_upload_enabled", return_value=True)
+    @override_settings(AWS_STORAGE_BUCKET_NAME="test-bucket")
+    def test_create_returns_post_and_placeholder_asset(
+        self, _enabled, s3_client
+    ):
+        s3_client.return_value.generate_presigned_post.return_value = {
+            "url": "https://s3.example.com/bucket",
+            "fields": {"key": "k", "policy": "p", "x-amz-signature": "s"},
+        }
+        result = create_presigned_upload(
+            self.user, "clip.mp4", content_type="video/mp4", size_bytes=1024
+        )
+        asset = MediaAsset.objects.get(pk=result["asset_id"])
+        self.assertEqual(asset.owner, self.user)
+        self.assertTrue(asset.file.name.startswith("media/mediaasset/"))
+        self.assertEqual(result["upload_url"], "https://s3.example.com/bucket")
+        self.assertIn("policy", result["fields"])
+        call = s3_client.return_value.generate_presigned_post.call_args
+        self.assertEqual(call.kwargs["Bucket"], "test-bucket")
+        self.assertTrue(call.kwargs["Key"].endswith(".mp4"))
+        # No processing job until the upload is confirmed.
+        self.assertFalse(asset.processing_jobs.exists())
+
+    @mock.patch("media.services._s3_client")
+    @mock.patch("media.services.s3_direct_upload_enabled", return_value=True)
+    @override_settings(AWS_STORAGE_BUCKET_NAME="test-bucket")
+    def test_confirm_queues_processing_job(self, _enabled, s3_client):
+        s3_client.return_value.generate_presigned_post.return_value = {
+            "url": "u", "fields": {},
+        }
+        s3_client.return_value.head_object.return_value = {
+            "ContentType": "video/mp4", "ContentLength": 2048,
+        }
+        result = create_presigned_upload(self.user, "clip.mp4")
+        asset = confirm_presigned_upload(
+            MediaAsset.objects.get(pk=result["asset_id"])
+        )
+        asset.refresh_from_db()
+        self.assertEqual(asset.mime_type, "video/mp4")
+        job = asset.processing_jobs.get()
+        self.assertEqual(job.kind, "video")
+        self.assertEqual(job.status, MediaProcessingJob.Status.UPLOADED)
+
+    @mock.patch("media.services._s3_client")
+    @mock.patch("media.services.s3_direct_upload_enabled", return_value=True)
+    @override_settings(AWS_STORAGE_BUCKET_NAME="test-bucket")
+    def test_confirm_missing_object_raises(self, _enabled, s3_client):
+        s3_client.return_value.generate_presigned_post.return_value = {
+            "url": "u", "fields": {},
+        }
+        s3_client.return_value.head_object.side_effect = ClientError(
+            {"Error": {"Code": "404"}}, "HeadObject"
+        )
+        result = create_presigned_upload(self.user, "clip.mp4")
+        asset = MediaAsset.objects.get(pk=result["asset_id"])
+        with self.assertRaises(FileNotFoundError):
+            confirm_presigned_upload(asset)
+        self.assertFalse(asset.processing_jobs.exists())

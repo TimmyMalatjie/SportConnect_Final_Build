@@ -1,6 +1,6 @@
 ﻿from django import forms
 
-from .models import LiveStream, Reel, StreamChatMessage, StreamPoll, StreamPollOption, Video, VideoChapter, VideoPlaylist
+from .models import LiveStream, Reel, StreamChatMessage, StreamPoll, StreamPollOption, Video, VideoCaption, VideoChapter, VideoPlaylist
 
 
 class VideoUploadForm(forms.ModelForm):
@@ -119,6 +119,20 @@ class StreamPollOptionForm(forms.ModelForm):
     class Meta:
         model = StreamPollOption
         fields = ["text"]
+
+
+class VideoCaptionForm(forms.Form):
+    language = forms.ChoiceField(
+        choices=VideoCaption.Language.choices,
+        widget=forms.Select(attrs={"class": "sc-input"}),
+    )
+    vtt_file = forms.FileField(
+        widget=forms.FileInput(attrs={
+            "class": "sc-input",
+            "accept": ".vtt,.srt,text/vtt",
+        })
+    )
+    is_default = forms.BooleanField(required=False)
 
 
 class StreamPollCreateForm(forms.Form):

@@ -1,16 +1,25 @@
+import json
+
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
-from core.view_mixins import apply_search, status_tab_context
+from core.view_mixins import apply_search
 
 from .forms import MediaAssetForm, MediaAssetUpdateForm
 from .models import MediaAsset, MediaProcessingJob
 from .selectors import storage_usage_summary
-from .services import queue_video_trim
+from .services import (
+    confirm_presigned_upload,
+    create_presigned_upload,
+    queue_video_trim,
+    s3_direct_upload_enabled,
+)
 
 
 def storage_dashboard(request):
@@ -51,19 +60,30 @@ class MediaAssetListView(LoginRequiredMixin, ListView):
         )
         self._base_qs = queryset
         status = self.request.GET.get("status", "")
-        if status in MediaAsset.Status.values:
-            queryset = queryset.filter(status=status)
+        if status in MediaProcessingJob.Status.values:
+            queryset = queryset.filter(latest_job_status=status)
         return queryset
 
     def get_context_data(self, **kwargs):
+        from django.db.models import Count
+
         context = super().get_context_data(**kwargs)
-        context.update(
-            status_tab_context(
-                self._base_qs,
-                self.request.GET.get("status", ""),
-                MediaAsset.Status.choices,
+        counts = {
+            row["latest_job_status"]: row["n"]
+            for row in self._base_qs.values("latest_job_status").annotate(
+                n=Count("pk")
             )
-        )
+        }
+        context["param"] = "status"
+        context["current"] = self.request.GET.get("status", "")
+        context["items"] = [
+            {
+                "value": value,
+                "label": label,
+                "count": counts.get(value, 0),
+            }
+            for value, label in MediaProcessingJob.Status.choices
+        ]
         return context
 
 
@@ -137,6 +157,52 @@ def asset_trim(request, pk):
     queue_video_trim(asset, start, end)
     messages.success(request, "Trim queued — the video will be updated when processing finishes.")
     return redirect("media:mediaasset_detail", pk=asset.pk)
+
+
+@require_POST
+def media_presign(request):
+    """JSON endpoint: issue a presigned S3 POST for direct browser upload."""
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "Authentication required."}, status=401)
+    if not s3_direct_upload_enabled():
+        return JsonResponse(
+            {"error": "Direct S3 upload is not configured."}, status=503
+        )
+    try:
+        payload = json.loads(request.body or b"{}")
+    except json.JSONDecodeError:
+        return JsonResponse({"error": "Invalid JSON body."}, status=400)
+    try:
+        size = payload.get("size_bytes") or payload.get("size")
+        result = create_presigned_upload(
+            request.user,
+            filename=payload.get("filename", ""),
+            content_type=payload.get("content_type", ""),
+            size_bytes=int(size) if size else None,
+            alt_text=payload.get("alt_text", ""),
+        )
+    except (ValidationError, ValueError) as exc:
+        return JsonResponse({"error": str(exc)}, status=400)
+    return JsonResponse(result)
+
+
+@require_POST
+def media_presign_confirm(request, asset_id):
+    """JSON endpoint: verify the object exists in S3 and queue processing."""
+    asset = get_object_or_404(
+        MediaAsset, pk=asset_id, owner=request.user
+    )
+    try:
+        confirm_presigned_upload(asset)
+    except FileNotFoundError:
+        return JsonResponse(
+            {"error": "Upload not found in storage yet."}, status=409
+        )
+    except ValidationError as exc:
+        return JsonResponse({"error": str(exc)}, status=503)
+    return JsonResponse(
+        {"ok": True, "asset_id": asset.pk, "url": asset.get_absolute_url()}
+    )
 
 
 class MediaAssetDeleteView(LoginRequiredMixin, DeleteView):
