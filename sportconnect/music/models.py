@@ -49,6 +49,25 @@ class MusicPlaylist(TimeStampedModel, VisibilityModel):
         SPORTS_ANTHEMS = "sports_anthems", "Sports anthems and motivation"
         OTHER = "other", "Other"
 
+    class Genre(models.TextChoices):
+        AMAPIANO = "amapiano", "Amapiano"
+        AFROBEAT = "afrobeat", "Afrobeat"
+        HOUSE = "house", "House"
+        GOSPEL = "gospel", "Gospel"
+        POP = "pop", "Pop"
+        HIP_HOP = "hip_hop", "Hip hop"
+        JAZZ = "jazz", "Jazz"
+        ROCK = "rock", "Rock"
+        OTHER = "other", "Other"
+
+    class Mood(models.TextChoices):
+        ENERGETIC = "energetic", "Energetic"
+        CHILL = "chill", "Chill"
+        FOCUS = "focus", "Focus"
+        PUMP_UP = "pump_up", "Pump up"
+        RECOVERY = "recovery", "Recovery"
+        MOTIVATIONAL = "motivational", "Motivational"
+
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="music_playlists"
     )
@@ -65,8 +84,8 @@ class MusicPlaylist(TimeStampedModel, VisibilityModel):
         blank=True,
         validators=[MinValueValidator(1), MaxValueValidator(300)],
     )
-    genre = models.CharField(max_length=80, blank=True)
-    mood = models.CharField(max_length=80, blank=True)
+    genre = models.CharField(max_length=80, blank=True, choices=Genre)
+    mood = models.CharField(max_length=80, blank=True, choices=Mood)
     is_featured = models.BooleanField(default=True)
     followers = models.ManyToManyField(
         settings.AUTH_USER_MODEL, blank=True, related_name="followed_music_playlists"

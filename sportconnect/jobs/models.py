@@ -35,6 +35,42 @@ class JobListing(TimeStampedModel, VisibilityModel):
         SENIOR = "senior", "Senior"
         EXECUTIVE = "executive", "Executive"
 
+    class CompanySize(models.TextChoices):
+        SOLO = "solo", "Solo"
+        SMALL = "small", "1–10"
+        MEDIUM = "medium", "11–50"
+        LARGE = "large", "51–200"
+        ENTERPRISE = "enterprise", "200+"
+
+    class EmployerType(models.TextChoices):
+        CLUB = "club", "Club"
+        ACADEMY = "academy", "Academy"
+        SCHOOL = "school", "School"
+        FEDERATION = "federation", "Federation"
+        CORPORATE = "corporate", "Corporate"
+        NONPROFIT = "nonprofit", "Non-profit"
+        OTHER = "other", "Other"
+
+    class CompensationStructure(models.TextChoices):
+        SALARY = "salary", "Salary"
+        HOURLY = "hourly", "Hourly"
+        PER_SESSION = "per_session", "Per session"
+        PERFORMANCE_BASED = "performance_based", "Performance based"
+        VOLUNTEER = "volunteer", "Volunteer"
+        OTHER = "other", "Other"
+
+    class GigCategory(models.TextChoices):
+        COACHING = "coaching", "Coaching session"
+        EVENT_STAFF = "event_staff", "Event staffing"
+        CONTENT = "content", "Content creation"
+        PHOTOGRAPHY = "photography", "Photography"
+        VIDEOGRAPHY = "videography", "Videography"
+        SOCIAL_MEDIA = "social_media", "Social media"
+        COPYWRITING = "copywriting", "Copywriting"
+        SPORTS_MASSAGE = "sports_massage", "Sports massage"
+        THERAPY = "therapy", "Therapy"
+        NUTRITION = "nutrition", "Nutrition consultation"
+
     employer = models.ForeignKey(
         "organizations.Organization", on_delete=models.CASCADE,
         related_name="job_listings", null=True, blank=True,
@@ -71,27 +107,16 @@ class JobListing(TimeStampedModel, VisibilityModel):
         choices=ExperienceLevel,
         default=ExperienceLevel.ENTRY,
     )
-    compensation_structure = models.CharField(max_length=200, blank=True)
+    compensation_structure = models.CharField(max_length=200, blank=True, choices=CompensationStructure)
     qualifications = models.TextField(blank=True)
     certifications_required = models.TextField(blank=True)
     benefits = models.TextField(blank=True)
     skills = models.JSONField(default=list, blank=True)
-    company_size = models.CharField(max_length=50, blank=True)
-    employer_type = models.CharField(max_length=100, blank=True)
+    company_size = models.CharField(max_length=50, blank=True, choices=CompanySize)
+    employer_type = models.CharField(max_length=100, blank=True, choices=EmployerType)
     gig_category = models.CharField(
         max_length=30,
-        choices=[
-            ("coaching", "Coaching session"),
-            ("event_staff", "Event staffing"),
-            ("content", "Content creation"),
-            ("photography", "Photography"),
-            ("videography", "Videography"),
-            ("social_media", "Social media"),
-            ("copywriting", "Copywriting"),
-            ("sports_massage", "Sports massage"),
-            ("therapy", "Therapy"),
-            ("nutrition", "Nutrition consultation"),
-        ],
+        choices=GigCategory,
         blank=True,
     )
 
@@ -166,6 +191,12 @@ class ApplicationStatusEvent(TimeStampedModel):
 
 
 class InterviewSchedule(TimeStampedModel):
+    class Status(models.TextChoices):
+        SCHEDULED = "scheduled", "Scheduled"
+        COMPLETED = "completed", "Completed"
+        CANCELLED = "cancelled", "Cancelled"
+        NO_SHOW = "no_show", "No show"
+
     application = models.ForeignKey(
         JobApplication, on_delete=models.CASCADE, related_name="interviews"
     )
@@ -179,8 +210,8 @@ class InterviewSchedule(TimeStampedModel):
     meeting_url = models.URLField(blank=True)
     status = models.CharField(
         max_length=20,
-        choices=[("scheduled","Scheduled"),("completed","Completed"),("cancelled","Cancelled"),("no_show","No show")],
-        default="scheduled",
+        choices=Status,
+        default=Status.SCHEDULED,
     )
     feedback = models.TextField(blank=True)
 
@@ -189,17 +220,29 @@ class InterviewSchedule(TimeStampedModel):
 
 
 class ReferenceRequest(TimeStampedModel):
+    class Status(models.TextChoices):
+        REQUESTED = "requested", "Requested"
+        RECEIVED = "received", "Received"
+        DECLINED = "declined", "Declined"
+
+    class Relationship(models.TextChoices):
+        EMPLOYER = "employer", "Employer"
+        COACH = "coach", "Coach"
+        COLLEAGUE = "colleague", "Colleague"
+        CLIENT = "client", "Client"
+        OTHER = "other", "Other"
+
     application = models.ForeignKey(
         JobApplication, on_delete=models.CASCADE, related_name="reference_requests"
     )
     referee_name = models.CharField(max_length=200)
     referee_email = models.EmailField()
     referee_phone = models.CharField(max_length=30, blank=True)
-    relationship = models.CharField(max_length=200, blank=True)
+    relationship = models.CharField(max_length=200, blank=True, choices=Relationship)
     status = models.CharField(
         max_length=20,
-        choices=[("requested","Requested"),("received","Received"),("declined","Declined")],
-        default="requested",
+        choices=Status,
+        default=Status.REQUESTED,
     )
     reference_text = models.TextField(blank=True)
 

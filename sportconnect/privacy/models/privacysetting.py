@@ -5,6 +5,16 @@ from core.models import TimeStampedModel, VisibilityModel
 
 
 class PrivacySetting(TimeStampedModel):
+    class LocationSharing(models.TextChoices):
+        NONE = "none", "Do not share"
+        APPROXIMATE = "approximate", "Approximate location"
+        PRECISE = "precise", "Precise location"
+
+    class ContentVisibility(models.TextChoices):
+        PUBLIC = "public", "Public"
+        CONNECTIONS = "connections", "Friends"
+        PRIVATE = "private", "Private"
+
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -33,12 +43,8 @@ class PrivacySetting(TimeStampedModel):
     )
     location_sharing = models.CharField(
         max_length=15,
-        choices=[
-            ("none", "Do not share"),
-            ("approximate", "Approximate location"),
-            ("precise", "Precise location"),
-        ],
-        default="approximate",
+        choices=LocationSharing,
+        default=LocationSharing.APPROXIMATE,
     )
 
     class Meta:

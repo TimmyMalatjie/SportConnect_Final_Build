@@ -35,6 +35,7 @@ class ReviewForm(forms.ModelForm):
             "reviewee": forms.Select(attrs={"class": "sc-input"}),
             "title": forms.TextInput(attrs={"class": "sc-input"}),
             "body": forms.Textarea(attrs={"rows": 4, "class": "sc-input"}),
+            "verification_kind": forms.Select(attrs={"class": "sc-input"}),
         }
 
     def __init__(self, *args, user=None, **kwargs):
@@ -60,7 +61,12 @@ class EndorsementForm(forms.ModelForm):
     class Meta:
         model = Endorsement
         fields = ["endorsee", "category", "skill", "comment", "mutual_visible"]
-        widgets = {"comment": forms.Textarea(attrs={"rows": 2})}
+        widgets = {
+            "comment": forms.Textarea(attrs={"rows": 2, "class": "sc-input"}),
+            "endorsee": forms.Select(attrs={"class": "sc-input"}),
+            "category": forms.Select(attrs={"class": "sc-input"}),
+            "skill": forms.Select(attrs={"class": "sc-input"}),
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -71,7 +77,10 @@ class TestimonialForm(forms.ModelForm):
     class Meta:
         model = Testimonial
         fields = ["subject", "body", "is_public"]
-        widgets = {"body": forms.Textarea(attrs={"rows": 4})}
+        widgets = {
+            "body": forms.Textarea(attrs={"rows": 4, "class": "sc-input"}),
+            "subject": forms.Select(attrs={"class": "sc-input"}),
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

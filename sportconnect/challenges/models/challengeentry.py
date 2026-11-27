@@ -1,5 +1,6 @@
 from django.db import models
 
+from core.constants import UNIT_CHOICES
 from core.models import TimeStampedModel
 
 from .challengeparticipation import ChallengeParticipation
@@ -13,7 +14,7 @@ class ChallengeEntry(TimeStampedModel):
     )
     logged_on = models.DateField()
     value = models.DecimalField(max_digits=12, decimal_places=2)
-    unit = models.CharField(max_length=20)
+    unit = models.CharField(max_length=20, choices=UNIT_CHOICES)
     note = models.TextField(blank=True)
     attachment = models.ForeignKey(
         "media.MediaAsset",

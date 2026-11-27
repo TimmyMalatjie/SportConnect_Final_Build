@@ -1,5 +1,6 @@
 from django.db import models
 
+from core.constants import UNIT_CHOICES
 from core.models import TimeStampedModel
 
 
@@ -15,7 +16,7 @@ class WorkoutEntry(TimeStampedModel):
     weight = models.DecimalField(
         max_digits=8, decimal_places=2, null=True, blank=True
     )
-    unit = models.CharField(max_length=20, blank=True)
+    unit = models.CharField(max_length=20, blank=True, choices=UNIT_CHOICES)
     duration_seconds = models.PositiveIntegerField(null=True, blank=True)
     notes = models.TextField(blank=True)
 

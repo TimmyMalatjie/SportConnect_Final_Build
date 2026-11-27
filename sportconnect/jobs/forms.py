@@ -8,11 +8,13 @@ class JobListingForm(forms.ModelForm):
         choices=JobListing.WorkArrangement.choices,
         required=False,
         initial=JobListing.WorkArrangement.IN_PERSON,
+        widget=forms.Select(attrs={"class": "sc-input"}),
     )
     experience_level = forms.ChoiceField(
         choices=JobListing.ExperienceLevel.choices,
         required=False,
         initial=JobListing.ExperienceLevel.ENTRY,
+        widget=forms.Select(attrs={"class": "sc-input"}),
     )
     class Meta:
         model = JobListing
@@ -41,12 +43,26 @@ class JobListingForm(forms.ModelForm):
             "status",
         ]
         widgets = {
-            "description": forms.Textarea(attrs={"rows": 5}),
-            "requirements": forms.Textarea(attrs={"rows": 3}),
-            "closes_on": forms.DateInput(attrs={"type": "date"}),
-            "qualifications": forms.Textarea(attrs={"rows": 3}),
-            "certifications_required": forms.Textarea(attrs={"rows": 3}),
-            "benefits": forms.Textarea(attrs={"rows": 3}),
+            "description": forms.Textarea(attrs={"rows": 5, "class": "sc-input"}),
+            "requirements": forms.Textarea(attrs={"rows": 3, "class": "sc-input"}),
+            "closes_on": forms.DateInput(attrs={"type": "date", "class": "sc-input"}),
+            "qualifications": forms.Textarea(attrs={"rows": 3, "class": "sc-input"}),
+            "certifications_required": forms.Textarea(attrs={"rows": 3, "class": "sc-input"}),
+            "benefits": forms.Textarea(attrs={"rows": 3, "class": "sc-input"}),
+            "title": forms.TextInput(attrs={"class": "sc-input"}),
+            "location_text": forms.TextInput(attrs={"class": "sc-input"}),
+            "application_email": forms.EmailInput(attrs={"class": "sc-input"}),
+            "application_url": forms.URLInput(attrs={"class": "sc-input"}),
+            "salary_min_amount": forms.NumberInput(attrs={"class": "sc-input", "step": "0.01"}),
+            "salary_max_amount": forms.NumberInput(attrs={"class": "sc-input", "step": "0.01"}),
+            "listing_type": forms.Select(attrs={"class": "sc-input"}),
+            "city": forms.Select(attrs={"class": "sc-input"}),
+            "compensation_structure": forms.Select(attrs={"class": "sc-input"}),
+            "company_size": forms.Select(attrs={"class": "sc-input"}),
+            "employer_type": forms.Select(attrs={"class": "sc-input"}),
+            "gig_category": forms.Select(attrs={"class": "sc-input"}),
+            "visibility": forms.Select(attrs={"class": "sc-input"}),
+            "status": forms.Select(attrs={"class": "sc-input"}),
         }
 
 
@@ -72,6 +88,13 @@ class JobAlertForm(forms.ModelForm):
             "email_enabled",
             "push_enabled",
         ]
+        widgets = {
+            "keywords": forms.TextInput(attrs={"class": "sc-input"}),
+            "city": forms.Select(attrs={"class": "sc-input"}),
+            "listing_type": forms.Select(attrs={"class": "sc-input"}),
+            "work_arrangement": forms.Select(attrs={"class": "sc-input"}),
+            "experience_level": forms.Select(attrs={"class": "sc-input"}),
+        }
 
 
 class InterviewScheduleForm(forms.ModelForm):
@@ -87,9 +110,13 @@ class InterviewScheduleForm(forms.ModelForm):
             "feedback",
         ]
         widgets = {
-            "starts_at": forms.DateTimeInput(attrs={"type": "datetime-local"}),
-            "ends_at": forms.DateTimeInput(attrs={"type": "datetime-local"}),
-            "feedback": forms.Textarea(attrs={"rows": 3}),
+            "starts_at": forms.DateTimeInput(attrs={"type": "datetime-local", "class": "sc-input"}),
+            "ends_at": forms.DateTimeInput(attrs={"type": "datetime-local", "class": "sc-input"}),
+            "feedback": forms.Textarea(attrs={"rows": 3, "class": "sc-input"}),
+            "interviewer": forms.Select(attrs={"class": "sc-input"}),
+            "location_text": forms.TextInput(attrs={"class": "sc-input"}),
+            "meeting_url": forms.URLInput(attrs={"class": "sc-input"}),
+            "status": forms.Select(attrs={"class": "sc-input"}),
         }
 
 
@@ -104,4 +131,11 @@ class ReferenceRequestForm(forms.ModelForm):
             "status",
             "reference_text",
         ]
-        widgets = {"reference_text": forms.Textarea(attrs={"rows": 3})}
+        widgets = {
+            "reference_text": forms.Textarea(attrs={"rows": 3, "class": "sc-input"}),
+            "referee_name": forms.TextInput(attrs={"class": "sc-input"}),
+            "referee_email": forms.EmailInput(attrs={"class": "sc-input"}),
+            "referee_phone": forms.TextInput(attrs={"class": "sc-input"}),
+            "relationship": forms.Select(attrs={"class": "sc-input"}),
+            "status": forms.Select(attrs={"class": "sc-input"}),
+        }

@@ -6,6 +6,14 @@ from .team import Team
 
 from django.db import models
 class TeamDocument(TimeStampedModel):
+    class Category(models.TextChoices):
+        CONTRACT = "contract", "Contract"
+        PLAYBOOK = "playbook", "Playbook"
+        MEDICAL = "medical", "Medical"
+        MINUTES = "minutes", "Minutes"
+        PHOTO = "photo", "Photo"
+        OTHER = "other", "Other"
+
     team = models.ForeignKey(
         Team, on_delete=models.CASCADE, related_name="documents"
     )
@@ -15,7 +23,7 @@ class TeamDocument(TimeStampedModel):
         on_delete=models.CASCADE,
         related_name="team_documents",
     )
-    category = models.CharField(max_length=50, blank=True)
+    category = models.CharField(max_length=50, blank=True, choices=Category)
     position = models.PositiveIntegerField(default=0)
 
     class Meta:

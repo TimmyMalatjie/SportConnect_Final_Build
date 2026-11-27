@@ -1,18 +1,23 @@
 ﻿from django import forms
 
+from core.models import VisibilityModel
 from .models import ConsentRecord, DataDeletionRequest, PrivacySetting
+
+_SELECT = {"class": "sc-input"}
 
 
 class PrivacySettingForm(forms.ModelForm):
     training_data_visibility = forms.ChoiceField(
-        choices=[("public","Public"),("connections","Friends"),("circle","Circle"),("private","Private")],
+        choices=VisibilityModel.Visibility.choices,
         required=False,
-        initial="private",
+        initial=VisibilityModel.Visibility.PRIVATE,
+        widget=forms.Select(attrs=_SELECT),
     )
     location_sharing = forms.ChoiceField(
-        choices=[("none","Do not share"),("approximate","Approximate location"),("precise","Precise location")],
+        choices=PrivacySetting.LocationSharing.choices,
         required=False,
-        initial="approximate",
+        initial=PrivacySetting.LocationSharing.APPROXIMATE,
+        widget=forms.Select(attrs=_SELECT),
     )
     share_workouts = forms.BooleanField(required=False, initial=False)
     share_metrics = forms.BooleanField(required=False, initial=False)
@@ -21,19 +26,22 @@ class PrivacySettingForm(forms.ModelForm):
     share_recovery = forms.BooleanField(required=False, initial=False)
     share_body_composition = forms.BooleanField(required=False, initial=False)
     profile_visibility_posts = forms.ChoiceField(
-        choices=[("public","Public"),("connections","Friends"),("private","Private")],
+        choices=PrivacySetting.ContentVisibility.choices,
         required=False,
-        initial="public",
+        initial=PrivacySetting.ContentVisibility.PUBLIC,
+        widget=forms.Select(attrs=_SELECT),
     )
     profile_visibility_metrics = forms.ChoiceField(
-        choices=[("public","Public"),("connections","Friends"),("private","Private")],
+        choices=PrivacySetting.ContentVisibility.choices,
         required=False,
-        initial="private",
+        initial=PrivacySetting.ContentVisibility.PRIVATE,
+        widget=forms.Select(attrs=_SELECT),
     )
     profile_visibility_location = forms.ChoiceField(
-        choices=[("public","Public"),("connections","Friends"),("private","Private")],
+        choices=PrivacySetting.ContentVisibility.choices,
         required=False,
-        initial="connections",
+        initial=PrivacySetting.ContentVisibility.CONNECTIONS,
+        widget=forms.Select(attrs=_SELECT),
     )
     hide_achievements = forms.BooleanField(required=False)
     hide_training_stats = forms.BooleanField(required=False)

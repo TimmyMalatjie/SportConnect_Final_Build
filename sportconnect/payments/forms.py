@@ -66,10 +66,13 @@ class PaymentMethodForm(forms.ModelForm):
         widgets = {
             "provider": forms.Select(
                 attrs={"class": "sc-input"},
-                choices=[("stub", "Stub (dev)"), ("payfast", "PayFast")],
+                choices=PaymentMethod.Provider.choices,
             ),
             "provider_token": forms.TextInput(attrs={"class": "sc-input"}),
-            "card_brand": forms.TextInput(attrs={"class": "sc-input"}),
+            "card_brand": forms.Select(
+                attrs={"class": "sc-input"},
+                choices=[("", "—")] + list(PaymentMethod.CardBrand.choices),
+            ),
             "card_last4": forms.TextInput(attrs={"class": "sc-input", "maxlength": 4}),
             "expiry_month": forms.NumberInput(
                 attrs={"class": "sc-input", "min": 1, "max": 12}

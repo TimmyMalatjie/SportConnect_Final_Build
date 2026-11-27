@@ -4,10 +4,19 @@ from .models import WebhookEndpoint
 from .services import validate_webhook_url
 
 
+EVENT_TYPE_CHOICES = [
+    ("post.created", "Post created"),
+    ("post.published", "Post published"),
+    ("event.published", "Event published"),
+]
+
+
 class WebhookEndpointForm(forms.ModelForm):
-    subscribed_events = forms.CharField(
+    subscribed_events = forms.MultipleChoiceField(
+        choices=EVENT_TYPE_CHOICES,
         required=False,
-        help_text="Comma-separated event types, or leave blank for all.",
+        widget=forms.SelectMultiple(attrs={"class": "sc-input", "size": 5}),
+        help_text="Event types to deliver, or leave blank for all.",
     )
 
     class Meta:
@@ -20,8 +29,4 @@ class WebhookEndpointForm(forms.ModelForm):
         return url
 
     def clean_subscribed_events(self):
-        raw = self.cleaned_data.get("subscribed_events", "")
-        if isinstance(raw, list):
-            return raw
-        items = [x.strip() for x in str(raw).split(",") if x.strip()]
-        return items
+        return list(self.cleaned_data.get("subscribed_events") or [])

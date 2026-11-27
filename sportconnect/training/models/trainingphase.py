@@ -4,6 +4,15 @@ from core.models import TimeStampedModel
 
 
 class TrainingPhase(TimeStampedModel):
+    class Focus(models.TextChoices):
+        STRENGTH = "strength", "Strength"
+        ENDURANCE = "endurance", "Endurance"
+        SPEED = "speed", "Speed"
+        TECHNIQUE = "technique", "Technique"
+        RECOVERY = "recovery", "Recovery"
+        TAPER = "taper", "Taper"
+        OTHER = "other", "Other"
+
     plan = models.ForeignKey(
         "TrainingPlan", on_delete=models.CASCADE, related_name="phases"
     )
@@ -11,7 +20,7 @@ class TrainingPhase(TimeStampedModel):
     position = models.PositiveIntegerField(default=0)
     starts_on = models.DateField(null=True, blank=True)
     ends_on = models.DateField(null=True, blank=True)
-    focus = models.CharField(max_length=200, blank=True)
+    focus = models.CharField(max_length=200, blank=True, choices=Focus)
 
     class Meta:
         ordering = ["position", "created_at"]

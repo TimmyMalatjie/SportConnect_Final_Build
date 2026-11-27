@@ -110,18 +110,40 @@ class ServiceForm(forms.ModelForm):
             "rate_currency_code", "cancellation_fee_percent",
             "cancellation_free_hours", "is_active",
         ]
+        widgets = {
+            "name": forms.TextInput(attrs={"class": "sc-input"}),
+            "description": forms.Textarea(attrs={"class": "sc-input", "rows": 3}),
+            "duration_minutes": forms.NumberInput(attrs={"class": "sc-input"}),
+            "rate_amount": forms.NumberInput(attrs={"class": "sc-input", "step": "0.01"}),
+            "rate_currency_code": forms.TextInput(attrs={"class": "sc-input", "maxlength": 3}),
+            "cancellation_fee_percent": forms.NumberInput(attrs={"class": "sc-input"}),
+            "cancellation_free_hours": forms.NumberInput(attrs={"class": "sc-input"}),
+        }
 
 
 class ServicePackageForm(forms.ModelForm):
     class Meta:
         model = ServicePackage
         fields = ["service", "name", "session_count", "price_amount", "currency_code", "validity_days", "is_active"]
+        widgets = {
+            "service": forms.Select(attrs={"class": "sc-input"}),
+            "name": forms.TextInput(attrs={"class": "sc-input"}),
+            "session_count": forms.NumberInput(attrs={"class": "sc-input"}),
+            "price_amount": forms.NumberInput(attrs={"class": "sc-input", "step": "0.01"}),
+            "currency_code": forms.TextInput(attrs={"class": "sc-input", "maxlength": 3}),
+            "validity_days": forms.NumberInput(attrs={"class": "sc-input"}),
+        }
 
 
 class AvailabilityRuleForm(forms.ModelForm):
     class Meta:
         model = AvailabilityRule
         fields = ["weekday", "start_time", "end_time"]
+        widgets = {
+            "weekday": forms.Select(attrs={"class": "sc-input"}),
+            "start_time": forms.TimeInput(attrs={"class": "sc-input", "type": "time"}),
+            "end_time": forms.TimeInput(attrs={"class": "sc-input", "type": "time"}),
+        }
 
     def clean(self):
         cleaned_data = super().clean()
@@ -138,6 +160,12 @@ class AvailabilityExceptionForm(forms.ModelForm):
     class Meta:
         model = AvailabilityException
         fields = ["kind", "starts_at", "ends_at", "reason"]
+        widgets = {
+            "kind": forms.Select(attrs={"class": "sc-input"}),
+            "starts_at": forms.DateTimeInput(attrs={"class": "sc-input", "type": "datetime-local"}),
+            "ends_at": forms.DateTimeInput(attrs={"class": "sc-input", "type": "datetime-local"}),
+            "reason": forms.TextInput(attrs={"class": "sc-input"}),
+        }
 
     def clean(self):
         cleaned_data = super().clean()

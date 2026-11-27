@@ -61,6 +61,7 @@ class ProfileForm(forms.ModelForm):
             "bio",
             "gender",
             "location",
+            "suburb",
             "birth_date",
             "availability",
             "goal_alignment_summary",
@@ -85,6 +86,7 @@ class ProfileForm(forms.ModelForm):
             "bio": forms.Textarea(attrs={"rows": 4, "class": "sc-input", "placeholder": "Tell people about yourself…"}),
             "gender": forms.Select(attrs={"class": "sc-input"}),
             "location": forms.TextInput(attrs={"class": "sc-input", "placeholder": "City, Province"}),
+            "suburb": forms.Select(attrs={"class": "sc-input"}),
             "birth_date": forms.DateInput(attrs={"class": "sc-input", "type": "date"}),
             "availability": forms.TextInput(attrs={"class": "sc-input", "placeholder": "e.g. Weekends, evenings"}),
             "goal_alignment_summary": forms.Textarea(attrs={"class": "sc-input", "rows": 3}),
@@ -100,6 +102,9 @@ class ProfileForm(forms.ModelForm):
             self.fields["first_name"].initial = user.first_name
             self.fields["last_name"].initial = user.last_name
             self.fields["training_facilities"].initial = self.instance.training_facilities.all()
+        from locations.models import Suburb
+
+        self.fields["suburb"].queryset = Suburb.objects.select_related("city").order_by("name")
 
     def _make_asset(self, upload, kind):
         asset = MediaAsset(owner=self.user, alt_text=f"{kind} for {self.user.username}")
@@ -148,53 +153,28 @@ class AthleteProfileForm(forms.ModelForm):
 
 class ProfessionalProfileForm(forms.ModelForm):
     consultation_modes = forms.MultipleChoiceField(
-        choices=[("in_person", "In person"), ("online", "Online"), ("hybrid", "Hybrid")],
+        choices=ProfessionalProfile.ConsultationMode.choices,
         required=False,
         widget=forms.CheckboxSelectMultiple,
         label="Consultation modes",
     )
     dietary_specializations = forms.MultipleChoiceField(
-        choices=[
-            ("sports_nutrition", "Sports nutrition"),
-            ("weight_management", "Weight management"),
-            ("plant_based", "Plant-based nutrition"),
-            ("clinical_nutrition", "Clinical nutrition"),
-            ("performance_fueling", "Performance fueling"),
-        ],
+        choices=ProfessionalProfile.DietarySpecialization.choices,
         required=False,
         widget=forms.CheckboxSelectMultiple,
     )
     nutrition_offerings = forms.MultipleChoiceField(
-        choices=[
-            ("meal_planning", "Meal planning"),
-            ("nutrition_coaching", "Nutrition coaching"),
-            ("supplement_guidance", "Supplement guidance"),
-            ("body_composition", "Body composition analysis"),
-            ("hydration_planning", "Hydration planning"),
-        ],
+        choices=ProfessionalProfile.NutritionOffering.choices,
         required=False,
         widget=forms.CheckboxSelectMultiple,
     )
     treatment_modalities = forms.MultipleChoiceField(
-        choices=[
-            ("manual_therapy", "Manual therapy"),
-            ("rehabilitation", "Rehabilitation"),
-            ("exercise_therapy", "Exercise therapy"),
-            ("dry_needling", "Dry needling"),
-            ("taping", "Taping"),
-            ("telemedicine", "Telemedicine"),
-        ],
+        choices=ProfessionalProfile.TreatmentModality.choices,
         required=False,
         widget=forms.CheckboxSelectMultiple,
     )
     service_specializations = forms.MultipleChoiceField(
-        choices=[
-            ("sports_injury", "Sports injuries"),
-            ("rehabilitation", "Rehabilitation"),
-            ("running_analysis", "Running analysis"),
-            ("postoperative_recovery", "Postoperative recovery"),
-            ("chronic_pain", "Chronic pain"),
-        ],
+        choices=ProfessionalProfile.ServiceSpecialization.choices,
         required=False,
         widget=forms.CheckboxSelectMultiple,
     )

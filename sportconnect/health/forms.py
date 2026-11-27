@@ -23,7 +23,10 @@ class MedicalProfileForm(forms.ModelForm):
     class Meta:
         model = MedicalProfile
         fields = ["blood_type", "notes"]
-        widgets = {"notes": forms.Textarea(attrs={"rows": 4})}
+        widgets = {
+            "notes": forms.Textarea(attrs={"rows": 4, "class": "sc-input"}),
+            "blood_type": forms.Select(attrs={"class": "sc-input"}),
+        }
 
 
 class InjuryRecordForm(forms.ModelForm):
@@ -31,9 +34,12 @@ class InjuryRecordForm(forms.ModelForm):
         model = InjuryRecord
         fields = ["title", "body_part", "description", "severity", "occurred_on", "recovered_on"]
         widgets = {
-            "description": forms.Textarea(attrs={"rows": 3}),
-            "occurred_on": forms.DateInput(attrs={"type": "date"}),
-            "recovered_on": forms.DateInput(attrs={"type": "date"}),
+            "description": forms.Textarea(attrs={"rows": 3, "class": "sc-input"}),
+            "occurred_on": forms.DateInput(attrs={"type": "date", "class": "sc-input"}),
+            "recovered_on": forms.DateInput(attrs={"type": "date", "class": "sc-input"}),
+            "title": forms.TextInput(attrs={"class": "sc-input"}),
+            "body_part": forms.Select(attrs={"class": "sc-input"}),
+            "severity": forms.Select(attrs={"class": "sc-input"}),
         }
 
 
@@ -51,7 +57,10 @@ _SCOPE_KEYS = (
 
 
 class HealthDataShareForm(forms.ModelForm):
-    recipient = forms.ModelChoiceField(queryset=User.objects.none())
+    recipient = forms.ModelChoiceField(
+        queryset=User.objects.none(),
+        widget=forms.Select(attrs={"class": "sc-input"}),
+    )
     consent_confirmed = forms.BooleanField(
         required=True,
         label="I consent to sharing my health data with this person for the stated purpose.",
@@ -128,7 +137,11 @@ class AllergyForm(forms.ModelForm):
     class Meta:
         model = Allergy
         fields = ["substance", "severity", "notes"]
-        widgets = {"notes": forms.Textarea(attrs={"rows": 2})}
+        widgets = {
+            "notes": forms.Textarea(attrs={"rows": 2, "class": "sc-input"}),
+            "substance": forms.TextInput(attrs={"class": "sc-input"}),
+            "severity": forms.Select(attrs={"class": "sc-input"}),
+        }
 
 
 class MedicationForm(forms.ModelForm):
@@ -136,8 +149,11 @@ class MedicationForm(forms.ModelForm):
         model = Medication
         fields = ["name", "dosage", "frequency", "started_on", "ended_on", "is_current"]
         widgets = {
-            "started_on": forms.DateInput(attrs={"type": "date"}),
-            "ended_on": forms.DateInput(attrs={"type": "date"}),
+            "started_on": forms.DateInput(attrs={"type": "date", "class": "sc-input"}),
+            "ended_on": forms.DateInput(attrs={"type": "date", "class": "sc-input"}),
+            "name": forms.TextInput(attrs={"class": "sc-input"}),
+            "dosage": forms.TextInput(attrs={"class": "sc-input"}),
+            "frequency": forms.Select(attrs={"class": "sc-input"}),
         }
 
 
@@ -155,6 +171,11 @@ class EmergencyContactForm(forms.ModelForm):
     class Meta:
         model = EmergencyContact
         fields = ["name", "relationship", "phone"]
+        widgets = {
+            "name": forms.TextInput(attrs={"class": "sc-input"}),
+            "relationship": forms.Select(attrs={"class": "sc-input"}),
+            "phone": forms.TextInput(attrs={"class": "sc-input"}),
+        }
 
     def clean_phone(self):
         from core.validators import normalize_phone_number, validate_phone_number
@@ -175,9 +196,11 @@ class MedicalClearanceForm(forms.ModelForm):
         model = MedicalClearance
         fields = ["cleared_for", "issued_on", "expires_on", "practitioner", "notes"]
         widgets = {
-            "issued_on": forms.DateInput(attrs={"type": "date"}),
-            "expires_on": forms.DateInput(attrs={"type": "date"}),
-            "notes": forms.Textarea(attrs={"rows": 3}),
+            "issued_on": forms.DateInput(attrs={"type": "date", "class": "sc-input"}),
+            "expires_on": forms.DateInput(attrs={"type": "date", "class": "sc-input"}),
+            "notes": forms.Textarea(attrs={"rows": 3, "class": "sc-input"}),
+            "cleared_for": forms.TextInput(attrs={"class": "sc-input"}),
+            "practitioner": forms.Select(attrs={"class": "sc-input"}),
         }
 
 
@@ -196,9 +219,11 @@ class RehabilitationProgramForm(forms.ModelForm):
         model = RehabilitationProgram
         fields = ["name", "goal", "starts_on", "ends_on", "status"]
         widgets = {
-            "goal": forms.Textarea(attrs={"rows": 3}),
-            "starts_on": forms.DateInput(attrs={"type": "date"}),
-            "ends_on": forms.DateInput(attrs={"type": "date"}),
+            "goal": forms.Textarea(attrs={"rows": 3, "class": "sc-input"}),
+            "starts_on": forms.DateInput(attrs={"type": "date", "class": "sc-input"}),
+            "ends_on": forms.DateInput(attrs={"type": "date", "class": "sc-input"}),
+            "name": forms.TextInput(attrs={"class": "sc-input"}),
+            "status": forms.Select(attrs={"class": "sc-input"}),
         }
 
 
@@ -207,7 +232,8 @@ class RehabilitationLogForm(forms.ModelForm):
         model = RehabilitationLog
         fields = ["program", "logged_on", "exercises_done", "notes"]
         widgets = {
-            "logged_on": forms.DateInput(attrs={"type": "date"}),
-            "exercises_done": forms.Textarea(attrs={"rows": 3}),
-            "notes": forms.Textarea(attrs={"rows": 3}),
+            "logged_on": forms.DateInput(attrs={"type": "date", "class": "sc-input"}),
+            "exercises_done": forms.Textarea(attrs={"rows": 3, "class": "sc-input"}),
+            "notes": forms.Textarea(attrs={"rows": 3, "class": "sc-input"}),
+            "program": forms.Select(attrs={"class": "sc-input"}),
         }

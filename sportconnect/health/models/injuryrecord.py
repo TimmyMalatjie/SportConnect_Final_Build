@@ -9,13 +9,28 @@ class InjuryRecord(TimeStampedModel):
         MODERATE = "moderate", "Moderate"
         SEVERE = "severe", "Severe"
 
+    class BodyPart(models.TextChoices):
+        HEAD = "head", "Head"
+        NECK = "neck", "Neck"
+        SHOULDER = "shoulder", "Shoulder"
+        ELBOW = "elbow", "Elbow"
+        WRIST = "wrist", "Wrist"
+        HAND = "hand", "Hand"
+        CHEST = "chest", "Chest"
+        BACK = "back", "Back"
+        HIP = "hip", "Hip"
+        KNEE = "knee", "Knee"
+        ANKLE = "ankle", "Ankle"
+        FOOT = "foot", "Foot"
+        OTHER = "other", "Other"
+
     medical_profile = models.ForeignKey(
         "MedicalProfile",
         on_delete=models.CASCADE,
         related_name="injury_records",
     )
     title = models.CharField(max_length=200)
-    body_part = models.CharField(max_length=100, blank=True)
+    body_part = models.CharField(max_length=100, blank=True, choices=BodyPart)
     description = models.TextField(blank=True)
     severity = models.CharField(
         max_length=10, choices=Severity, default=Severity.MILD

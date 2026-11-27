@@ -29,6 +29,7 @@ class CommunityForm(forms.ModelForm):
             "description": forms.Textarea(attrs={"rows": 4, "class": "sc-input"}),
             "visibility": forms.Select(attrs={"class": "sc-input"}),
             "sport": forms.Select(attrs={"class": "sc-input"}),
+            "interests": forms.SelectMultiple(attrs={"class": "sc-input", "size": 6}),
             "province": forms.Select(attrs={"class": "sc-input"}),
             "city": forms.Select(attrs={"class": "sc-input"}),
             "suburb": forms.Select(attrs={"class": "sc-input"}),

@@ -33,6 +33,7 @@ class VerificationRequestForm(forms.ModelForm):
         ]
         widgets = {
             "kind": forms.Select(attrs={"class": "sc-input"}),
+            "witness": forms.Select(attrs={"class": "sc-input"}),
         }
 
 
@@ -46,9 +47,7 @@ class VerificationDocumentForm(forms.ModelForm):
         }
         widgets = {
             "file": forms.ClearableFileInput(attrs={"class": "sc-input"}),
-            "document_type": forms.TextInput(
-                attrs={"class": "sc-input", "placeholder": "e.g. Certificate"}
-            ),
+            "document_type": forms.Select(attrs={"class": "sc-input"}),
         }
 
 

@@ -1,5 +1,6 @@
 
 from django.db import models
+from core.constants import UNIT_CHOICES
 from core.models import TimeStampedModel
 
 
@@ -19,7 +20,7 @@ class Goal(TimeStampedModel):
     target_value = models.DecimalField(
         max_digits=10, decimal_places=3, null=True, blank=True
     )
-    target_unit = models.CharField(max_length=20, blank=True)
+    target_unit = models.CharField(max_length=20, blank=True, choices=UNIT_CHOICES)
     starts_on = models.DateField(null=True, blank=True)
     ends_on = models.DateField(null=True, blank=True)
     status = models.CharField(max_length=10, choices=Status, default=Status.ACTIVE)

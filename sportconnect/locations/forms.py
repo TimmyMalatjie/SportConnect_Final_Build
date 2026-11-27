@@ -100,6 +100,9 @@ class VenueForm(forms.ModelForm):
                 "placeholder": "Venue name",
                 "maxlength": "200",
             }),
+            "venue_type": forms.Select(attrs={
+                "class": "sc-input",
+            }),
             "suburb": forms.Select(attrs={
                 "class": "sc-input",
             }),
@@ -311,20 +314,23 @@ class LocationMapFilterForm(forms.Form):
         VENUES = "venues", "Facilities"
         ROUTES = "routes", "Training routes"
 
-    location = forms.CharField(
+    location = forms.ModelChoiceField(
+        queryset=Suburb.objects.select_related("city").order_by("name"),
         required=False,
-        max_length=150,
-        widget=forms.TextInput(attrs={"class": "sc-input", "placeholder": "Area or place"}),
+        empty_label="Any area",
+        widget=forms.Select(attrs={"class": "sc-input"}),
     )
-    city = forms.CharField(
+    city = forms.ModelChoiceField(
+        queryset=City.objects.select_related("province").order_by("name"),
         required=False,
-        max_length=100,
-        widget=forms.TextInput(attrs={"class": "sc-input", "placeholder": "City"}),
+        empty_label="All cities",
+        widget=forms.Select(attrs={"class": "sc-input"}),
     )
-    suburb = forms.CharField(
+    suburb = forms.ModelChoiceField(
+        queryset=Suburb.objects.select_related("city").order_by("name"),
         required=False,
-        max_length=100,
-        widget=forms.TextInput(attrs={"class": "sc-input", "placeholder": "Neighborhood"}),
+        empty_label="All neighborhoods",
+        widget=forms.Select(attrs={"class": "sc-input"}),
     )
     latitude = forms.DecimalField(
         required=False,

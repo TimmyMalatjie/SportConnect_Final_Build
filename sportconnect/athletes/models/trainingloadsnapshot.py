@@ -1,5 +1,6 @@
 
 from django.db import models
+from core.constants import SOURCE_CHOICES, UNIT_CHOICES
 from core.models import TimeStampedModel
 
 
@@ -11,8 +12,8 @@ class TrainingLoadSnapshot(TimeStampedModel):
     )
     recorded_on = models.DateField()
     value = models.DecimalField(max_digits=8, decimal_places=2)
-    unit = models.CharField(max_length=20, blank=True)
-    source = models.CharField(max_length=50, blank=True)
+    unit = models.CharField(max_length=20, blank=True, choices=UNIT_CHOICES)
+    source = models.CharField(max_length=50, blank=True, choices=SOURCE_CHOICES)
 
     class Meta:
         ordering = ["-recorded_on"]

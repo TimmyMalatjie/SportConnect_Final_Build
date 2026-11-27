@@ -1,5 +1,6 @@
 from django.db import models
 
+from core.constants import UNIT_CHOICES
 from core.models import TimeStampedModel
 
 
@@ -17,7 +18,7 @@ class PlannedSessionExercise(TimeStampedModel):
     target_weight = models.DecimalField(
         max_digits=8, decimal_places=2, null=True, blank=True
     )
-    unit = models.CharField(max_length=20, blank=True)
+    unit = models.CharField(max_length=20, blank=True, choices=UNIT_CHOICES)
     position = models.PositiveIntegerField(default=0)
     notes = models.TextField(blank=True)
 

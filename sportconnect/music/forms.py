@@ -10,6 +10,11 @@ class MusicAccountLinkForm(forms.ModelForm):
     class Meta:
         model = MusicAccountLink
         fields = ["platform", "external_account_id", "display_name"]
+        widgets = {
+            "platform": forms.Select(attrs={"class": "sc-input"}),
+            "external_account_id": forms.TextInput(attrs={"class": "sc-input"}),
+            "display_name": forms.TextInput(attrs={"class": "sc-input"}),
+        }
 
 
 class MusicPlaylistForm(forms.ModelForm):
@@ -30,8 +35,17 @@ class MusicPlaylistForm(forms.ModelForm):
             "collaborators",
         ]
         widgets = {
-            "description": forms.Textarea(attrs={"rows": 3}),
-            "bpm": forms.NumberInput(attrs={"min": 1, "max": 300}),
+            "description": forms.Textarea(attrs={"rows": 3, "class": "sc-input"}),
+            "bpm": forms.NumberInput(attrs={"min": 1, "max": 300, "class": "sc-input"}),
+            "name": forms.TextInput(attrs={"class": "sc-input"}),
+            "external_playlist_url": forms.URLInput(attrs={"class": "sc-input"}),
+            "category": forms.Select(attrs={"class": "sc-input"}),
+            "genre": forms.Select(attrs={"class": "sc-input"}),
+            "mood": forms.Select(attrs={"class": "sc-input"}),
+            "artist": forms.TextInput(attrs={"class": "sc-input"}),
+            "cover_art_url": forms.URLInput(attrs={"class": "sc-input"}),
+            "visibility": forms.Select(attrs={"class": "sc-input"}),
+            "collaborators": forms.SelectMultiple(attrs={"class": "sc-input", "size": 5}),
         }
 
     def __init__(self, *args, user=None, **kwargs):
@@ -88,12 +102,24 @@ class MusicPlaylistDiscoveryForm(forms.Form):
     category = forms.ChoiceField(
         choices=[("", "Any workout type"), *MusicPlaylist.Category.choices],
         required=False,
+        widget=forms.Select(attrs={"class": "sc-input"}),
     )
-    genre = forms.CharField(max_length=80, required=False)
-    mood = forms.CharField(max_length=80, required=False)
-    artist = forms.CharField(max_length=200, required=False, label="Artist")
-    bpm_min = forms.IntegerField(min_value=1, max_value=300, required=False, label="Minimum BPM")
-    bpm_max = forms.IntegerField(min_value=1, max_value=300, required=False, label="Maximum BPM")
+    genre = forms.ChoiceField(
+        choices=[("", "Any genre"), *MusicPlaylist.Genre.choices],
+        required=False,
+        widget=forms.Select(attrs={"class": "sc-input"}),
+    )
+    mood = forms.ChoiceField(
+        choices=[("", "Any mood"), *MusicPlaylist.Mood.choices],
+        required=False,
+        widget=forms.Select(attrs={"class": "sc-input"}),
+    )
+    artist = forms.CharField(max_length=200, required=False, label="Artist",
+                             widget=forms.TextInput(attrs={"class": "sc-input"}))
+    bpm_min = forms.IntegerField(min_value=1, max_value=300, required=False, label="Minimum BPM",
+                                 widget=forms.NumberInput(attrs={"class": "sc-input"}))
+    bpm_max = forms.IntegerField(min_value=1, max_value=300, required=False, label="Maximum BPM",
+                                 widget=forms.NumberInput(attrs={"class": "sc-input"}))
 
     def clean(self):
         cleaned = super().clean()
@@ -118,9 +144,14 @@ class MusicChallengeForm(forms.ModelForm):
             "visibility",
         ]
         widgets = {
-            "description": forms.Textarea(attrs={"rows": 3}),
-            "starts_on": forms.DateInput(attrs={"type": "date"}),
-            "ends_on": forms.DateInput(attrs={"type": "date"}),
+            "description": forms.Textarea(attrs={"rows": 3, "class": "sc-input"}),
+            "starts_on": forms.DateInput(attrs={"type": "date", "class": "sc-input"}),
+            "ends_on": forms.DateInput(attrs={"type": "date", "class": "sc-input"}),
+            "title": forms.TextInput(attrs={"class": "sc-input"}),
+            "cadence": forms.Select(attrs={"class": "sc-input"}),
+            "community": forms.Select(attrs={"class": "sc-input"}),
+            "visibility": forms.Select(attrs={"class": "sc-input"}),
+            "target_count": forms.NumberInput(attrs={"class": "sc-input"}),
         }
 
     def __init__(self, *args, user=None, **kwargs):
@@ -157,6 +188,14 @@ class MusicTrackLinkForm(forms.ModelForm):
     class Meta:
         model = MusicTrackLink
         fields = ["title", "artist", "external_track_id", "external_url", "position", "duration_seconds"]
+        widgets = {
+            "title": forms.TextInput(attrs={"class": "sc-input"}),
+            "artist": forms.TextInput(attrs={"class": "sc-input"}),
+            "external_track_id": forms.TextInput(attrs={"class": "sc-input"}),
+            "external_url": forms.URLInput(attrs={"class": "sc-input"}),
+            "position": forms.NumberInput(attrs={"class": "sc-input"}),
+            "duration_seconds": forms.NumberInput(attrs={"class": "sc-input"}),
+        }
 
 
 class MusicChallengeEntryForm(forms.Form):

@@ -42,6 +42,7 @@ class NotificationPreferenceForm(forms.ModelForm):
         widgets = {
             "quiet_hours_start": forms.TimeInput(attrs={"type": "time", "class": "sc-input"}),
             "quiet_hours_end": forms.TimeInput(attrs={"type": "time", "class": "sc-input"}),
+            "digest_frequency": forms.Select(attrs={"class": "sc-input"}),
         }
 
     def __init__(self, *args, **kwargs):

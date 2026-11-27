@@ -20,6 +20,7 @@ class RecruitmentPostForm(forms.ModelForm):
         choices=RecruitmentPost.ExperienceLevel.choices,
         required=False,
         initial=RecruitmentPost.ExperienceLevel.ANY,
+        widget=forms.Select(attrs={"class": "sc-input"}),
     )
     class Meta:
         model = RecruitmentPost
@@ -43,10 +44,19 @@ class RecruitmentPostForm(forms.ModelForm):
             "personality_fit",
         ]
         widgets = {
-            "description": forms.Textarea(attrs={"rows": 5}),
-            "requirements": forms.Textarea(attrs={"rows": 3}),
-            "deadline_on": forms.DateInput(attrs={"type": "date"}),
-            "trial_on": forms.DateTimeInput(attrs={"type": "datetime-local"}),
+            "description": forms.Textarea(attrs={"rows": 5, "class": "sc-input"}),
+            "requirements": forms.Textarea(attrs={"rows": 3, "class": "sc-input"}),
+            "deadline_on": forms.DateInput(attrs={"type": "date", "class": "sc-input"}),
+            "trial_on": forms.DateTimeInput(attrs={"type": "datetime-local", "class": "sc-input"}),
+            "title": forms.TextInput(attrs={"class": "sc-input"}),
+            "positions": forms.NumberInput(attrs={"class": "sc-input"}),
+            "age_min": forms.NumberInput(attrs={"class": "sc-input"}),
+            "age_max": forms.NumberInput(attrs={"class": "sc-input"}),
+            "post_kind": forms.Select(attrs={"class": "sc-input"}),
+            "trial_venue": forms.Select(attrs={"class": "sc-input"}),
+            "team": forms.Select(attrs={"class": "sc-input"}),
+            "visibility": forms.Select(attrs={"class": "sc-input"}),
+            "status": forms.Select(attrs={"class": "sc-input"}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -72,7 +82,10 @@ class RecruitmentApplicationForm(forms.ModelForm):
     class Meta:
         model = RecruitmentApplication
         fields = ["message", "position"]
-        widgets = {"message": forms.Textarea(attrs={"rows": 4})}
+        widgets = {
+            "message": forms.Textarea(attrs={"rows": 4, "class": "sc-input"}),
+            "position": forms.TextInput(attrs={"class": "sc-input"}),
+        }
 
 
 class TrialSessionForm(forms.ModelForm):
@@ -80,8 +93,12 @@ class TrialSessionForm(forms.ModelForm):
         model = TrialSession
         fields = ["title", "starts_at", "ends_at", "venue", "capacity", "status"]
         widgets = {
-            "starts_at": forms.DateTimeInput(attrs={"type": "datetime-local"}),
-            "ends_at": forms.DateTimeInput(attrs={"type": "datetime-local"}),
+            "starts_at": forms.DateTimeInput(attrs={"type": "datetime-local", "class": "sc-input"}),
+            "ends_at": forms.DateTimeInput(attrs={"type": "datetime-local", "class": "sc-input"}),
+            "title": forms.TextInput(attrs={"class": "sc-input"}),
+            "venue": forms.Select(attrs={"class": "sc-input"}),
+            "capacity": forms.NumberInput(attrs={"class": "sc-input"}),
+            "status": forms.Select(attrs={"class": "sc-input"}),
         }
 
 
@@ -89,6 +106,11 @@ class TrialInvitationForm(forms.ModelForm):
     class Meta:
         model = TrialInvitation
         fields = ["application", "trial_session", "status"]
+        widgets = {
+            "application": forms.Select(attrs={"class": "sc-input"}),
+            "trial_session": forms.Select(attrs={"class": "sc-input"}),
+            "status": forms.Select(attrs={"class": "sc-input"}),
+        }
 
     def __init__(self, *args, post=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -108,7 +130,10 @@ class EvaluationFormForm(forms.ModelForm):
     class Meta:
         model = EvaluationForm
         fields = ["name", "instructions"]
-        widgets = {"instructions": forms.Textarea(attrs={"rows": 3})}
+        widgets = {
+            "instructions": forms.Textarea(attrs={"rows": 3, "class": "sc-input"}),
+            "name": forms.TextInput(attrs={"class": "sc-input"}),
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

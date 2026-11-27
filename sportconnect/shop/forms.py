@@ -24,7 +24,7 @@ class ProductForm(forms.ModelForm):
         ]
         widgets = {
             "name": forms.TextInput(attrs={"class": "sc-input"}),
-            "category": forms.TextInput(attrs={"class": "sc-input"}),
+            "category": forms.Select(attrs={"class": "sc-input"}),
             "description": forms.Textarea(attrs={"class": "sc-input", "rows": 4}),
             "price_amount": forms.NumberInput(attrs={"class": "sc-input", "step": "0.01", "min": "0"}),
             "currency_code": forms.TextInput(attrs={"class": "sc-input", "maxlength": 3}),

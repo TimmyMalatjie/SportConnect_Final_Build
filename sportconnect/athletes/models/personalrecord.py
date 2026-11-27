@@ -1,5 +1,6 @@
 
 from django.db import models
+from core.constants import UNIT_CHOICES
 from core.models import TimeStampedModel
 
 
@@ -16,7 +17,7 @@ class PersonalRecord(TimeStampedModel):
     )
     achieved_on = models.DateField()
     value = models.DecimalField(max_digits=10, decimal_places=3)
-    unit = models.CharField(max_length=20)
+    unit = models.CharField(max_length=20, choices=UNIT_CHOICES)
     is_verified = models.BooleanField(default=False)
     official_result_url = models.URLField(blank=True)
     timing_chip_id = models.CharField(max_length=100, blank=True)

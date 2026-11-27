@@ -53,6 +53,7 @@ class InterestForm(forms.ModelForm):
                 "placeholder": "Interest name",
                 "maxlength": "100",
             }),
+            "category": forms.Select(attrs={"class": "sc-input"}),
             "description": forms.Textarea(attrs={
                 "class": "sc-input",
                 "placeholder": "Interest description",

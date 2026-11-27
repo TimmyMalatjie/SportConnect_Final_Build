@@ -272,7 +272,7 @@ def complete_onboarding(user, data):
     from taxonomy.models import Interest, Sport, UserInterest
 
     profile = user.profile
-    profile_fields = ["bio", "gender", "birth_date", "location"]
+    profile_fields = ["bio", "gender", "birth_date", "location", "suburb"]
     profile_updated = False
     for field in profile_fields:
         if field in data:

@@ -7,6 +7,15 @@ from core.seo import unique_slug
 
 
 class Product(TimeStampedModel):
+    class Category(models.TextChoices):
+        APPAREL = "apparel", "Apparel"
+        EQUIPMENT = "equipment", "Equipment"
+        SUPPLEMENTS = "supplements", "Supplements"
+        MEMBERSHIP = "membership", "Membership"
+        DIGITAL = "digital", "Digital"
+        SERVICE = "service", "Service"
+        OTHER = "other", "Other"
+
     class ProductType(models.TextChoices):
         PHYSICAL = "physical", "Physical"
         DIGITAL = "digital", "Digital"
@@ -15,7 +24,7 @@ class Product(TimeStampedModel):
     name = models.CharField(max_length=200)
     slug = models.SlugField(max_length=220, unique=True, blank=True)
     description = models.TextField(blank=True)
-    category = models.CharField(max_length=100, blank=True)
+    category = models.CharField(max_length=100, blank=True, choices=Category)
     price_amount = models.DecimalField(max_digits=10, decimal_places=2)
     currency_code = models.CharField(max_length=3, default="ZAR")
     stock_quantity = models.PositiveIntegerField(default=0)

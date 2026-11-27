@@ -113,10 +113,8 @@ class MediaRenditionForm(forms.ModelForm):
         model = MediaRendition
         fields = ["variant", "file", "width", "height"]
         widgets = {
-            "variant": forms.TextInput(attrs={
+            "variant": forms.Select(attrs={
                 "class": "sc-input",
-                "placeholder": "e.g., thumbnail, medium, large",
-                "maxlength": "50",
             }),
             "file": forms.FileInput(attrs={
                 "class": "sc-input",
@@ -172,10 +170,8 @@ class MediaProcessingJobForm(forms.ModelForm):
         model = MediaProcessingJob
         fields = ["kind"]
         widgets = {
-            "kind": forms.TextInput(attrs={
+            "kind": forms.Select(attrs={
                 "class": "sc-input",
-                "placeholder": "e.g., thumbnail, transcode, optimize",
-                "maxlength": "50",
             }),
         }
 
@@ -183,15 +179,8 @@ class MediaProcessingJobForm(forms.ModelForm):
 class MediaProcessingJobStatusForm(forms.Form):
     """Form for updating media processing job status."""
     
-    STATUS_CHOICES = [
-        ("uploaded", "Uploaded"),
-        ("processing", "Processing"),
-        ("ready", "Ready"),
-        ("failed", "Failed"),
-    ]
-    
     status = forms.ChoiceField(
-        choices=STATUS_CHOICES,
+        choices=MediaProcessingJob.Status.choices,
         widget=forms.Select(attrs={
             "class": "sc-input",
         })

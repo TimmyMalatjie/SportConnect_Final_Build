@@ -10,6 +10,7 @@ from django.conf import settings
 from athletes.models import (
     BodyMeasurement,
     PerformanceMetric,
+    PerformanceMetricType,
     PersonalRecord,
     Goal,
     GoalMilestone,
@@ -31,7 +32,7 @@ class BodyMeasurementForm(forms.ModelForm):
             "kind": forms.Select(attrs={"class": "sc-input"}),
             "measured_on": forms.DateInput(attrs={"class": "sc-input", "type": "date"}),
             "value": forms.NumberInput(attrs={"class": "sc-input", "step": "0.01"}),
-            "unit": forms.TextInput(attrs={"class": "sc-input"}),
+            "unit": forms.Select(attrs={"class": "sc-input"}),
         }
 
 
@@ -64,7 +65,7 @@ class PerformanceMetricForm(forms.ModelForm):
             "metric_type": forms.Select(attrs={"class": "sc-input"}),
             "recorded_on": forms.DateInput(attrs={"class": "sc-input", "type": "date"}),
             "value": forms.NumberInput(attrs={"class": "sc-input", "step": "0.01"}),
-            "source": forms.TextInput(attrs={"class": "sc-input"}),
+            "source": forms.Select(attrs={"class": "sc-input"}),
         }
 
 
@@ -109,16 +110,20 @@ class PersonalRecordForm(forms.ModelForm):
             "metric_type": forms.Select(attrs={"class": "sc-input"}),
             "achieved_on": forms.DateInput(attrs={"class": "sc-input", "type": "date"}),
             "value": forms.NumberInput(attrs={"class": "sc-input", "step": "0.01"}),
-            "unit": forms.TextInput(attrs={"class": "sc-input"}),
+            "unit": forms.Select(attrs={"class": "sc-input"}),
+            "official_result_url": forms.URLInput(attrs={"class": "sc-input"}),
+            "timing_chip_id": forms.TextInput(attrs={"class": "sc-input"}),
         }
 
 
 class PersonalRecordFilterForm(forms.Form):
     """Form for filtering personal records."""
 
-    category = forms.CharField(
+    category = forms.ChoiceField(
+        choices=[("", "All categories")]
+        + list(PerformanceMetricType.Category.choices),
         required=False,
-        widget=forms.TextInput(attrs={"class": "sc-input", "placeholder": "Filter by category"}),
+        widget=forms.Select(attrs={"class": "sc-input"}),
     )
     start_date = forms.DateField(
         required=False,
@@ -141,7 +146,7 @@ class GoalForm(forms.ModelForm):
             "title": forms.TextInput(attrs={"class": "sc-input"}),
             "description": forms.Textarea(attrs={"class": "sc-input", "rows": 4}),
             "target_value": forms.NumberInput(attrs={"class": "sc-input", "step": "0.01"}),
-            "target_unit": forms.TextInput(attrs={"class": "sc-input"}),
+            "target_unit": forms.Select(attrs={"class": "sc-input"}),
             "ends_on": forms.DateInput(attrs={"class": "sc-input", "type": "date"}),
             "status": forms.Select(attrs={"class": "sc-input"}),
         }
@@ -157,7 +162,7 @@ class GoalCreateForm(forms.ModelForm):
             "title": forms.TextInput(attrs={"class": "sc-input", "placeholder": "Goal title"}),
             "description": forms.Textarea(attrs={"class": "sc-input", "rows": 4, "placeholder": "Describe your goal"}),
             "target_value": forms.NumberInput(attrs={"class": "sc-input", "step": "0.01"}),
-            "target_unit": forms.TextInput(attrs={"class": "sc-input", "placeholder": "e.g., seconds, km, kg"}),
+            "target_unit": forms.Select(attrs={"class": "sc-input"}),
             "ends_on": forms.DateInput(attrs={"class": "sc-input", "type": "date"}),
         }
 
@@ -172,7 +177,7 @@ class GoalUpdateForm(forms.ModelForm):
             "title": forms.TextInput(attrs={"class": "sc-input"}),
             "description": forms.Textarea(attrs={"class": "sc-input", "rows": 4}),
             "target_value": forms.NumberInput(attrs={"class": "sc-input", "step": "0.01"}),
-            "target_unit": forms.TextInput(attrs={"class": "sc-input"}),
+            "target_unit": forms.Select(attrs={"class": "sc-input"}),
             "ends_on": forms.DateInput(attrs={"class": "sc-input", "type": "date"}),
             "status": forms.Select(attrs={"class": "sc-input"}),
         }
@@ -182,12 +187,7 @@ class GoalFilterForm(forms.Form):
     """Form for filtering goals."""
 
     status = forms.MultipleChoiceField(
-        choices=[
-            ("active", "Active"),
-            ("in_progress", "In Progress"),
-            ("completed", "Completed"),
-            ("cancelled", "Cancelled"),
-        ],
+        choices=Goal.Status.choices,
         required=False,
         widget=forms.CheckboxSelectMultiple,
     )
@@ -234,8 +234,8 @@ class TrainingLoadSnapshotForm(forms.ModelForm):
         widgets = {
             "recorded_on": forms.DateInput(attrs={"class": "sc-input", "type": "date"}),
             "value": forms.NumberInput(attrs={"class": "sc-input", "step": "0.1"}),
-            "unit": forms.TextInput(attrs={"class": "sc-input"}),
-            "source": forms.TextInput(attrs={"class": "sc-input"}),
+            "unit": forms.Select(attrs={"class": "sc-input"}),
+            "source": forms.Select(attrs={"class": "sc-input"}),
         }
 
 

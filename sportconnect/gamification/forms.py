@@ -56,6 +56,21 @@ class LevelDefinitionForm(forms.ModelForm):
 
 
 class LeaderboardForm(forms.ModelForm):
+    scope_object_type = forms.ChoiceField(
+        choices=[
+            ("", "—"),
+            ("team", "Team"),
+            ("community", "Community"),
+            ("sport", "Sport"),
+            ("organization", "Organization"),
+            ("event", "Event"),
+            ("challenge", "Challenge"),
+        ],
+        required=False,
+        label="Scoped object type",
+        widget=forms.Select(attrs={"class": "sc-input"}),
+    )
+
     class Meta:
         model = Leaderboard
         fields = [
@@ -79,7 +94,7 @@ class LeaderboardForm(forms.ModelForm):
         widgets = {
             "name": forms.TextInput(attrs={"class": "sc-input"}),
             "scope": forms.Select(attrs={"class": "sc-input"}),
-            "scope_object_type": forms.TextInput(attrs={"class": "sc-input"}),
+            "scope_object_type": forms.Select(attrs={"class": "sc-input"}),
             "scope_object_id": forms.NumberInput(attrs={"class": "sc-input"}),
             "period": forms.Select(attrs={"class": "sc-input"}),
         }

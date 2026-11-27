@@ -28,6 +28,18 @@ class LiveStream(TimeStampedModel, VisibilityModel):
         MUX = "mux", "Mux"
         YOUTUBE = "youtube", "YouTube"
 
+    class Quality(models.TextChoices):
+        AUTO = "auto", "Auto"
+        HD_720P = "720p", "720p"
+        HD_1080P = "1080p", "1080p"
+        UHD_4K = "4k", "4K"
+
+    class Level(models.TextChoices):
+        BEGINNER = "beginner", "Beginner"
+        INTERMEDIATE = "intermediate", "Intermediate"
+        ADVANCED = "advanced", "Advanced"
+        PRO = "pro", "Pro"
+
     host = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="live_streams"
     )
@@ -58,13 +70,8 @@ class LiveStream(TimeStampedModel, VisibilityModel):
     auto_archive = models.BooleanField(default=True)
     quality = models.CharField(
         max_length=20,
-        choices=[
-            ("auto", "Auto"),
-            ("720p", "720p"),
-            ("1080p", "1080p"),
-            ("4k", "4K"),
-        ],
-        default="auto",
+        choices=Quality,
+        default=Quality.AUTO,
     )
     allow_mobile_streaming = models.BooleanField(default=True)
     allow_screen_sharing = models.BooleanField(default=False)
@@ -83,12 +90,7 @@ class LiveStream(TimeStampedModel, VisibilityModel):
     league = models.CharField(max_length=120, blank=True)
     level = models.CharField(
         max_length=15,
-        choices=[
-            ("beginner", "Beginner"),
-            ("intermediate", "Intermediate"),
-            ("advanced", "Advanced"),
-            ("pro", "Pro"),
-        ],
+        choices=Level,
         blank=True,
     )
     home_score = models.PositiveSmallIntegerField(null=True, blank=True)

@@ -92,20 +92,28 @@ class ConnectionFilterForm(forms.Form):
         empty_label="All sports",
         widget=forms.Select(attrs={"class": "sc-input"}),
     )
-    location = forms.CharField(
+    location = forms.ModelChoiceField(
+        queryset=None,
         required=False,
-        widget=forms.TextInput(attrs={"class": "sc-input", "placeholder": "Location"}),
+        empty_label="All areas",
+        widget=forms.Select(attrs={"class": "sc-input"}),
     )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        from locations.models import Suburb
+
         self.fields["sport"].queryset = Sport.objects.order_by("name")
+        self.fields["location"].queryset = (
+            Suburb.objects.select_related("city").order_by("name")
+        )
 
 
 class MuteForm(forms.ModelForm):
     class Meta:
         model = Mute
         fields = ["muted"]
+        widgets = {"muted": forms.Select(attrs={"class": "sc-input"})}
 
 
 class MutedKeywordForm(forms.ModelForm):

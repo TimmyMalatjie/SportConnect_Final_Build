@@ -52,8 +52,10 @@ class AppealForm(forms.ModelForm):
 
 
 class SuspensionCreateForm(forms.Form):
-    username = forms.CharField(
-        widget=forms.TextInput(attrs={"class": "sc-input", "placeholder": "Username"})
+    username = forms.ModelChoiceField(
+        queryset=None,
+        label="User",
+        widget=forms.Select(attrs={"class": "sc-input"}),
     )
     reason = forms.CharField(
         widget=forms.Textarea(attrs={"rows": 3, "class": "sc-input"})
@@ -63,3 +65,12 @@ class SuspensionCreateForm(forms.Form):
         widget=forms.DateTimeInput(attrs={"type": "datetime-local", "class": "sc-input"}),
         help_text="Leave blank for a permanent suspension.",
     )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from django.contrib.auth import get_user_model
+
+        User = get_user_model()
+        self.fields["username"].queryset = User.objects.order_by(
+            "username"
+        )

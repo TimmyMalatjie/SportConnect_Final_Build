@@ -88,10 +88,17 @@ class MediaAsset(TimeStampedModel):
 
 
 class MediaRendition(TimeStampedModel):
+    class Variant(models.TextChoices):
+        THUMBNAIL = "thumbnail", "Thumbnail"
+        SMALL = "small", "Small"
+        MEDIUM = "medium", "Medium"
+        LARGE = "large", "Large"
+        ORIGINAL = "original", "Original"
+
     asset = models.ForeignKey(
         MediaAsset, on_delete=models.CASCADE, related_name="renditions"
     )
-    variant = models.CharField(max_length=50)
+    variant = models.CharField(max_length=50, choices=Variant)
     file = models.FileField(upload_to=media_rendition_file_upload_path)
     width = models.PositiveIntegerField(null=True, blank=True)
     height = models.PositiveIntegerField(null=True, blank=True)
@@ -115,10 +122,18 @@ class MediaProcessingJob(TimeStampedModel):
         READY = "ready", "Ready"
         FAILED = "failed", "Failed"
 
+    class JobKind(models.TextChoices):
+        THUMBNAIL = "thumbnail", "Thumbnail"
+        VIDEO = "video", "Video"
+        TRANSCODE = "transcode", "Transcode"
+        HLS = "hls", "HLS"
+        VIDEO_TRIM = "video_trim", "Video trim"
+        OPTIMIZE = "optimize", "Optimize"
+
     asset = models.ForeignKey(
         MediaAsset, on_delete=models.CASCADE, related_name="processing_jobs"
     )
-    kind = models.CharField(max_length=50)
+    kind = models.CharField(max_length=50, choices=JobKind)
     status = models.CharField(
         max_length=15, choices=Status, default=Status.UPLOADED
     )

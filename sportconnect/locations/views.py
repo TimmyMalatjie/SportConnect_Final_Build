@@ -170,11 +170,12 @@ class MapExplorerView(TemplateView):
             return context
 
         data = form.cleaned_data
-        terms = [
-            data[field].strip()
-            for field in ("location", "city", "suburb")
-            if data.get(field)
-        ]
+        terms = []
+        for field in ("location", "city", "suburb"):
+            value = data.get(field)
+            if not value:
+                continue
+            terms.append(value.name if hasattr(value, "name") else value.strip())
         latitude = data.get("latitude")
         longitude = data.get("longitude")
         radius = (

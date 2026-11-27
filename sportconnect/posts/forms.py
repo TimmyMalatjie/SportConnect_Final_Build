@@ -5,7 +5,7 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 
 from music.models import MusicPlaylist
-from taxonomy.models import Interest
+from taxonomy.models import Hashtag, Interest
 from training.models import WorkoutSession
 from .models import Comment, Post, Reaction
 
@@ -53,6 +53,11 @@ class PostForm(forms.ModelForm):
         label="Hashtags",
         help_text="Separate hashtags with spaces, for example #running #recovery.",
         widget=forms.TextInput(attrs={"class": "sc-input", "placeholder": "#running #recovery"}),
+    )
+    topic = forms.ChoiceField(
+        required=False,
+        label="Topic",
+        widget=forms.Select(attrs={"class": "sc-input"}),
     )
     interests = forms.ModelMultipleChoiceField(
         queryset=Interest.objects.order_by("category", "name"),
@@ -124,6 +129,7 @@ class PostForm(forms.ModelForm):
             "meta_title": forms.TextInput(attrs={"class": "sc-input", "maxlength": 200}),
             "meta_description": forms.Textarea(attrs={"rows": 3, "class": "sc-input", "maxlength": 300}),
             "suburb": forms.Select(attrs={"class": "sc-input"}),
+            "sport": forms.Select(attrs={"class": "sc-input"}),
         }
 
     def __init__(self, *args, user=None, **kwargs):
@@ -170,6 +176,11 @@ class PostForm(forms.ModelForm):
             self.fields["hashtags_text"].initial = " ".join(
                 f"#{tag.name}" for tag in self.instance.hashtags.all()
             )
+            self.fields["topic"].initial = self.instance.topic
+        self.fields["topic"].choices = [("", "—")] + [
+            (interest.name, interest.name)
+            for interest in Interest.objects.order_by("name")
+        ]
 
     def clean(self):
         cleaned_data = super().clean()
@@ -230,7 +241,22 @@ class PostForm(forms.ModelForm):
             normalized = name.lower()
             if normalized not in names:
                 names.append(normalized)
-        return names
+        from django.db.models.functions import Lower
+
+        canonical = {
+            row["lower_name"]: row["name"]
+            for row in Hashtag.objects.annotate(lower_name=Lower("name"))
+            .filter(lower_name__in=names)
+            .values("name", "lower_name")
+        }
+        unknown = [name for name in names if name not in canonical]
+        if unknown:
+            raise forms.ValidationError(
+                "Unknown hashtag(s): "
+                + ", ".join(f"#{name}" for name in unknown)
+                + ". Hashtags must already exist — pick from the suggested tags or create them first."
+            )
+        return [canonical[name] for name in names]
 
     def clean_media_alt_texts(self):
         raw_descriptions = self.cleaned_data["media_alt_texts"]
@@ -248,15 +274,22 @@ class PostForm(forms.ModelForm):
 
 class PostFilterForm(forms.Form):
     post_type = forms.ChoiceField(
-        choices=Post.PostType.choices, required=False
+        choices=Post.PostType.choices,
+        required=False,
+        widget=forms.Select(attrs={"class": "sc-input"}),
     )
     visibility = forms.ChoiceField(
-        choices=Post.Visibility.choices, required=False
+        choices=Post.Visibility.choices,
+        required=False,
+        widget=forms.Select(attrs={"class": "sc-input"}),
     )
 
 
 class ReactionForm(forms.Form):
-    reaction_type = forms.ChoiceField(choices=Reaction.ReactionType.choices)
+    reaction_type = forms.ChoiceField(
+        choices=Reaction.ReactionType.choices,
+        widget=forms.Select(attrs={"class": "sc-input"}),
+    )
 
 
 class EncouragementForm(forms.Form):

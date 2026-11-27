@@ -12,6 +12,7 @@ class SignupForm(UserCreationForm):
     signup_role = forms.ChoiceField(
         choices=User.SignupRole.choices,
         initial=User.SignupRole.ATHLETE,
+        widget=forms.Select(attrs={"class": "sc-input"}),
     )
     interests = forms.ModelMultipleChoiceField(
         queryset=Interest.objects.order_by("category", "name"),
@@ -102,6 +103,20 @@ class OnboardingProfileForm(forms.Form):
         widget=forms.TextInput(attrs={"class": "sc-input", "placeholder": "City, Province"}),
         help_text="Add a city or region; avoid sharing a precise address.",
     )
+    suburb = forms.ModelChoiceField(
+        queryset=None,
+        required=False,
+        empty_label="Select your suburb (optional)",
+        widget=forms.Select(attrs={"class": "sc-input"}),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from locations.models import Suburb
+
+        self.fields["suburb"].queryset = (
+            Suburb.objects.select_related("city").order_by("name")
+        )
 
 
 class OnboardingInterestsForm(forms.Form):

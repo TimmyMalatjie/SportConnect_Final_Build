@@ -86,13 +86,21 @@ class VerificationRequest(TimeStampedModel):
 
 
 class VerificationDocument(TimeStampedModel):
+    class DocumentType(models.TextChoices):
+        PASSPORT = "passport", "Passport"
+        ID_CARD = "id_card", "ID card"
+        DRIVERS_LICENSE = "drivers_license", "Driver's licence"
+        CERTIFICATE = "certificate", "Certificate"
+        MEDICAL_REPORT = "medical_report", "Medical report"
+        OTHER = "other", "Other"
+
     public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     request = models.ForeignKey(
         VerificationRequest,
         on_delete=models.CASCADE,
         related_name="documents",
     )
-    document_type = models.CharField(max_length=50)
+    document_type = models.CharField(max_length=50, choices=DocumentType)
     # Verification evidence is sensitive identity data: it is stored through
     # this dedicated private FileField (not media.MediaAsset) so it never gets
     # renditions, public URLs, or media-pipeline processing. Downloads are

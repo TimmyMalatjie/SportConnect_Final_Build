@@ -7,6 +7,10 @@ from .venue import Venue
 
 
 class WeatherSnapshot(TimeStampedModel, GeoTaggedModel):
+    class Provider(models.TextChoices):
+        OPEN_METEO = "open_meteo", "Open-Meteo"
+        OPENWEATHERMAP = "openweathermap", "OpenWeatherMap"
+
     venue = models.ForeignKey(
         Venue,
         on_delete=models.CASCADE,
@@ -18,7 +22,7 @@ class WeatherSnapshot(TimeStampedModel, GeoTaggedModel):
     temperature_c = models.DecimalField(max_digits=5, decimal_places=1)
     condition = models.CharField(max_length=100)
     alerts = models.JSONField(default=list, blank=True)
-    provider = models.CharField(max_length=30, blank=True)
+    provider = models.CharField(max_length=30, blank=True, choices=Provider)
 
     class Meta:
         ordering = ["-recorded_at"]

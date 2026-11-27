@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.db import models
 
+from core.constants import UNIT_CHOICES
 from core.models import TimeStampedModel
 
 from .challenge import Challenge
@@ -28,7 +29,7 @@ class ChallengeParticipation(TimeStampedModel):
     progress_value = models.DecimalField(
         max_digits=12, decimal_places=2, null=True, blank=True
     )
-    progress_unit = models.CharField(max_length=20, blank=True)
+    progress_unit = models.CharField(max_length=20, blank=True, choices=UNIT_CHOICES)
 
     class Meta:
         ordering = ["-created_at"]

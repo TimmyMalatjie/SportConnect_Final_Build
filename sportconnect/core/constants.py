@@ -89,6 +89,18 @@ UNIT_CHOICES = [
     (UNIT_ML_PER_KG_MIN, "ml/kg/min"),
 ]
 
+# Metric data source (Section 6)
+SOURCE_MANUAL = "manual"
+SOURCE_WEARABLE_SYNC = "wearable_sync"
+SOURCE_COACH_ENTRY = "coach_entry"
+SOURCE_IMPORT = "import"
+SOURCE_CHOICES = [
+    (SOURCE_MANUAL, "Manual"),
+    (SOURCE_WEARABLE_SYNC, "Wearable sync"),
+    (SOURCE_COACH_ENTRY, "Coach entry"),
+    (SOURCE_IMPORT, "Import"),
+]
+
 # Currency
 DEFAULT_CURRENCY = "ZAR"
 

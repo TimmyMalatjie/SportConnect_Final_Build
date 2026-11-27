@@ -47,8 +47,8 @@ def _run_search(cleaned, user):
     """
     q = cleaned.get("q", "").strip()
     category = cleaned.get("category", "")
-    sport = cleaned.get("sport", "").strip()
-    location = cleaned.get("location", "").strip()
+    sport = cleaned.get("sport")
+    location = cleaned.get("location")
     metric_name = cleaned.get("metric_name", "").strip()
     metric_op = cleaned.get("metric_op", "lte")
     metric_value = cleaned.get("metric_value")
@@ -119,13 +119,13 @@ def _run_search(cleaned, user):
             | Q(specializations__name__icontains=q)
         ).distinct()
         if sport:
-            qs = qs.filter(
-                Q(athlete_profile__sport__name__icontains=sport)
-            )
+            qs = qs.filter(athlete_profile__sport=sport)
         if interest:
             qs = qs.filter(user__user_interests__interest=interest)
         if location:
-            qs = qs.filter(location__icontains=location)
+            qs = qs.filter(
+                Q(suburb=location) | Q(location__icontains=location.name)
+            )
         results["users"] = _ranked(
             qs, ["bio", "location"], q
         )[:20]
@@ -157,7 +157,7 @@ def _run_search(cleaned, user):
             | Q(description__icontains=q)
         ).distinct()
         if sport:
-            qs = qs.filter(sport__name__icontains=sport)
+            qs = qs.filter(sport=sport)
         if interest:
             qs = qs.filter(interests=interest)
         results["communities"] = _ranked(
@@ -180,8 +180,8 @@ def _run_search(cleaned, user):
             qs = qs.filter(interests=interest)
         if location:
             qs = qs.filter(
-                Q(venue__city__name__icontains=location)
-                | Q(venue__suburb__name__icontains=location)
+                Q(venue__suburb=location)
+                | Q(venue__suburb__name__iexact=location.name)
             )
         ranked = _ranked(qs, ["title", "description", "summary"], q)
         if q:
@@ -202,11 +202,12 @@ def _run_search(cleaned, user):
                 **{op_field: metric_value},
             )
             if location:
-                qs = qs.filter(profile__location__icontains=location)
-            if sport:
                 qs = qs.filter(
-                    profile__athlete_profile__sport__name__icontains=sport
+                    Q(profile__suburb=location)
+                    | Q(profile__location__icontains=location.name)
                 )
+            if sport:
+                qs = qs.filter(profile__athlete_profile__sport=sport)
             results["performance"] = qs.order_by("value")[:20]
         elif q and not metric_name:
             # fallback: search by metric type name using q
@@ -215,7 +216,10 @@ def _run_search(cleaned, user):
                 "profile__user", "profile", "metric_type"
             ).filter(metric_type__name__icontains=q)
             if location:
-                qs = qs.filter(profile__location__icontains=location)
+                qs = qs.filter(
+                    Q(profile__suburb=location)
+                    | Q(profile__location__icontains=location.name)
+                )
             results["performance"] = qs.order_by("value")[:20]
 
     return results
@@ -479,6 +483,16 @@ class SavedSearchDetailView(LoginRequiredMixin, OwnerScopedQuerysetMixin, Detail
 
                 interest = Interest.objects.filter(pk=value).first()
                 display = interest.name if interest else value
+            elif key == "sport":
+                from taxonomy.models import Sport
+
+                sport = Sport.objects.filter(pk=value).first()
+                display = sport.name if sport else value
+            elif key == "location":
+                from locations.models import Suburb
+
+                suburb = Suburb.objects.filter(pk=value).first()
+                display = suburb.name if suburb else value
             elif key == "category":
                 display = dict(SearchForm.CATEGORY_CHOICES).get(value, value)
             filter_items.append((label, display))

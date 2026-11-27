@@ -347,12 +347,9 @@ class SuspensionListView(StaffRequiredMixin, ListView):
 def suspension_create(request):
     form = SuspensionCreateForm(request.POST)
     if form.is_valid():
-        user = User.objects.filter(username=form.cleaned_data["username"]).first()
-        if user:
-            suspend_user(user, form.cleaned_data["reason"], request.user, ends_at=form.cleaned_data.get("ends_at"))
-            messages.success(request, "User suspended.")
-        else:
-            messages.error(request, "User not found.")
+        user = form.cleaned_data["username"]
+        suspend_user(user, form.cleaned_data["reason"], request.user, ends_at=form.cleaned_data.get("ends_at"))
+        messages.success(request, "User suspended.")
     return redirect("moderation:suspension_list")
 
 

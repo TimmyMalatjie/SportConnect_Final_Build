@@ -16,6 +16,11 @@ class Video(TimeStampedModel, VisibilityModel):
         ARCHIVED = "archived", "Archived"
         REMOVED = "removed", "Removed"
 
+    class SkillLevel(models.TextChoices):
+        BEGINNER = "beginner", "Beginner"
+        INTERMEDIATE = "intermediate", "Intermediate"
+        ADVANCED = "advanced", "Advanced"
+
     uploader = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="videos"
     )
@@ -40,12 +45,8 @@ class Video(TimeStampedModel, VisibilityModel):
     published_at = models.DateTimeField(null=True, blank=True)
     skill_level = models.CharField(
         max_length=15,
-        choices=[
-            ("beginner", "Beginner"),
-            ("intermediate", "Intermediate"),
-            ("advanced", "Advanced"),
-        ],
-        default="beginner",
+        choices=SkillLevel,
+        default=SkillLevel.BEGINNER,
     )
     topic = models.CharField(max_length=100, blank=True)
     expert_verified = models.BooleanField(default=False)

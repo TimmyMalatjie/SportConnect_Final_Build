@@ -13,16 +13,28 @@ class PaymentMethod(TimeStampedModel):
     repeat purchases.
     """
 
+    class Provider(models.TextChoices):
+        STUB = "stub", "Stub"
+        PAYFAST = "payfast", "PayFast"
+        OZOW = "ozow", "Ozow"
+
+    class CardBrand(models.TextChoices):
+        VISA = "visa", "Visa"
+        MASTERCARD = "mastercard", "Mastercard"
+        AMEX = "amex", "American Express"
+        DISCOVER = "discover", "Discover"
+        OTHER = "other", "Other"
+
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name="payment_methods",
     )
-    provider = models.CharField(max_length=50)
+    provider = models.CharField(max_length=50, choices=Provider)
     provider_token = EncryptedTextField()
     # Deterministic lookup hash so dedupe queries work despite encryption.
     token_lookup = models.CharField(max_length=64, blank=True, db_index=True)
-    card_brand = models.CharField(max_length=30, blank=True)
+    card_brand = models.CharField(max_length=30, blank=True, choices=CardBrand)
     card_last4 = models.CharField(max_length=4, blank=True)
     expiry_month = models.PositiveSmallIntegerField(null=True, blank=True)
     expiry_year = models.PositiveSmallIntegerField(null=True, blank=True)

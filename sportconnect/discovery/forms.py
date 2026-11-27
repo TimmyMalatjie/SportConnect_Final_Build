@@ -67,9 +67,12 @@ class SearchForm(forms.Form):
         choices=CATEGORY_CHOICES, required=False, label="Category",
         widget=forms.Select(attrs={"class": "sc-input"}),
     )
-    sport = forms.CharField(
-        max_length=100, required=False, label="Sport",
-        widget=forms.TextInput(attrs={"placeholder": "e.g. Running", "class": "sc-input"}),
+    sport = forms.ModelChoiceField(
+        queryset=None,
+        required=False,
+        empty_label="All sports",
+        label="Sport",
+        widget=forms.Select(attrs={"class": "sc-input"}),
     )
     interest = forms.ModelChoiceField(
         queryset=None,
@@ -77,9 +80,12 @@ class SearchForm(forms.Form):
         empty_label="Any interest",
         widget=forms.Select(attrs={"class": "sc-input"}),
     )
-    location = forms.CharField(
-        max_length=150, required=False, label="Location",
-        widget=forms.TextInput(attrs={"placeholder": "e.g. Cape Town", "class": "sc-input"}),
+    location = forms.ModelChoiceField(
+        queryset=None,
+        required=False,
+        empty_label="Any area",
+        label="Location",
+        widget=forms.Select(attrs={"class": "sc-input"}),
     )
     metric_name = forms.CharField(
         max_length=100, required=False, label="Metric",
@@ -97,11 +103,16 @@ class SearchForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        from taxonomy.models import Interest
+        from taxonomy.models import Interest, Sport
+        from locations.models import Suburb
 
         self.fields["interest"].queryset = Interest.objects.order_by(
             "category", "name"
         )
+        self.fields["sport"].queryset = Sport.objects.order_by("name")
+        self.fields["location"].queryset = Suburb.objects.select_related(
+            "city"
+        ).order_by("name")
 
 
 class SavedSearchForm(forms.ModelForm):
@@ -118,11 +129,12 @@ class SavedSearchForm(forms.ModelForm):
         label="Category",
         widget=forms.Select(attrs={"class": "sc-input"}),
     )
-    sport = forms.CharField(
-        max_length=100,
+    sport = forms.ModelChoiceField(
+        queryset=None,
         required=False,
+        empty_label="Any sport",
         label="Sport",
-        widget=forms.TextInput(attrs={"class": "sc-input", "placeholder": "e.g. Running"}),
+        widget=forms.Select(attrs={"class": "sc-input"}),
     )
     interest = forms.ModelChoiceField(
         queryset=None,
@@ -130,11 +142,12 @@ class SavedSearchForm(forms.ModelForm):
         empty_label="Any interest",
         widget=forms.Select(attrs={"class": "sc-input"}),
     )
-    location = forms.CharField(
-        max_length=150,
+    location = forms.ModelChoiceField(
+        queryset=None,
         required=False,
+        empty_label="Any area",
         label="Location",
-        widget=forms.TextInput(attrs={"class": "sc-input", "placeholder": "e.g. Cape Town"}),
+        widget=forms.Select(attrs={"class": "sc-input"}),
     )
     metric_name = forms.CharField(
         max_length=100,
@@ -172,17 +185,20 @@ class SavedSearchForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        from taxonomy.models import Interest
+        from taxonomy.models import Interest, Sport
+        from locations.models import Suburb
 
         self.fields["interest"].queryset = Interest.objects.order_by(
             "category", "name"
         )
+        self.fields["sport"].queryset = Sport.objects.order_by("name")
+        self.fields["location"].queryset = Suburb.objects.select_related(
+            "city"
+        ).order_by("name")
         filters = self.instance.filters if self.instance and self.instance.pk else {}
         if isinstance(filters, dict):
             for key in self._FILTER_KEYS:
-                if key == "interest" and filters.get("interest"):
-                    self.fields[key].initial = filters["interest"]
-                elif key in filters:
+                if key in filters:
                     self.fields[key].initial = filters[key]
 
     def save(self, commit=True):
@@ -190,9 +206,9 @@ class SavedSearchForm(forms.ModelForm):
         filters = {}
         for key in self._FILTER_KEYS:
             value = self.cleaned_data.get(key)
-            if key == "interest":
+            if key in ("interest", "sport", "location"):
                 if value:
-                    filters["interest"] = value.pk
+                    filters[key] = value.pk
             elif value not in (None, ""):
                 filters[key] = str(value)
         instance.filters = filters
@@ -202,11 +218,11 @@ class SavedSearchForm(forms.ModelForm):
 
 
 class FeedPreferenceForm(forms.ModelForm):
-    followed_topics = forms.CharField(
+    followed_topics = forms.ModelMultipleChoiceField(
+        queryset=None,
         required=False,
         label="Topics you follow",
-        help_text="Comma-separated topics, for example running, cycling, nutrition",
-        widget=forms.TextInput(attrs={"class": "sc-input"}),
+        widget=forms.SelectMultiple(attrs={"class": "sc-input"}),
     )
     class Meta:
         model = FeedPreference
@@ -230,10 +246,14 @@ class FeedPreferenceForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         from posts.models import Post
+        from taxonomy.models import Interest
         if self.instance and self.instance.pk:
-            self.fields["followed_topics"].initial = ", ".join(
-                self.instance.followed_topics or []
+            self.fields["followed_topics"].initial = Interest.objects.filter(
+                name__in=self.instance.followed_topics or []
             )
+        self.fields["followed_topics"].queryset = Interest.objects.order_by(
+            "category", "name"
+        )
         self.fields["default_content_type_filter"] = forms.ChoiceField(
             choices=[("" , "All types")] + list(Post.PostType.choices),
             required=False,
@@ -246,9 +266,8 @@ class FeedPreferenceForm(forms.ModelForm):
     def save(self, commit=True):
         preference = super().save(commit=False)
         preference.followed_topics = [
-            value.strip()
-            for value in self.cleaned_data.get("followed_topics", "").split(",")
-            if value.strip()
+            interest.name
+            for interest in self.cleaned_data.get("followed_topics", [])
         ]
         if commit:
             preference.save()

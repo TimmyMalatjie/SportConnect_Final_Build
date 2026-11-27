@@ -139,6 +139,7 @@ def onboarding(request):
                         "gender": cleaned["gender"],
                         "birth_date": cleaned["birth_date"],
                         "location": cleaned["location"],
+                        "suburb": cleaned["suburb"].pk if cleaned["suburb"] else None,
                     }
                 )
             else:
@@ -156,6 +157,7 @@ def onboarding(request):
                 "gender": getattr(user.profile, "gender", ""),
                 "birth_date": getattr(user.profile, "birth_date", None),
                 "location": getattr(user.profile, "location", ""),
+                "suburb": getattr(user.profile, "suburb_id", None),
             }
             initial.update(
                 {k: v for k, v in data.items() if k in initial}

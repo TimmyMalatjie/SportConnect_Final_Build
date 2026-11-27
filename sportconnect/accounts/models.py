@@ -121,10 +121,15 @@ class TwoFactorDevice(TimeStampedModel):
 
 
 class SocialLoginLink(TimeStampedModel):
+    class Provider(models.TextChoices):
+        GOOGLE = "google", "Google"
+        APPLE = "apple", "Apple"
+        FACEBOOK = "facebook", "Facebook"
+
     user = models.ForeignKey(
         User, on_delete=models.CASCADE, related_name="social_login_links"
     )
-    provider = models.CharField(max_length=30)
+    provider = models.CharField(max_length=30, choices=Provider)
     provider_user_id = models.CharField(max_length=255)
     email = models.EmailField(blank=True)
 

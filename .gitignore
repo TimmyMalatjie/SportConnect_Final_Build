@@ -1,0 +1,48 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+env/
+pip-log.txt
+pip-delete-this-directory.txt
+.pyenv/
+
+# Django
+*.log
+staticfiles/
+media/
+db.sqlite3
+.env
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE / Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# SportConnect
+private_media/
+sportconnect/private_media/
+
+# Misc
+*.sql
+.coverage
+htmlcov/
+.tox/
+.cache/
+.pytest_cache/
+mypy.ini

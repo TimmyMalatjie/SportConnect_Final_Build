@@ -29,7 +29,7 @@ class ExerciseForm(forms.ModelForm):
         widgets = {
             "name": forms.TextInput(attrs={"class": "sc-input"}),
             "sport": forms.Select(attrs={"class": "sc-input"}),
-            "muscle_group": forms.TextInput(attrs={"class": "sc-input"}),
+            "muscle_group": forms.Select(attrs={"class": "sc-input"}),
             "description": forms.Textarea(attrs={"class": "sc-input", "rows": 3}),
             "instructions": forms.Textarea(attrs={"class": "sc-input", "rows": 3}),
         }
@@ -38,18 +38,27 @@ class ExerciseForm(forms.ModelForm):
 class ExerciseFilterForm(forms.Form):
     """Form for filtering exercises."""
 
-    sport = forms.CharField(
+    sport = forms.ModelChoiceField(
+        queryset=None,
         required=False,
-        widget=forms.TextInput(attrs={"class": "sc-input", "placeholder": "Filter by sport"}),
+        empty_label="All sports",
+        widget=forms.Select(attrs={"class": "sc-input"}),
     )
-    muscle_group = forms.CharField(
+    muscle_group = forms.ChoiceField(
+        choices=[("", "All muscle groups")] + list(Exercise.MuscleGroup.choices),
         required=False,
-        widget=forms.TextInput(attrs={"class": "sc-input", "placeholder": "Filter by muscle group"}),
+        widget=forms.Select(attrs={"class": "sc-input"}),
     )
     search = forms.CharField(
         required=False,
         widget=forms.TextInput(attrs={"class": "sc-input", "placeholder": "Search exercises"}),
     )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from taxonomy.models import Sport
+
+        self.fields["sport"].queryset = Sport.objects.order_by("name")
 
 
 # TrainingPlan Forms
@@ -104,12 +113,7 @@ class TrainingPlanFilterForm(forms.Form):
     """Form for filtering training plans."""
 
     status = forms.MultipleChoiceField(
-        choices=[
-            ("active", "Active"),
-            ("completed", "Completed"),
-            ("cancelled", "Cancelled"),
-            ("draft", "Draft"),
-        ],
+        choices=TrainingPlan.Status.choices,
         required=False,
         widget=forms.CheckboxSelectMultiple,
     )
@@ -131,7 +135,7 @@ class TrainingPhaseForm(forms.ModelForm):
             "position": forms.NumberInput(attrs={"class": "sc-input"}),
             "starts_on": forms.DateInput(attrs={"class": "sc-input", "type": "date"}),
             "ends_on": forms.DateInput(attrs={"class": "sc-input", "type": "date"}),
-            "focus": forms.TextInput(attrs={"class": "sc-input"}),
+            "focus": forms.Select(attrs={"class": "sc-input"}),
         }
 
 
@@ -182,7 +186,7 @@ class PlannedSessionExerciseForm(forms.ModelForm):
             "target_sets": forms.NumberInput(attrs={"class": "sc-input"}),
             "target_reps": forms.NumberInput(attrs={"class": "sc-input"}),
             "target_weight": forms.NumberInput(attrs={"class": "sc-input", "step": "0.5"}),
-            "unit": forms.TextInput(attrs={"class": "sc-input", "placeholder": "kg, lbs…"}),
+            "unit": forms.Select(attrs={"class": "sc-input"}),
             "position": forms.NumberInput(attrs={"class": "sc-input"}),
             "notes": forms.Textarea(attrs={"class": "sc-input", "rows": 2}),
         }
@@ -245,7 +249,7 @@ class WorkoutEntryForm(forms.ModelForm):
             "set_number": forms.NumberInput(attrs={"class": "sc-input"}),
             "reps": forms.NumberInput(attrs={"class": "sc-input"}),
             "weight": forms.NumberInput(attrs={"class": "sc-input", "step": "0.5"}),
-            "unit": forms.TextInput(attrs={"class": "sc-input"}),
+            "unit": forms.Select(attrs={"class": "sc-input"}),
             "duration_seconds": forms.NumberInput(attrs={"class": "sc-input"}),
             "notes": forms.Textarea(attrs={"class": "sc-input", "rows": 2}),
         }
@@ -262,7 +266,7 @@ class WorkoutEntryCreateForm(forms.ModelForm):
             "set_number": forms.NumberInput(attrs={"class": "sc-input"}),
             "reps": forms.NumberInput(attrs={"class": "sc-input"}),
             "weight": forms.NumberInput(attrs={"class": "sc-input", "step": "0.5"}),
-            "unit": forms.TextInput(attrs={"class": "sc-input"}),
+            "unit": forms.Select(attrs={"class": "sc-input"}),
         }
 
 

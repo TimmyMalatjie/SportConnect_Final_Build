@@ -30,7 +30,10 @@ def list_connections_for_user(user, q=None, sport=None, location=None):
     if sport:
         qs = qs.filter(partner__profile__athlete_profile__sport=sport)
     if location:
-        qs = qs.filter(partner__profile__location__icontains=location)
+        qs = qs.filter(
+            Q(partner__profile__suburb=location)
+            | Q(partner__profile__location__icontains=location.name)
+        )
     return qs
 
 

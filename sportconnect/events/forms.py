@@ -48,14 +48,30 @@ class EventForm(forms.ModelForm):
             "status",
         ]
         widgets = {
-            "description": forms.Textarea(attrs={"rows": 4}),
-            "summary": forms.Textarea(attrs={"rows": 2}),
-            "starts_at": forms.DateTimeInput(attrs={"type": "datetime-local"}),
-            "ends_at": forms.DateTimeInput(attrs={"type": "datetime-local"}),
-            "registration_deadline": forms.DateTimeInput(attrs={"type": "datetime-local"}),
-            "rules": forms.Textarea(attrs={"rows": 4}),
-            "parking_info": forms.Textarea(attrs={"rows": 3}),
-            "logistics": forms.Textarea(attrs={"rows": 3}),
+            "description": forms.Textarea(attrs={"rows": 4, "class": "sc-input"}),
+            "summary": forms.Textarea(attrs={"rows": 2, "class": "sc-input"}),
+            "starts_at": forms.DateTimeInput(attrs={"type": "datetime-local", "class": "sc-input"}),
+            "ends_at": forms.DateTimeInput(attrs={"type": "datetime-local", "class": "sc-input"}),
+            "registration_deadline": forms.DateTimeInput(attrs={"type": "datetime-local", "class": "sc-input"}),
+            "rules": forms.Textarea(attrs={"rows": 4, "class": "sc-input"}),
+            "parking_info": forms.Textarea(attrs={"rows": 3, "class": "sc-input"}),
+            "logistics": forms.Textarea(attrs={"rows": 3, "class": "sc-input"}),
+            "title": forms.TextInput(attrs={"class": "sc-input"}),
+            "event_type": forms.Select(attrs={"class": "sc-input"}),
+            "visibility": forms.Select(attrs={"class": "sc-input"}),
+            "status": forms.Select(attrs={"class": "sc-input"}),
+            "team": forms.Select(attrs={"class": "sc-input"}),
+            "venue": forms.Select(attrs={"class": "sc-input"}),
+            "interests": forms.SelectMultiple(attrs={"class": "sc-input", "size": 6}),
+            "place_name": forms.TextInput(attrs={"class": "sc-input"}),
+            "registration_url": forms.URLInput(attrs={"class": "sc-input"}),
+            "course_profile_url": forms.URLInput(attrs={"class": "sc-input"}),
+            "fee_currency_code": forms.TextInput(attrs={"class": "sc-input", "maxlength": 3}),
+            "capacity": forms.NumberInput(attrs={"class": "sc-input"}),
+            "expected_participants": forms.NumberInput(attrs={"class": "sc-input"}),
+            "entry_fee": forms.NumberInput(attrs={"class": "sc-input", "step": "0.01"}),
+            "latitude": forms.NumberInput(attrs={"class": "sc-input", "step": "any"}),
+            "longitude": forms.NumberInput(attrs={"class": "sc-input", "step": "any"}),
         }
 
     def clean_status(self):
@@ -73,7 +89,7 @@ class EventUpdateForm(forms.ModelForm):
     class Meta:
         model = EventUpdate
         fields = ["body"]
-        widgets = {"body": forms.Textarea(attrs={"rows": 3})}
+        widgets = {"body": forms.Textarea(attrs={"rows": 3, "class": "sc-input"})}
 
 
 class EventGalleryItemForm(forms.ModelForm):
@@ -91,20 +107,34 @@ class EventGalleryItemUpdateForm(forms.ModelForm):
 
 
 class EventResultForm(forms.ModelForm):
-    user = forms.ModelChoiceField(queryset=User.objects.all())
+    user = forms.ModelChoiceField(
+        queryset=User.objects.all(),
+        widget=forms.Select(attrs={"class": "sc-input"}),
+    )
 
     class Meta:
         model = EventResult
         fields = ["user", "position", "finish_time", "is_personal_best"]
+        widgets = {
+            "position": forms.NumberInput(attrs={"class": "sc-input"}),
+            "finish_time": forms.TextInput(attrs={"class": "sc-input"}),
+        }
 
 
 class ResultCertificateForm(forms.ModelForm):
-    user = forms.ModelChoiceField(queryset=User.objects.all())
+    user = forms.ModelChoiceField(
+        queryset=User.objects.all(),
+        widget=forms.Select(attrs={"class": "sc-input"}),
+    )
 
     class Meta:
         model = ResultCertificate
         fields = ["user", "certificate_number", "issued_on", "file"]
-        widgets = {"issued_on": forms.DateInput(attrs={"type": "date"})}
+        widgets = {
+            "issued_on": forms.DateInput(attrs={"type": "date", "class": "sc-input"}),
+            "certificate_number": forms.TextInput(attrs={"class": "sc-input"}),
+            "file": forms.Select(attrs={"class": "sc-input"}),
+        }
 
 
 class VolunteerShiftForm(forms.ModelForm):
@@ -112,8 +142,10 @@ class VolunteerShiftForm(forms.ModelForm):
         model = VolunteerShift
         fields = ["title", "starts_at", "ends_at", "slots"]
         widgets = {
-            "starts_at": forms.DateTimeInput(attrs={"type": "datetime-local"}),
-            "ends_at": forms.DateTimeInput(attrs={"type": "datetime-local"}),
+            "starts_at": forms.DateTimeInput(attrs={"type": "datetime-local", "class": "sc-input"}),
+            "ends_at": forms.DateTimeInput(attrs={"type": "datetime-local", "class": "sc-input"}),
+            "title": forms.TextInput(attrs={"class": "sc-input"}),
+            "slots": forms.NumberInput(attrs={"class": "sc-input"}),
         }
 
 
@@ -122,8 +154,10 @@ class CarpoolOfferForm(forms.ModelForm):
         model = CarpoolOffer
         fields = ["leaves_at", "leaves_from", "seats_available", "notes"]
         widgets = {
-            "leaves_at": forms.DateTimeInput(attrs={"type": "datetime-local"}),
-            "notes": forms.Textarea(attrs={"rows": 2}),
+            "leaves_at": forms.DateTimeInput(attrs={"type": "datetime-local", "class": "sc-input"}),
+            "notes": forms.Textarea(attrs={"rows": 2, "class": "sc-input"}),
+            "leaves_from": forms.TextInput(attrs={"class": "sc-input"}),
+            "seats_available": forms.NumberInput(attrs={"class": "sc-input"}),
         }
 
 

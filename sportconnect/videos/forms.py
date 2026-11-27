@@ -6,6 +6,10 @@ from .models import LiveStream, Reel, StreamChatMessage, StreamPoll, StreamPollO
 class VideoUploadForm(forms.ModelForm):
     video_file = forms.FileField(required=False)
     thumbnail_file = forms.ImageField(required=False)
+    topic = forms.ChoiceField(
+        required=False,
+        widget=forms.Select(attrs={"class": "sc-input"}),
+    )
 
     class Meta:
         model = Video
@@ -23,14 +27,38 @@ class VideoUploadForm(forms.ModelForm):
             "seo_description",
             "embed_enabled",
         ]
-        widgets = {"description": forms.Textarea(attrs={"rows": 4})}
+        widgets = {
+            "description": forms.Textarea(attrs={"rows": 4, "class": "sc-input"}),
+            "sport": forms.Select(attrs={"class": "sc-input"}),
+            "visibility": forms.Select(attrs={"class": "sc-input"}),
+            "status": forms.Select(attrs={"class": "sc-input"}),
+            "skill_level": forms.Select(attrs={"class": "sc-input"}),
+            "title": forms.TextInput(attrs={"class": "sc-input"}),
+            "seo_description": forms.TextInput(attrs={"class": "sc-input", "maxlength": 300}),
+            "duration_seconds": forms.NumberInput(attrs={"class": "sc-input"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from taxonomy.models import Interest
+
+        self.fields["topic"].choices = [("", "—")] + [
+            (interest.name, interest.name)
+            for interest in Interest.objects.order_by("name")
+        ]
+        if self.instance and self.instance.pk:
+            self.fields["topic"].initial = self.instance.topic
 
 
 class VideoPlaylistForm(forms.ModelForm):
     class Meta:
         model = VideoPlaylist
         fields = ["name", "description", "visibility"]
-        widgets = {"description": forms.Textarea(attrs={"rows": 3})}
+        widgets = {
+            "description": forms.Textarea(attrs={"rows": 3, "class": "sc-input"}),
+            "name": forms.TextInput(attrs={"class": "sc-input"}),
+            "visibility": forms.Select(attrs={"class": "sc-input"}),
+        }
 
 
 class AddVideoToPlaylistForm(forms.Form):
@@ -66,8 +94,25 @@ class LiveStreamForm(forms.ModelForm):
             "tags",
         ]
         widgets = {
-            "description": forms.Textarea(attrs={"rows": 3}),
-            "scheduled_at": forms.DateTimeInput(attrs={"type": "datetime-local"}),
+            "description": forms.Textarea(attrs={"rows": 3, "class": "sc-input"}),
+            "scheduled_at": forms.DateTimeInput(attrs={"type": "datetime-local", "class": "sc-input"}),
+            "stream_type": forms.Select(attrs={"class": "sc-input"}),
+            "status": forms.Select(attrs={"class": "sc-input"}),
+            "visibility": forms.Select(attrs={"class": "sc-input"}),
+            "provider": forms.Select(attrs={"class": "sc-input"}),
+            "quality": forms.Select(attrs={"class": "sc-input"}),
+            "level": forms.Select(attrs={"class": "sc-input"}),
+            "sport": forms.Select(attrs={"class": "sc-input"}),
+            "venue": forms.Select(attrs={"class": "sc-input"}),
+            "linked_event": forms.Select(attrs={"class": "sc-input"}),
+            "tags": forms.SelectMultiple(attrs={"class": "sc-input", "size": 5}),
+            "title": forms.TextInput(attrs={"class": "sc-input"}),
+            "stream_url": forms.URLInput(attrs={"class": "sc-input"}),
+            "league": forms.TextInput(attrs={"class": "sc-input"}),
+            "home_team": forms.TextInput(attrs={"class": "sc-input"}),
+            "away_team": forms.TextInput(attrs={"class": "sc-input"}),
+            "home_score": forms.NumberInput(attrs={"class": "sc-input"}),
+            "away_score": forms.NumberInput(attrs={"class": "sc-input"}),
         }
 
 
@@ -78,7 +123,10 @@ class ReelForm(forms.ModelForm):
         model = Reel
         fields = ["caption", "sport", "hashtags", "visibility"]
         widgets = {
-            "caption": forms.Textarea(attrs={"rows": 3, "placeholder": "Write a caption…"}),
+            "caption": forms.Textarea(attrs={"rows": 3, "class": "sc-input", "placeholder": "Write a caption…"}),
+            "sport": forms.Select(attrs={"class": "sc-input"}),
+            "visibility": forms.Select(attrs={"class": "sc-input"}),
+            "hashtags": forms.SelectMultiple(attrs={"class": "sc-input", "size": 5}),
         }
 
 
@@ -106,19 +154,21 @@ class StreamChatForm(forms.ModelForm):
     class Meta:
         model = StreamChatMessage
         fields = ["body"]
-        widgets = {"body": forms.Textarea(attrs={"rows": 2})}
+        widgets = {"body": forms.Textarea(attrs={"rows": 2, "class": "sc-input"})}
 
 
 class StreamPollForm(forms.ModelForm):
     class Meta:
         model = StreamPoll
         fields = ["question"]
+        widgets = {"question": forms.TextInput(attrs={"class": "sc-input"})}
 
 
 class StreamPollOptionForm(forms.ModelForm):
     class Meta:
         model = StreamPollOption
         fields = ["text"]
+        widgets = {"text": forms.TextInput(attrs={"class": "sc-input"})}
 
 
 class VideoCaptionForm(forms.Form):

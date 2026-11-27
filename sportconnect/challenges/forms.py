@@ -86,7 +86,7 @@ class ChallengeEntryForm(forms.ModelForm):
         widgets = {
             "logged_on": forms.DateInput(attrs={"type": "date", "class": "sc-input"}),
             "value": forms.NumberInput(attrs={"step": "0.01", "min": "0", "class": "sc-input"}),
-            "unit": forms.TextInput(attrs={"class": "sc-input", "placeholder": "e.g. km, workouts"}),
+            "unit": forms.Select(attrs={"class": "sc-input"}),
             "note": forms.Textarea(attrs={"rows": 2, "class": "sc-input"}),
             "attachment": forms.Select(attrs={"class": "sc-input"}),
         }
