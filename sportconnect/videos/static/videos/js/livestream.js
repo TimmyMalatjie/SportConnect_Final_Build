@@ -114,6 +114,13 @@
       time.className = "sc-card__meta";
       time.textContent = " " + new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
       li.appendChild(time);
+      if (window.STREAM_USER_ID && m.author_id && m.author_id !== window.STREAM_USER_ID && window.STREAM_REPORT_URL) {
+        var report = document.createElement("a");
+        report.href = window.STREAM_REPORT_URL + m.id + "&next=" + encodeURIComponent(window.location.pathname);
+        report.className = "sc-btn sc-btn--text sc-btn--sm sc-text-danger";
+        report.textContent = "Report";
+        li.appendChild(report);
+      }
       chatList.appendChild(li);
     });
     chatList.scrollTop = chatList.scrollHeight;

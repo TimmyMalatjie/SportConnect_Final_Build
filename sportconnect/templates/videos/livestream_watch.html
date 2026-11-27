@@ -128,6 +128,8 @@ window.STREAM_ACTIVITY_URL = "{% url 'videos:livestream_activity' slug=livestrea
 window.STREAM_VOTE_URL = "{% url 'videos:livestream_vote' slug=livestream.slug poll_id=0 %}";
 {% if user.is_authenticated %}
 window.STREAM_CHAT_WS_URL = "{% if request.is_secure %}wss{% else %}ws{% endif %}://{{ request.get_host }}/ws/streams/{{ livestream.slug }}/chat/";
+window.STREAM_USER_ID = {{ user.pk|default:"null" }};
+window.STREAM_REPORT_URL = "{% url 'moderation:report_create' %}?content_type=videos.streamchatmessage&object_id=";
 {% endif %}
 </script>
 <script src="{% static 'videos/js/livestream.js' %}" defer></script>

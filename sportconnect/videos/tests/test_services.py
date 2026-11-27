@@ -1,14 +1,16 @@
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
-from videos.exceptions import LivestreamStateError
-from videos.models import LiveStream, StreamPoll, StreamPollOption, Video, VideoCaption
+from videos.exceptions import LivestreamStateError, StreamChatRateLimitError
+from videos.models import LiveStream, StreamChatMessage, StreamPoll, StreamPollOption, Video, VideoCaption
 from videos.services import (
+    STREAM_CHAT_RATE_LIMIT,
     add_video_caption,
     archive_livestream,
     create_livestream,
     create_stream_poll,
     end_livestream,
+    post_stream_chat,
     promote_recording_to_replay,
     remove_video_caption,
     set_default_video_caption,
@@ -93,6 +95,38 @@ class LivestreamServiceTests(TestCase):
                 recipient=self.viewer, kind="livestream"
             ).exists()
         )
+
+
+class StreamChatServiceTests(TestCase):
+    def setUp(self):
+        from django.core.cache import cache
+
+        cache.clear()
+        self.host = User.objects.create_user(username="chat_host", password="x")
+        self.viewer = User.objects.create_user(username="chat_viewer", password="x")
+        self.stream = create_livestream(
+            self.host, title="Chatty", status=LiveStream.Status.LIVE
+        )
+
+    def test_post_creates_message(self):
+        msg = post_stream_chat(self.stream, self.viewer, "hello")
+        self.assertEqual(msg.author, self.viewer)
+        self.assertEqual(msg.body, "hello")
+
+    def test_rate_limit_enforced(self):
+        for i in range(STREAM_CHAT_RATE_LIMIT):
+            post_stream_chat(self.stream, self.viewer, f"msg {i}")
+        with self.assertRaises(StreamChatRateLimitError):
+            post_stream_chat(self.stream, self.viewer, "one too many")
+        # Other users are unaffected.
+        post_stream_chat(self.stream, self.host, "host can still talk")
+
+    def test_closed_stream_rejects_chat(self):
+        stream = create_livestream(
+            self.host, title="Done", status=LiveStream.Status.ENDED
+        )
+        with self.assertRaises(LivestreamStateError):
+            post_stream_chat(stream, self.viewer, "too late")
 
 
 class VideoCaptionServiceTests(TestCase):

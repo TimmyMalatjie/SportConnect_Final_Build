@@ -2,7 +2,7 @@
 
 from media.services import create_media_asset
 
-from .exceptions import LivestreamStateError
+from .exceptions import LivestreamStateError, StreamChatRateLimitError
 from .models import (
     LiveStream,
     StreamChatMessage,
@@ -195,7 +195,31 @@ def promote_recording_to_replay(stream, recording_url):
     return stream
 
 
+STREAM_CHAT_RATE_LIMIT = 10
+STREAM_CHAT_RATE_WINDOW = 60
+
+
 def post_stream_chat(stream, author, body):
+    """Single write path for stream chat (HTTP + WebSocket).
+
+    Enforces the live/scheduled status gate and a per-user rate limit so
+    both transports share the same rules.
+    """
+    if stream.status not in (
+        LiveStream.Status.LIVE,
+        LiveStream.Status.SCHEDULED,
+    ):
+        raise LivestreamStateError("Chat is closed for this stream.")
+    from django.core.cache import cache
+
+    key = f"streamchat_rl:{stream.pk}:{author.pk}"
+    try:
+        count = cache.incr(key)
+    except ValueError:
+        cache.set(key, 1, STREAM_CHAT_RATE_WINDOW)
+        count = 1
+    if count > STREAM_CHAT_RATE_LIMIT:
+        raise StreamChatRateLimitError(retry_after=STREAM_CHAT_RATE_WINDOW)
     return StreamChatMessage.objects.create(stream=stream, author=author, body=body)
 
 

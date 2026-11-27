@@ -18,7 +18,7 @@ from core.managers import publicly_visible
 from core.permissions import is_staff_or_owner
 from media.services import create_media_asset
 
-from .exceptions import LivestreamStateError
+from .exceptions import LivestreamStateError, StreamChatRateLimitError
 from .forms import (
     AddVideoToPlaylistForm,
     LiveStreamForm,
@@ -123,6 +123,7 @@ def _stream_chat_json(stream, limit=50):
         {
             "id": m.pk,
             "author": m.author.username,
+            "author_id": m.author_id,
             "body": m.body,
             "is_pinned": m.is_pinned,
             "created_at": m.created_at.isoformat(),
@@ -759,7 +760,10 @@ def livestream_chat(request, slug):
     stream = get_object_or_404(LiveStream.objects.visible_to(request.user), slug=slug)
     form = StreamChatForm(request.POST)
     if form.is_valid():
-        post_stream_chat(stream, request.user, form.cleaned_data["body"])
+        try:
+            post_stream_chat(stream, request.user, form.cleaned_data["body"])
+        except (LivestreamStateError, StreamChatRateLimitError) as exc:
+            messages.error(request, exc.message)
     return _stream_redirect(request, slug)
 
 

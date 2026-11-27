@@ -73,6 +73,7 @@
 <h2>Chat</h2>
 <ul>{% for m in chat_messages %}<li>{% if m.is_pinned %}<strong>[Pinned]</strong> {% endif %}<strong>{{ m.author.username }}</strong>: {{ m.body }}
   {% if can_manage %}<form class="sc-inline" method="post" action="{% url 'videos:livestream_chat_pin' slug=livestream.slug message_id=m.pk %}">{% csrf_token %}<button type="submit" class="sc-btn sc-btn--text sc-btn--sm">{% if m.is_pinned %}Unpin{% else %}Pin{% endif %}</button></form>{% endif %}
+  {% if user.is_authenticated and m.author != user %}<a href="{% url 'moderation:report_create' %}?content_type=videos.streamchatmessage&object_id={{ m.pk }}&next={{ request.path|urlencode }}" class="sc-btn sc-btn--text sc-btn--sm sc-text-danger">Report</a>{% endif %}
 </li>{% empty %}<li>No messages.</li>{% endfor %}</ul>
 {% if user.is_authenticated %}
 <form method="post" action="{% url 'videos:livestream_chat' slug=livestream.slug %}" class="sc-form">{% csrf_token %}{% include "includes/_form_fields.html" with form=chat_form %}<button type="submit" class="sc-btn sc-btn--primary sc-btn--sm">Send</button></form>

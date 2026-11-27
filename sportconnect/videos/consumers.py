@@ -6,6 +6,7 @@ import ujson
 from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncWebsocketConsumer
 
+from .exceptions import LivestreamStateError, StreamChatRateLimitError
 from .models import LiveStream
 from .services import post_stream_chat
 
@@ -20,6 +21,7 @@ def stream_chat_payload(message):
     return {
         "id": message.pk,
         "author": message.author.username if message.author_id else "unknown",
+        "author_id": message.author_id,
         "body": message.body,
         "is_pinned": message.is_pinned,
         "created_at": (
@@ -77,6 +79,9 @@ class StreamChatConsumer(AsyncWebsocketConsumer):
             message = await database_sync_to_async(self._post)(body)
         except PermissionError as exc:
             await self._send_json({"type": "error", "message": str(exc)})
+            return
+        except (LivestreamStateError, StreamChatRateLimitError) as exc:
+            await self._send_json({"type": "error", "message": exc.message})
             return
         await self.channel_layer.group_send(
             self.group_name,

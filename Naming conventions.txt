@@ -566,3 +566,9 @@ add_video_caption / remove_video_caption / set_default_video_caption	videos/serv
 LiveStream.recording_url	videos/models/livestream.py, migration 0009	Provider recording URL stored by webhook handlers; rendered as "Recording" link on livestream detail
 promote_recording_to_replay	videos/services.py	Best-effort stream->recording->Video: stores URL + creates draft replay Video (uploader=host, sport copied) once per stream; skips when recording_enabled=False or replay exists
 LiveKitProvider egress_ended / MuxProvider video.asset.ready promotion	videos/providers/livekit.py, mux.py	Egress file_results/segments or Mux playback_ids -> promote_recording_to_replay; Mux verify_webhook svix HMAC already shipped, now covered by tests
+
+31. Phase 3 stream-chat hardening
+Name	Where	Purpose
+StreamChatRateLimitError	videos/exceptions.py	Raised by post_stream_chat when a user exceeds STREAM_CHAT_RATE_LIMIT (10 msgs / 60s per stream+user, cache-backed)
+post_stream_chat rate limit + status gate	videos/services.py	Single write path for HTTP + WS chat now enforces live/scheduled status (LivestreamStateError) and per-user rate limit; consumer + livestream_chat view surface errors to the client
+StreamChatMessage report links	videos/views.py _stream_chat_json, consumers.stream_chat_payload, livestream_detail.html, livestream_watch.html, livestream.js	author_id added to chat payloads; Report link to moderation:report_create?content_type=videos.streamchatmessage for authenticated non-authors (SSR list + JS-rendered watch chat)
