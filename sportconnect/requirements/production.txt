@@ -1,3 +1,4 @@
 -r base.txt
 # Production-only additions go here.
+gunicorn>=21,<22
 sentry-sdk>=2,<3
