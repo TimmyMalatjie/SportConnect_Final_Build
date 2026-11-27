@@ -123,7 +123,9 @@ class StravaClient(BaseWearableClient):
         return connection.access_token
 
     def _request(self, method, path, **kwargs):
-        response = requests.request(
+        from .http import request_with_backoff
+
+        response = request_with_backoff(
             method,
             f"{API_BASE}{path}",
             headers={"Authorization": f"Bearer {self._token()}"},
@@ -132,7 +134,7 @@ class StravaClient(BaseWearableClient):
         )
         if response.status_code == 401:
             self.refresh_access_token()
-            response = requests.request(
+            response = request_with_backoff(
                 method,
                 f"{API_BASE}{path}",
                 headers={"Authorization": f"Bearer {self._token()}"},

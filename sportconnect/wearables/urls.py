@@ -10,6 +10,7 @@ urlpatterns = [
     path("connections/connect/", views.wearable_connect, name="wearable_connect"),
     path("oauth/callback/", views.wearable_oauth_callback, name="wearable_oauth_callback"),
     path("webhook/", views.wearable_webhook, name="wearable_webhook"),
+    path("admin/strava-subscriptions/", views.strava_subscriptions, name="strava_subscriptions"),
     path("connections/<int:pk>/", views.wearableconnection_detail, name="wearableconnection_detail"),
     path("connections/<int:pk>/disconnect/", views.wearable_disconnect, name="wearable_disconnect"),
     path("connections/<int:pk>/sync/", views.wearable_sync, name="wearable_sync"),

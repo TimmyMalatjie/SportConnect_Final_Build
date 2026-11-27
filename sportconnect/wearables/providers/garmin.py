@@ -149,7 +149,9 @@ class GarminClient(BaseWearableClient):
         return connection.access_token
 
     def _request(self, method, path, token=None, **kwargs):
-        response = requests.request(
+        from .http import request_with_backoff
+
+        response = request_with_backoff(
             method,
             f"{self.api_base}{path}",
             headers={"Authorization": f"Bearer {token or self._token()}"},
@@ -158,7 +160,7 @@ class GarminClient(BaseWearableClient):
         )
         if response.status_code == 401 and token is None:
             self.refresh_access_token()
-            response = requests.request(
+            response = request_with_backoff(
                 method,
                 f"{self.api_base}{path}",
                 headers={"Authorization": f"Bearer {self._token()}"},

@@ -1,0 +1,75 @@
+{% extends 'layouts/dashboard.html' %}
+{% load core_tags %}
+
+{% block title %}Strava Subscriptions - SportConnect{% endblock %}
+
+{% block dashboard_content %}
+<div class="sc-page-header">
+  <div>
+    <h1>Strava push subscriptions</h1>
+    <p>App-level webhook subscription that pushes activity events to SportConnect.</p>
+  </div>
+</div>
+
+<section class="sc-section">
+  {% if not configured %}
+  <div class="sc-card"><div class="sc-card__body">
+    <p>Strava credentials are not configured (<code>SPORTCONNECT_STRAVA_CLIENT_ID</code> / <code>SPORTCONNECT_STRAVA_CLIENT_SECRET</code>). Set them to manage subscriptions.</p>
+  </div></div>
+  {% else %}
+  {% if error %}<p class="sc-text-danger">{{ error }}</p>{% endif %}
+
+  <div class="sc-card">
+    <div class="sc-card__body">
+      <h2 class="sc-card__title">Current subscriptions</h2>
+      {% if subscriptions %}
+      <table class="sc-table">
+        <thead><tr><th>ID</th><th>Callback URL</th><th>Created</th><th></th></tr></thead>
+        <tbody>
+          {% for sub in subscriptions %}
+          <tr>
+            <td>{{ sub.id }}</td>
+            <td>{{ sub.callback_url }}</td>
+            <td>{{ sub.created_at }}</td>
+            <td>
+              <form method="post" onsubmit="return confirm('Delete this subscription?')">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="delete">
+                <input type="hidden" name="subscription_id" value="{{ sub.id }}">
+                <button type="submit" class="sc-btn sc-btn--danger sc-btn--sm">Delete</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="sc-card__meta">No active subscriptions.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="sc-card sc-card--form">
+    <div class="sc-card__body">
+      <h2 class="sc-card__title">Create subscription</h2>
+      <form method="post" class="sc-form">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="create">
+        <div class="sc-form__group">
+          <label class="sc-label" for="callback_url">Callback URL</label>
+          <input type="url" id="callback_url" name="callback_url" class="sc-input" required
+                 placeholder="https://app.example.com/wearables/webhook/">
+        </div>
+        <div class="sc-form__group">
+          <label class="sc-label" for="verify_token">Verify token</label>
+          <input type="text" id="verify_token" name="verify_token" class="sc-input"
+                 placeholder="Leave blank to auto-generate">
+          <p class="sc-card__meta">Must match SPORTCONNECT_STRAVA_WEBHOOK_VERIFY_TOKEN on the server.</p>
+        </div>
+        <button type="submit" class="sc-btn sc-btn--primary">Create subscription</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

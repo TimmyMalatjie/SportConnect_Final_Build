@@ -1,3 +1,5 @@
+import secrets
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -33,13 +35,17 @@ from .providers import is_provider_supported
 from .services import (
     connect_wearable_oauth,
     connect_wearable_stub,
+    create_strava_subscription,
+    delete_strava_subscription,
     disconnect_wearable,
     get_oauth_authorize_url,
+    list_strava_subscriptions,
     record_webhook_event,
     run_sync_for_connection,
     run_sync_for_user,
     set_activity_auto_post,
     share_imported_activity,
+    strava_subscription_configured,
 )
 
 
@@ -224,6 +230,43 @@ def wearable_webhook(request):
         payload=data,
     )
     return JsonResponse({"status": "ok"})
+
+
+def strava_subscriptions(request):
+    """Staff-only management of the app-level Strava push subscription."""
+    if not request.user.is_staff:
+        from django.core.exceptions import PermissionDenied
+
+        raise PermissionDenied
+    context = {
+        "configured": strava_subscription_configured(),
+        "subscriptions": [],
+        "error": "",
+    }
+    if request.method == "POST":
+        action = request.POST.get("action")
+        try:
+            if action == "create":
+                create_strava_subscription(
+                    callback_url=request.POST.get("callback_url", "").strip(),
+                    verify_token=(
+                        request.POST.get("verify_token", "").strip()
+                        or secrets.token_urlsafe(24)
+                    ),
+                )
+                messages.success(request, "Strava subscription created.")
+            elif action == "delete":
+                delete_strava_subscription(request.POST.get("subscription_id"))
+                messages.success(request, "Strava subscription deleted.")
+        except Exception as exc:  # noqa: BLE001 - surface provider errors
+            messages.error(request, f"Strava subscription error: {exc}")
+        return redirect("wearables:strava_subscriptions")
+    if context["configured"]:
+        try:
+            context["subscriptions"] = list_strava_subscriptions()
+        except Exception as exc:  # noqa: BLE001
+            context["error"] = str(exc)
+    return render(request, "wearables/strava_subscriptions.html", context)
 
 
 @login_required

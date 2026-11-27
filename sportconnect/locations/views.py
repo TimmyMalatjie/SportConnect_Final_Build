@@ -231,6 +231,12 @@ class MapExplorerView(TemplateView):
             )
             if facility_type:
                 venues = venues.filter(venue_type=facility_type)
+            if radius is not None:
+                from core.geo import geo_radius_prefilter
+
+                venues = geo_radius_prefilter(
+                    venues, latitude, longitude, radius
+                )
             for venue in venues[:300]:
                 add_item(
                     "Facility",
@@ -251,6 +257,12 @@ class MapExplorerView(TemplateView):
             routes = _search_location_terms(
                 routes, ("name", "place_name", "description"), terms
             )
+            if radius is not None:
+                from core.geo import geo_radius_prefilter
+
+                routes = geo_radius_prefilter(
+                    routes, latitude, longitude, radius
+                )
             for route in routes[:300]:
                 add_item(
                     "Route",
@@ -289,6 +301,17 @@ class MapExplorerView(TemplateView):
                 ),
                 terms,
             )
+            if radius is not None:
+                from core.geo import geo_radius_q
+
+                events = events.filter(
+                    geo_radius_q(latitude, longitude, radius)
+                    | geo_radius_q(
+                        latitude, longitude, radius,
+                        lat_field="venue__latitude",
+                        lng_field="venue__longitude",
+                    )
+                )
             for event in events[:300]:
                 event_latitude = event.latitude
                 event_longitude = event.longitude
@@ -321,6 +344,12 @@ class MapExplorerView(TemplateView):
                 ("body", "place_name", "suburb__name", "suburb__city__name"),
                 terms,
             )
+            if radius is not None:
+                from core.geo import geo_radius_prefilter
+
+                posts = geo_radius_prefilter(
+                    posts, latitude, longitude, radius
+                )
             for post in posts.select_related("suburb")[:300]:
                 add_item(
                     "Post",

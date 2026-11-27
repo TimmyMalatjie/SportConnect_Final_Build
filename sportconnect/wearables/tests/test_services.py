@@ -1,4 +1,6 @@
-﻿from django.contrib.auth import get_user_model
+from unittest import mock
+
+from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.utils import timezone
 
@@ -7,8 +9,13 @@ from challenges.models import Challenge, ChallengeEntry, ChallengeParticipation
 from gamification.models import UserStreak
 from posts.models import Post
 from wearables.models import ImportedActivity, WearableConnection
+from wearables.providers.strava import StravaError
 from wearables.services import (
+    STRAVA_PUSH_SUBSCRIPTIONS_URL,
     connect_wearable_stub,
+    create_strava_subscription,
+    delete_strava_subscription,
+    list_strava_subscriptions,
     run_sync_for_connection,
     set_activity_auto_post,
 )
@@ -136,3 +143,57 @@ class WearableServiceTests(TestCase):
         distance = next(m for m in post.metrics if m["label"] == "Distance")
         self.assertEqual(distance["value"], 20.0)
         self.assertEqual(distance["unit"], "kilometers")
+
+
+class StravaSubscriptionServiceTests(TestCase):
+    """App-level Strava push-subscription management (staff tooling)."""
+
+    def _env(self):
+        return {
+            "SPORTCONNECT_STRAVA_CLIENT_ID": "cid",
+            "SPORTCONNECT_STRAVA_CLIENT_SECRET": "csec",
+        }
+
+    @mock.patch("wearables.providers.http.request_with_backoff")
+    def test_list_subscriptions(self, mock_req):
+        mock_req.return_value.json.return_value = [
+            {"id": 1, "callback_url": "https://x/cb", "created_at": "2026-01-01"}
+        ]
+        mock_req.return_value.raise_for_status.return_value = None
+        with mock.patch.dict("os.environ", self._env()):
+            subs = list_strava_subscriptions()
+        self.assertEqual(subs[0]["id"], 1)
+        self.assertEqual(
+            mock_req.call_args.args[1], STRAVA_PUSH_SUBSCRIPTIONS_URL
+        )
+
+    @mock.patch("wearables.providers.http.request_with_backoff")
+    def test_create_subscription_posts_params(self, mock_req):
+        mock_req.return_value.json.return_value = {"id": 2}
+        mock_req.return_value.raise_for_status.return_value = None
+        with mock.patch.dict("os.environ", self._env()):
+            result = create_strava_subscription(
+                "https://x/cb", "verify-token"
+            )
+        self.assertEqual(result["id"], 2)
+        data = mock_req.call_args.kwargs["data"]
+        self.assertEqual(data["callback_url"], "https://x/cb")
+        self.assertEqual(data["verify_token"], "verify-token")
+        self.assertEqual(data["client_id"], "cid")
+
+    @mock.patch("wearables.providers.http.request_with_backoff")
+    def test_delete_subscription(self, mock_req):
+        mock_req.return_value.raise_for_status.return_value = None
+        with mock.patch.dict("os.environ", self._env()):
+            self.assertTrue(delete_strava_subscription(7))
+        self.assertTrue(
+            mock_req.call_args.args[1].endswith("/7")
+        )
+
+    def test_unconfigured_raises(self):
+        with mock.patch.dict("os.environ", {}, clear=False):
+            import os
+            os.environ.pop("SPORTCONNECT_STRAVA_CLIENT_ID", None)
+            os.environ.pop("SPORTCONNECT_STRAVA_CLIENT_SECRET", None)
+            with self.assertRaises(StravaError):
+                list_strava_subscriptions()

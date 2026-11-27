@@ -1,3 +1,5 @@
+from unittest import mock
+
 from django.test import SimpleTestCase
 
 from wearables.providers import get_wearable_client, is_provider_supported
@@ -49,3 +51,77 @@ class GarminProviderTests(SimpleTestCase):
         mapped = map_garmin_activity({})
         self.assertEqual(mapped["external_id"], "")
         self.assertIsNone(mapped["started_at"])
+
+
+class ProviderBackoffTests(SimpleTestCase):
+    """request_with_backoff: 429/Retry-After, 5xx, and network retries."""
+
+    def _response(self, status, headers=None):
+        from unittest.mock import Mock
+
+        resp = Mock()
+        resp.status_code = status
+        resp.headers = headers or {}
+        return resp
+
+    @mock.patch("wearables.providers.http.requests.request")
+    def test_success_first_try(self, mock_request):
+        from wearables.providers.http import request_with_backoff
+
+        mock_request.return_value = self._response(200)
+        resp = request_with_backoff("GET", "https://api.example.com/x", sleep=lambda s: None)
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(mock_request.call_count, 1)
+
+    @mock.patch("wearables.providers.http.requests.request")
+    def test_429_honors_retry_after(self, mock_request):
+        from wearables.providers.http import request_with_backoff
+
+        mock_request.side_effect = [
+            self._response(429, {"Retry-After": "7"}),
+            self._response(200),
+        ]
+        sleeps = []
+        resp = request_with_backoff(
+            "GET", "https://api.example.com/x", sleep=sleeps.append
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(sleeps, [7.0])
+        self.assertEqual(mock_request.call_count, 2)
+
+    @mock.patch("wearables.providers.http.requests.request")
+    def test_500_retries_then_returns_last_response(self, mock_request):
+        from wearables.providers.http import request_with_backoff
+
+        mock_request.side_effect = [self._response(503)] * 4
+        resp = request_with_backoff(
+            "GET", "https://api.example.com/x", max_retries=2,
+            sleep=lambda s: None,
+        )
+        self.assertEqual(resp.status_code, 503)
+        self.assertEqual(mock_request.call_count, 3)
+
+    @mock.patch("wearables.providers.http.requests.request")
+    def test_400_not_retried(self, mock_request):
+        from wearables.providers.http import request_with_backoff
+
+        mock_request.return_value = self._response(400)
+        resp = request_with_backoff(
+            "GET", "https://api.example.com/x", sleep=lambda s: None
+        )
+        self.assertEqual(resp.status_code, 400)
+        self.assertEqual(mock_request.call_count, 1)
+
+    @mock.patch("wearables.providers.http.requests.request")
+    def test_network_error_retries_then_raises(self, mock_request):
+        import requests as req
+
+        from wearables.providers.http import request_with_backoff
+
+        mock_request.side_effect = req.ConnectionError("down")
+        with self.assertRaises(req.ConnectionError):
+            request_with_backoff(
+                "GET", "https://api.example.com/x", max_retries=1,
+                sleep=lambda s: None,
+            )
+        self.assertEqual(mock_request.call_count, 2)

@@ -607,3 +607,76 @@ def process_webhook_events(limit=50):
         _process_webhook_event(event)
         processed += 1
     return processed
+
+
+# ---------------------------------------------------------------------------
+# Strava push-subscription management (app-level, staff-only)
+# ---------------------------------------------------------------------------
+
+STRAVA_PUSH_SUBSCRIPTIONS_URL = "https://www.strava.com/api/v3/push_subscriptions"
+
+
+def strava_subscription_configured():
+    client = StravaClient()
+    return client.configured
+
+
+def _strava_subscription_params():
+    import os
+
+    return {
+        "client_id": os.environ.get("SPORTCONNECT_STRAVA_CLIENT_ID", ""),
+        "client_secret": os.environ.get("SPORTCONNECT_STRAVA_CLIENT_SECRET", ""),
+    }
+
+
+def list_strava_subscriptions():
+    """Return the app's current Strava push subscriptions."""
+    if not strava_subscription_configured():
+        raise StravaError("Strava credentials are not configured.")
+    from .providers.http import request_with_backoff
+
+    response = request_with_backoff(
+        "GET",
+        STRAVA_PUSH_SUBSCRIPTIONS_URL,
+        params=_strava_subscription_params(),
+        timeout=15,
+    )
+    response.raise_for_status()
+    return response.json()
+
+
+def create_strava_subscription(callback_url, verify_token):
+    """Register a Strava push subscription for activity events."""
+    if not strava_subscription_configured():
+        raise StravaError("Strava credentials are not configured.")
+    from .providers.http import request_with_backoff
+
+    response = request_with_backoff(
+        "POST",
+        STRAVA_PUSH_SUBSCRIPTIONS_URL,
+        data={
+            **_strava_subscription_params(),
+            "callback_url": callback_url,
+            "verify_token": verify_token,
+        },
+        timeout=15,
+    )
+    response.raise_for_status()
+    return response.json()
+
+
+def delete_strava_subscription(subscription_id):
+    """Remove a Strava push subscription by id."""
+    if not strava_subscription_configured():
+        raise StravaError("Strava credentials are not configured.")
+    from .providers.http import request_with_backoff
+
+    response = request_with_backoff(
+        "DELETE",
+        f"{STRAVA_PUSH_SUBSCRIPTIONS_URL}/{subscription_id}",
+        params=_strava_subscription_params(),
+        timeout=15,
+    )
+    response.raise_for_status()
+    return True
