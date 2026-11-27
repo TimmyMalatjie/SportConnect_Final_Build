@@ -51,6 +51,8 @@
 }
 
 html { font-size: 16px; scroll-behavior: smooth; }
+html[data-fontsize="large"]   { font-size: 18px; }
+html[data-fontsize="xlarge"]  { font-size: 20px; }
 
 body {
   font-family: var(--sc-font);
@@ -474,7 +476,7 @@ ul { list-style: none; }
 .sc-status--draft, .sc-status--pending, .sc-status--scheduled,
 .sc-badge--draft, .sc-badge--pending, .sc-badge--scheduled { background: var(--sc-warning-bg); color: var(--sc-warning-fg); }
 .sc-status--cancelled, .sc-status--removed, .sc-status--rejected,
-.sc-badge--cancelled, .sc-badge--removed, .sc-badge--rejected { background: var(--sc-danger-bg); color: var(--sc-danger-fg); }
+.sc-badge--cancelled, .sc-badge--removed, .sc-badge--rejected, .sc-badge--danger { background: var(--sc-danger-bg); color: var(--sc-danger-fg); }
 .sc-status--completed, .sc-status--filled,
 .sc-badge--completed, .sc-badge--filled { background: var(--sc-info-bg); color: var(--sc-info-fg); }
 .sc-status--archived, .sc-badge--archived { background: var(--sc-muted-bg); color: var(--sc-muted-fg); }

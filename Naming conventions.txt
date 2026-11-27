@@ -587,3 +587,10 @@ diversify_items / feed_item_author_id	discovery/scoring.py	Sliding-window author
 dedupe_impressed	discovery/scoring.py	Drops recommended-bucket items with a ContentImpression in last 14d; batched per content type; exempts following/local
 seen-not-engaged penalty	discovery/services.py _apply_engagement_boost	-1.5 score for posts impressed but never reacted/commented in 14d
 feed-ranking-decisions.md	docs/	pgvector vs Meilisearch deferred with revisit triggers; impression pipeline documented
+
+34. Phase 3.5 accessibility + moderation SLA
+Name	Where	Purpose
+sc-fontsize / data-fontsize	base.html, base.css, _navbar.html	User text-size pref (normal/large/xlarge) cycling navbar toggle; html font-size drives all rem sizing
+Report.sla_deadline / sla_breached	moderation/models/report.py	24h SLA for high-severity reasons (hate speech, harassment, bullying, body shaming, PED, impersonation), 72h otherwise; breach badge in report queue
+report_queue oldest-first	moderation/views.py	Triage queue orders by created_at ASC for FIFO fairness
+sc-badge--danger	base.css	Danger-tinted badge variant for SLA overdue marker

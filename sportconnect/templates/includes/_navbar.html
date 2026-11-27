@@ -74,6 +74,9 @@
             <li role="menuitem">
               <button type="button" class="sc-navbar__dropdown-logout" id="sc-contrast-toggle">◐ High contrast</button>
             </li>
+            <li role="menuitem">
+              <button type="button" class="sc-navbar__dropdown-logout" id="sc-fontsize-toggle">🔠 Text size</button>
+            </li>
             <li class="sc-navbar__dropdown-divider" role="separator"></li>
             <li role="menuitem">
               <form method="post" action="{% url 'accounts:logout' %}">
@@ -148,9 +151,12 @@
     var root = document.documentElement;
     var themeBtn = document.getElementById('sc-theme-toggle');
     var contrastBtn = document.getElementById('sc-contrast-toggle');
+    var fontsizeBtn = document.getElementById('sc-fontsize-toggle');
     function refreshLabels() {
       if (themeBtn) themeBtn.textContent = root.getAttribute('data-theme') === 'dark' ? '☀️ Light theme' : '🌓 Dark theme';
       if (contrastBtn) contrastBtn.textContent = root.getAttribute('data-contrast') === 'high' ? '◑ Standard contrast' : '◐ High contrast';
+      var fs = root.getAttribute('data-fontsize');
+      if (fontsizeBtn) fontsizeBtn.textContent = '🔠 Text: ' + (fs === 'large' ? 'Large' : fs === 'xlarge' ? 'XL' : 'Normal');
     }
     if (themeBtn) themeBtn.addEventListener('click', function () {
       var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
@@ -162,6 +168,14 @@
       var on = root.getAttribute('data-contrast') === 'high';
       if (on) { root.removeAttribute('data-contrast'); } else { root.setAttribute('data-contrast', 'high'); }
       try { localStorage.setItem('sc-contrast', on ? '' : 'high'); } catch (e) {}
+      refreshLabels();
+    });
+    if (fontsizeBtn) fontsizeBtn.addEventListener('click', function () {
+      var order = ['', 'large', 'xlarge'];
+      var cur = root.getAttribute('data-fontsize') || '';
+      var next = order[(order.indexOf(cur) + 1) % order.length];
+      if (next) { root.setAttribute('data-fontsize', next); } else { root.removeAttribute('data-fontsize'); }
+      try { localStorage.setItem('sc-fontsize', next); } catch (e) {}
       refreshLabels();
     });
     refreshLabels();

@@ -42,7 +42,7 @@
             <td class="sc-text--sm">{{ report.reporter.username }}</td>
             <td class="sc-text--sm sc-text--muted">{{ report.details|truncatewords:12|default:"—" }}</td>
             <td><span class="sc-status sc-status--{{ report.status }}">{{ report.get_status_display }}</span></td>
-            <td class="sc-text--sm sc-text--muted">{{ report.created_at|time_ago }}</td>
+            <td class="sc-text--sm sc-text--muted">{{ report.created_at|time_ago }}{% if report.sla_breached %} <span class="sc-badge sc-badge--danger" title="SLA breached — review overdue">SLA overdue</span>{% endif %}</td>
           </tr>
           {% endfor %}
         </tbody>

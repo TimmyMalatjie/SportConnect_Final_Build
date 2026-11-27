@@ -36,3 +36,20 @@ class ModerationTests(TestCase):
         lift_suspension(suspension)
         suspension.refresh_from_db()
         self.assertFalse(suspension.is_active)
+
+    def test_report_sla_breach(self):
+        from datetime import timedelta
+        from django.utils import timezone
+
+        # Standard reason (spam): 72h SLA — fresh report is not breached.
+        self.assertFalse(self.report.sla_breached)
+        Report.objects.filter(pk=self.report.pk).update(
+            created_at=timezone.now() - timedelta(hours=73)
+        )
+        self.report.refresh_from_db()
+        self.assertTrue(self.report.sla_breached)
+
+        # High-priority reason: 24h SLA.
+        self.report.reason = Report.Reason.HATE_SPEECH
+        self.report.status = Report.Status.RESOLVED
+        self.assertFalse(self.report.sla_breached)

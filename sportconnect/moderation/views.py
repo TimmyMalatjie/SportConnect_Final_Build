@@ -107,6 +107,7 @@ class ReportQueueView(StaffRequiredMixin, ListView):
         queryset = (
             Report.objects.filter(moderation_case__isnull=True)
             .select_related("reporter", "moderation_case")
+            .order_by("created_at")
         )
         queryset = apply_search(queryset, self.request, ["reason", "details", "reporter__username"])
         self._base_qs = queryset

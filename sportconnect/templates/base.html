@@ -35,6 +35,8 @@
         if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
         var c = localStorage.getItem('sc-contrast');
         if (c === 'high') document.documentElement.setAttribute('data-contrast', 'high');
+        var f = localStorage.getItem('sc-fontsize');
+        if (f === 'large' || f === 'xlarge') document.documentElement.setAttribute('data-fontsize', f);
       } catch (e) {}
     })();
   </script>
