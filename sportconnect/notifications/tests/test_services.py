@@ -15,6 +15,7 @@ from notifications.models import (
 from notifications.services import (
     deliver_pending_deliveries,
     send_expo_push,
+    send_fcm_push,
     send_notification,
     send_notification_digests,
 )
@@ -225,3 +226,57 @@ class DeliverPendingDeliveriesTests(TestCase):
             recipient=self.user, kind=Notification.Kind.SYSTEM, title="T"
         )
         self.assertFalse(send_expo_push(self.user, notification))
+
+
+class FcmPushTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="fcmuser", email="fcm@example.com", password="x"
+        )
+        self.notification = Notification.objects.create(
+            recipient=self.user, kind=Notification.Kind.SYSTEM,
+            title="Match soon", body="Your game starts at 18:00",
+        )
+
+    def test_fcm_unconfigured_returns_false(self):
+        with override_settings(FCM_PROJECT_ID="", FCM_ACCESS_TOKEN=""):
+            self.assertFalse(send_fcm_push(self.user, self.notification))
+
+    @override_settings(FCM_PROJECT_ID="", FCM_ACCESS_TOKEN="tok")
+    def test_fcm_false_without_device_tokens(self):
+        self.assertFalse(send_fcm_push(self.user, self.notification))
+
+    @override_settings(
+        FCM_PROJECT_ID="sportconnect-app", FCM_ACCESS_TOKEN="tok"
+    )
+    @patch("notifications.services.requests.post")
+    def test_fcm_sends_per_device_token(self, mock_post):
+        DeviceToken.objects.create(
+            user=self.user, token="fcm-token-1", platform="android"
+        )
+        DeviceToken.objects.create(
+            user=self.user, token="fcm-token-2", platform="ios"
+        )
+        DeviceToken.objects.create(
+            user=self.user, token="web-token", platform="web"
+        )
+        mock_post.return_value.status_code = 200
+        mock_post.return_value.json.return_value = {"name": "projects/x/messages/1"}
+        self.assertTrue(send_fcm_push(self.user, self.notification))
+        self.assertEqual(mock_post.call_count, 2)
+        url = mock_post.call_args[0][0]
+        self.assertIn("fcm.googleapis.com/v1/projects/sportconnect-app", url)
+        body = mock_post.call_args.kwargs["json"]
+        self.assertEqual(body["message"]["notification"]["title"], "Match soon")
+
+    @override_settings(
+        FCM_PROJECT_ID="sportconnect-app", FCM_ACCESS_TOKEN="tok"
+    )
+    @patch("notifications.services.requests.post")
+    def test_fcm_api_failure_returns_false(self, mock_post):
+        DeviceToken.objects.create(
+            user=self.user, token="fcm-token-1", platform="android"
+        )
+        mock_post.return_value.status_code = 403
+        mock_post.return_value.text = "forbidden"
+        self.assertFalse(send_fcm_push(self.user, self.notification))
