@@ -1,6 +1,7 @@
 from django.urls import path
+from rest_framework_simplejwt.views import TokenRefreshView
 
-from . import views
+from . import views, v2
 
 app_name = "api"
 
@@ -48,4 +49,17 @@ urlpatterns = [
     path("v1/challenges/", views.api_challenges, name="api_challenges"),
     path("v1/payments/", views.api_payments, name="api_payments"),
     path("v1/health/shares/", views.api_health_shares, name="api_health_shares"),
+
+    # --- v2 (JWT) ---
+    path("v2/auth/token/", v2.TokenObtainView.as_view(), name="v2_token_obtain"),
+    path("v2/auth/token/refresh/", TokenRefreshView.as_view(), name="v2_token_refresh"),
+    path("v2/me/", v2.V2MeView.as_view(), name="v2_me"),
+    path("v2/posts/", v2.V2PostListCreateView.as_view(), name="v2_posts"),
+    path("v2/feed/", v2.V2FeedView.as_view(), name="v2_feed"),
+    path("v2/notifications/", v2.V2NotificationListView.as_view(), name="v2_notifications"),
+    path(
+        "v2/notifications/read-all/",
+        v2.V2NotificationMarkAllReadView.as_view(),
+        name="v2_notifications_read_all",
+    ),
 ]

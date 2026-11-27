@@ -594,3 +594,11 @@ sc-fontsize / data-fontsize	base.html, base.css, _navbar.html	User text-size pre
 Report.sla_deadline / sla_breached	moderation/models/report.py	24h SLA for high-severity reasons (hate speech, harassment, bullying, body shaming, PED, impersonation), 72h otherwise; breach badge in report queue
 report_queue oldest-first	moderation/views.py	Triage queue orders by created_at ASC for FIFO fairness
 sc-badge--danger	base.css	Danger-tinted badge variant for SLA overdue marker
+
+35. Phase 3.4 API v2 (JWT)
+Name	Where	Purpose
+api/v2.py	api/	DRF views: JWT token obtain/refresh, me, posts list/create, feed, notifications list/mark-all-read
+SportConnectTokenObtainPairSerializer	api/v2.py	Adds signup_role claim to issued tokens
+REST_FRAMEWORK / SIMPLE_JWT	config/settings/base.py	JWT auth default for DRF; 15min access / 7d refresh, rotation on
+/api/v2/* routes	api/urls.py	v2_token_obtain, v2_token_refresh, v2_me, v2_posts, v2_feed, v2_notifications(+read-all)
+ApiUsageMiddleware v2 coverage	api/middleware.py	Usage logging now covers /api/v2/ as well as /api/v1/

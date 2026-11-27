@@ -36,7 +36,7 @@ class ApiUsageMiddleware:
     def __call__(self, request):
         start = time.monotonic()
         response = self.get_response(request)
-        if "/api/v1/" in request.path:
+        if "/api/v1/" in request.path or "/api/v2/" in request.path:
             try:
                 user = getattr(request, "api_user", None)
                 if user is None and getattr(request, "user", None) is not None \
