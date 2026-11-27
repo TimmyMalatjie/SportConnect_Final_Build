@@ -580,3 +580,10 @@ STRAVA_PUSH_SUBSCRIPTIONS_URL / strava_subscription_configured / list_strava_sub
 strava_subscriptions view + template	wearables/views.py, urls.py, templates/wearables/strava_subscriptions.html	Staff-only /wearables/admin/strava-subscriptions/ list/create/delete UI
 bounding_box / geo_radius_q / geo_radius_prefilter	core/geo.py	DB-agnostic lat/lng bounding-box prefilter for radius queries; single swap point for future PostGIS ST_DWithin (see docs/telemetry-scale-decisions.md)
 MapExplorerView bbox prefilter	locations/views.py	Venues/routes/posts/events querysets prefiltered by geo box when radius set; events match own coords OR venue coords; Python haversine still applies exact distance
+
+33. Phase 3.3 feed ranking v2
+Name	Where	Purpose
+diversify_items / feed_item_author_id	discovery/scoring.py	Sliding-window author diversity re-rank (max 2 per 3 items) applied to every feed bucket; sequence-only, scores untouched
+dedupe_impressed	discovery/scoring.py	Drops recommended-bucket items with a ContentImpression in last 14d; batched per content type; exempts following/local
+seen-not-engaged penalty	discovery/services.py _apply_engagement_boost	-1.5 score for posts impressed but never reacted/commented in 14d
+feed-ranking-decisions.md	docs/	pgvector vs Meilisearch deferred with revisit triggers; impression pipeline documented

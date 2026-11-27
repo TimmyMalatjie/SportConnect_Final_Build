@@ -473,6 +473,13 @@ def build_algorithm_feed(
     _apply_engagement_boost(
         user, feed, recency_weight=pref.recency_weight or 0, taste=taste
     )
+    from .scoring import dedupe_impressed, diversify_items, feed_item_author_id
+
+    dedupe_impressed(feed, user)
+    for bucket_name, items in feed.items():
+        feed[bucket_name] = diversify_items(
+            items, author_of=lambda item: feed_item_author_id(item)
+        )
     return feed
 
 
@@ -505,6 +512,19 @@ def _apply_engagement_boost(user, feed, recency_weight=0, taste=None):
         ).values_list("object_id", flat=True)
     )
     affinity_post_ids = reacted_author_ids | comment_author_ids
+
+    # Impression signal: posts the viewer was shown recently but never
+    # engaged with get a small downrank ("seen, ignored").
+    from analytics.models import ContentImpression
+
+    impressed_ids = set(
+        ContentImpression.objects.filter(
+            user=user,
+            content_type=post_ct,
+            object_id__in=post_ids,
+            created_at__gte=timezone.now() - timedelta(days=14),
+        ).values_list("object_id", flat=True)
+    ) - affinity_post_ids
 
     taste = taste or _user_taste_profile(user)
     taste_author_ids = taste.get("author_ids", set())
@@ -556,6 +576,8 @@ def _apply_engagement_boost(user, feed, recency_weight=0, taste=None):
             if taste_hashtag_ids & taste_hashtag_map.get(post.pk, set()):
                 taste_hits += 1
             boost += min(taste_hits, 3) * 1.5
+            if post.pk in impressed_ids:
+                boost -= 1.5
             popularity = min(float(getattr(post, "reaction_count", 0) or 0) / 20.0, 5.0)
             item["score"] = float(item.get("score", 0)) + boost + popularity
             if recency_weight:
